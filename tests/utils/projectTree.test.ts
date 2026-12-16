@@ -163,13 +163,32 @@ describe("projectTree", () => {
       expect(nodes[1].type).toBe("file");
       expect(nodes[1].path).toBe("b.txt");
     });
+
+    it("при полном импорте сохраняет скрытые и служебные папки", async () => {
+      const root = makeDirHandle("project", [
+        makeDirHandle(".github", [makeFileHandle("workflow.yml")]),
+        makeDirHandle("build", [makeFileHandle("index.html")]),
+        makeFileHandle(".DS_Store"),
+      ]);
+
+      const nodes = await readDirectoryRecursive(root as any, "", null);
+
+      expect(nodes.map((node) => node.path)).toEqual([
+        ".github",
+        "build",
+        ".DS_Store",
+      ]);
+      expect(nodes[0].children[0].path).toBe(".github/workflow.yml");
+      expect(nodes[1].children[0].path).toBe("build/index.html");
+    });
   });
 
   describe("readDirectoryViaInput", () => {
-    it("строит дерево из FileList и игнорирует служебные файлы", async () => {
+    it("пропускает служебные папки, но сохраняет .gitignore", async () => {
       const files = [
         makeFile("project/src/index.js"),
         makeFile("project/README.md"),
+        makeFile("project/.gitignore"),
         makeFile("project/node_modules/lib.js"),
         makeFile("project/.git/config"),
       ];
@@ -179,14 +198,40 @@ describe("projectTree", () => {
       );
 
       expect(rootName).toBe("project");
-      expect(nodes).toHaveLength(2);
+      expect(nodes).toHaveLength(3);
 
       expect(nodes[0].name).toBe("src");
       expect(nodes[0].type).toBe("directory");
       expect(nodes[0].children[0].name).toBe("index.js");
 
-      expect(nodes[1].name).toBe("README.md");
+      expect(nodes[1].name).toBe(".gitignore");
       expect(nodes[1].type).toBe("file");
+      expect(nodes[2].name).toBe("README.md");
+    });
+
+    it("при полном импорте сохраняет все доступные вложенные файлы", async () => {
+      const files = [
+        ...Array.from({ length: 1_000 }, (_, i) =>
+          makeFile(`project/.github/workflows/job-${i}.yml`),
+        ),
+        makeFile("project/build/index.html"),
+        makeFile("project/.DS_Store"),
+      ];
+
+      const { nodes } = await readDirectoryViaInput(
+        files as unknown as FileList,
+        null,
+      );
+
+      expect(calculateStats(nodes)).toMatchObject({
+        totalFiles: 1_002,
+        totalDirs: 3,
+      });
+      expect(
+        nodes[0].children[0].children.find(
+          (node) => node.path === ".github/workflows/job-999.yml",
+        )?.fileRef,
+      ).toBe(files[999]);
     });
 
     it("возвращает пустое дерево, если файлов нет", async () => {

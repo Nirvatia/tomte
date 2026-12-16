@@ -342,54 +342,70 @@ describe("ProjectTreeSection", () => {
   });
 
   describe("Открытие папки", () => {
-    it("использует File System Access API, если он доступен", async () => {
-      vi.mocked(hasFileSystemAccess).mockReturnValue(true);
+    it.each([false, true])(
+      "использует File System Access API (полный импорт: %s)",
+      async (includeAll) => {
+        vi.mocked(hasFileSystemAccess).mockReturnValue(true);
 
-      const nodes = [
-        {
-          name: "a.txt",
-          path: "a.txt",
-          type: "file",
-          children: [],
-        },
-      ];
+        const nodes = [
+          {
+            name: "a.txt",
+            path: "a.txt",
+            type: "file",
+            children: [],
+          },
+        ];
 
-      vi.mocked(readDirectoryRecursive).mockResolvedValue(nodes as any);
+        vi.mocked(readDirectoryRecursive).mockResolvedValue(nodes as any);
 
-      vi.mocked(calculateStats).mockReturnValue({
-        totalFiles: 1,
-        totalDirs: 0,
-        rootName: "",
-      });
-
-      vi.mocked(setProjectTreeSource).mockResolvedValue(true);
-
-      (window as any).showDirectoryPicker = vi.fn().mockResolvedValue({
-        name: "my-dir",
-      });
-
-      render(ProjectTreeSection);
-
-      await tick();
-
-      const openFolderButton = screen.getByRole("button", {
-        name: "Открыть папку",
-      });
-
-      await fireEvent.click(openFolderButton);
-
-      await waitFor(() => {
-        expect(setProjectTreeSource).toHaveBeenCalledWith({
-          rootName: "my-dir",
-          nodes,
-          fileCount: 1,
+        vi.mocked(calculateStats).mockReturnValue({
+          totalFiles: 1,
+          totalDirs: 0,
+          rootName: "",
         });
-      });
 
-      await waitFor(() => {
-        expect(clearGithubConfig).toHaveBeenCalled();
-      });
-    });
+        vi.mocked(setProjectTreeSource).mockResolvedValue(true);
+
+        (window as any).showDirectoryPicker = vi.fn().mockResolvedValue({
+          name: "my-dir",
+        });
+
+        render(ProjectTreeSection);
+
+        await tick();
+
+        if (includeAll) {
+          await fireEvent.click(
+            screen.getByRole("checkbox", {
+              name: "Включать скрытые и служебные файлы и папки",
+            }),
+          );
+        }
+
+        const openFolderButton = screen.getByRole("button", {
+          name: "Открыть папку",
+        });
+
+        await fireEvent.click(openFolderButton);
+
+        await waitFor(() => {
+          expect(readDirectoryRecursive).toHaveBeenCalledWith(
+            { name: "my-dir" },
+            "",
+            includeAll ? null : undefined,
+          );
+          expect(setProjectTreeSource).toHaveBeenCalledWith({
+            rootName: "my-dir",
+            nodes,
+            fileCount: 1,
+          });
+        });
+
+        await waitFor(() => {
+          expect(clearGithubConfig).toHaveBeenCalled();
+        });
+      },
+    );
   });
 
   describe("Поиск по дереву", () => {

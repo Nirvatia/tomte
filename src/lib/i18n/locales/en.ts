@@ -294,7 +294,7 @@ export const en: Dict = {
     saveStructure: "Save structure",
     title: "Project limit exceeded",
     treeMessage:
-      "The tree exceeds the {limit} MB limit.\nIt will be saved without file contents (structure only).\nContinue?",
+      "Including the tree’s file contents would exceed the {limit} MB project limit.\nSave the tree structure only?",
     treeTooBig:
       "Even the tree without file contents exceeds the project limit. Remove some data and try again.",
   },
@@ -692,6 +692,7 @@ export const en: Dict = {
     insert: "Insert tree into the editor",
     insertRef: "Insert a file reference",
     insertRefTo: "Insert a reference to {name}",
+    includeAllEntries: "Include hidden and system files and folders",
     openFolder: "Open folder",
     openFolderShort: "Folder",
     readError: {

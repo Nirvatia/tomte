@@ -47,16 +47,27 @@ const DEFAULT_IGNORE = [
   ".nyc_output",
 ];
 
+function shouldIgnoreEntry(
+  name: string,
+  isDirectory: boolean,
+  ignore: readonly string[] | null,
+): boolean {
+  return (
+    ignore !== null &&
+    (ignore.includes(name) || (isDirectory && name.startsWith(".")))
+  );
+}
+
 export async function readDirectoryRecursive(
   dirHandle: FileSystemDirectoryHandle,
   path: string = "",
-  ignore: string[] = DEFAULT_IGNORE,
+  ignore: readonly string[] | null = DEFAULT_IGNORE,
 ): Promise<TreeNode[]> {
   const nodes: TreeNode[] = [];
 
   for await (const entry of dirHandle.values()) {
-    if (ignore.includes(entry.name)) continue;
-    if (entry.name.startsWith(".") && entry.kind === "directory") continue;
+    if (shouldIgnoreEntry(entry.name, entry.kind === "directory", ignore))
+      continue;
 
     const entryPath = path ? `${path}/${entry.name}` : entry.name;
 
@@ -107,7 +118,7 @@ export function calculateStats(nodes: TreeNode[]): TreeStats {
 
 export async function readDirectoryViaInput(
   files: FileList,
-  ignore: string[] = DEFAULT_IGNORE,
+  ignore: readonly string[] | null = DEFAULT_IGNORE,
 ): Promise<{ nodes: TreeNode[]; rootName: string }> {
   const root: TreeNode = {
     name: "root",
@@ -123,57 +134,52 @@ export async function readDirectoryViaInput(
     "/",
   )[0];
   root.name = rootName;
+  const nodesByPath = new Map<string, TreeNode>();
 
   for (const file of fileArray) {
     const relativePath = file.webkitRelativePath || file.name;
     const parts = relativePath.split("/").slice(1);
-    const shouldIgnore = parts.some((part: string) => {
-      if (ignore.includes(part)) return true;
-      if (part.startsWith(".") && part !== ".") return true;
-      return false;
-    });
+    if (
+      parts.some((part, index) =>
+        shouldIgnoreEntry(part, index < parts.length - 1, ignore),
+      )
+    )
+      continue;
 
-    if (shouldIgnore) continue;
-
-    let current = root;
+    let parent = root;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
+      const path = parent.path ? `${parent.path}/${part}` : part;
       const isFile = i === parts.length - 1;
-      let child = current.children.find((c) => c.name === part);
+      let child = nodesByPath.get(path);
 
       if (!child) {
         child = {
           name: part,
-          path: parts.slice(0, i + 1).join("/"),
+          path,
           type: isFile ? "file" : "directory",
           children: [],
           fileRef: isFile ? file : undefined,
         };
-        current.children.push(child);
+        nodesByPath.set(path, child);
+        parent.children.push(child);
       }
-      current = child;
+      parent = child;
     }
   }
 
-  function sortAndClean(items: TreeNode[]): TreeNode[] {
+  function sortTree(items: TreeNode[]) {
     items.sort((a, b) => {
       if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
       return a.name.localeCompare(b.name);
     });
 
-    const filtered: TreeNode[] = [];
     for (const item of items) {
-      if (item.type === "directory") {
-        item.children = sortAndClean(item.children);
-        if (item.children.length > 0) filtered.push(item);
-      } else {
-        filtered.push(item);
-      }
+      if (item.type === "directory") sortTree(item.children);
     }
-    return filtered;
   }
 
-  root.children = sortAndClean(root.children);
+  sortTree(root.children);
   return { nodes: root.children, rootName };
 }
 

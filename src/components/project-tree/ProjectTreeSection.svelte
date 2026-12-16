@@ -67,6 +67,7 @@
   let copied = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
   let supportsFileSystem = $state(false);
+  let includeAllEntries = $state(false);
 
   const hasSavedGithub = $derived(!!$activeProject?.githubConfig);
 
@@ -168,7 +169,11 @@
     try {
       if (supportsFileSystem) {
         const dirHandle = await window.showDirectoryPicker!({ mode: "read" });
-        const nodes = await readDirectoryRecursive(dirHandle);
+        const nodes = await readDirectoryRecursive(
+          dirHandle,
+          "",
+          includeAllEntries ? null : undefined,
+        );
         const fileCount = calculateStats(nodes).totalFiles;
         const saved = await setProjectTreeSource({
           rootName: dirHandle.name,
@@ -219,7 +224,10 @@
     error = null;
 
     try {
-      const { nodes, rootName } = await readDirectoryViaInput(input.files);
+      const { nodes, rootName } = await readDirectoryViaInput(
+        input.files,
+        includeAllEntries ? null : undefined,
+      );
       const fileCount = calculateStats(nodes).totalFiles;
       const saved = await setProjectTreeSource({
         rootName,
@@ -363,6 +371,16 @@
           </span>
         </div>
       {/if}
+    </div>
+
+    <div class="px-3 py-1.5 text-caption text-[var(--text-secondary)]">
+      <Checkbox
+        checked={includeAllEntries}
+        disabled={isLoading}
+        onToggle={() => (includeAllEntries = !includeAllEntries)}
+      >
+        {$t("tree.includeAllEntries")}
+      </Checkbox>
     </div>
 
     {#if error}

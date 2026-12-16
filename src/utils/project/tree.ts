@@ -113,16 +113,16 @@ export async function setProjectTreeSource(
     updatedAt: nowIso(),
   });
 
-  let updated = withTree(materializedNodes ?? stripFileRefs(source.nodes));
-  let sizeCheck = checkProjectSize(updated);
+  let updated = withTree(materializedNodes ?? source.nodes);
+  let sizeCheck = materializedNodes && checkProjectSize(updated);
 
-  if (!sizeCheck.ok) {
+  if (!sizeCheck?.ok) {
     const confirmed = await decide().saveTreeStructureOnly({
-      limit: megabytes(sizeCheck.limit),
+      limit: megabytes(PROJECT_SIZE_LIMIT),
     });
     if (!confirmed) return false;
 
-    updated = withTree(stripFileRefs(updated.projectTreeSource!.nodes));
+    updated = withTree(stripFileRefs(source.nodes));
     sizeCheck = checkProjectSize(updated);
     if (!sizeCheck.ok) {
       throw new Error(translate("limits.treeTooBig"));

@@ -36,6 +36,7 @@ import {
   moveTab,
   moveTabBy,
   setProjectDecisions,
+  setProjectTreeSource,
 } from "../../src/utils/projectActions";
 
 import {
@@ -148,6 +149,44 @@ describe("projectActions", () => {
 
     vi.mocked(calculateProjectSize).mockReturnValue(100);
   });
+
+  it.each([false, true])(
+    "сохраняет дерево без содержимого только после согласия (%s)",
+    async (confirmed) => {
+      const project = makeProject();
+      activeProject.set(project);
+      vi.mocked(calculateProjectSize).mockReturnValue(PROJECT_SIZE_LIMIT - 1);
+      decisions.saveTreeStructureOnly.mockResolvedValue(confirmed);
+      const file = new File(["hello"], "notes.txt");
+
+      const saved = await setProjectTreeSource({
+        rootName: "folder",
+        fileCount: 1,
+        nodes: [
+          {
+            name: file.name,
+            path: file.name,
+            type: "file",
+            children: [],
+            fileRef: file,
+          },
+        ],
+      });
+
+      expect(decisions.saveTreeStructureOnly).toHaveBeenCalledOnce();
+      expect(saved).toBe(confirmed);
+      if (confirmed) {
+        expect(saveProject).toHaveBeenCalledOnce();
+        expect(get(activeProject)?.projectTreeSource?.nodes[0]).toMatchObject({
+          path: "notes.txt",
+          fileRef: undefined,
+        });
+      } else {
+        expect(saveProject).not.toHaveBeenCalled();
+        expect(get(activeProject)).toBe(project);
+      }
+    },
+  );
 
   describe("createPromptFile", () => {
     it("создаёт файл, открывает его и делает активным", async () => {

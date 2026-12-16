@@ -302,7 +302,7 @@ export const es: Dict = {
     saveStructure: "Guardar la estructura",
     title: "Límite del proyecto superado",
     treeMessage:
-      "El árbol supera el límite de {limit} MB.\nSe guardará sin el contenido de los archivos (solo la estructura).\n¿Continuar?",
+      "Incluir el contenido de los archivos del árbol superaría el límite de {limit} MB del proyecto.\n¿Guardar solo la estructura del árbol?",
     treeTooBig:
       "Incluso el árbol sin contenido supera el límite del proyecto. Elimina algunos datos e inténtalo de nuevo.",
   },
@@ -709,6 +709,7 @@ export const es: Dict = {
     insert: "Insertar el árbol en el editor",
     insertRef: "Insertar una referencia al archivo",
     insertRefTo: "Insertar una referencia a {name}",
+    includeAllEntries: "Incluir archivos y carpetas ocultos y del sistema",
     openFolder: "Abrir carpeta",
     openFolderShort: "Carpeta",
     readError: {
