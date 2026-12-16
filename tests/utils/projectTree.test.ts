@@ -322,7 +322,7 @@ describe("projectTree", () => {
       expect(result[0]?.size).toBe(14);
     });
 
-    it("пропускает файлы без источника содержимого", async () => {
+    it("останавливает экспорт файлов без источника содержимого", async () => {
       const node: TreeNode = {
         name: "empty.txt",
         path: "empty.txt",
@@ -330,15 +330,12 @@ describe("projectTree", () => {
         children: [],
       };
 
-      const result = await getSelectedTreeFilesAsAttachments(
-        [node],
-        ["empty.txt"],
-      );
-
-      expect(result).toEqual([]);
+      await expect(
+        getSelectedTreeFilesAsAttachments([node], ["empty.txt"]),
+      ).rejects.toThrow("empty.txt");
     });
 
-    it("пропускает файлы, которые не удалось прочитать", async () => {
+    it("останавливает экспорт, если выбранный файл не удалось прочитать", async () => {
       const badFileHandle = {
         getFile: vi.fn().mockRejectedValue(new Error("read error")),
       };
@@ -351,12 +348,23 @@ describe("projectTree", () => {
         fileRef: badFileHandle as any,
       };
 
-      const result = await getSelectedTreeFilesAsAttachments(
-        [node],
-        ["bad.txt"],
-      );
+      await expect(
+        getSelectedTreeFilesAsAttachments([node], ["bad.txt"]),
+      ).rejects.toThrow("bad.txt");
+    });
 
-      expect(result).toEqual([]);
+    it("останавливает экспорт невалидных данных UTF-8", async () => {
+      const file = new File([new Uint8Array([0xff])], "binary.dat");
+      const node: TreeNode = {
+        name: file.name,
+        path: file.name,
+        type: "file",
+        children: [],
+        fileRef: file,
+      };
+      await expect(
+        getSelectedTreeFilesAsAttachments([node], [file.name]),
+      ).rejects.toThrow("UTF-8");
     });
   });
 });

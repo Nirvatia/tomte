@@ -181,6 +181,10 @@ export const en: Dict = {
       attachments: "Attached files",
     },
     menu: "Export format",
+    fileUnavailable:
+      "Could not export “{path}”. Its contents are unavailable. Import it again or unselect it.",
+    fileNotText:
+      "Could not export “{path}” as UTF-8 text. Convert it to UTF-8 text or unselect it.",
     nothing: "Nothing to export. Add text or select files.",
     openInNewTab: "Open in a new tab",
     pdf: "PDF document",
@@ -681,6 +685,10 @@ export const en: Dict = {
     errors: {
       loadRepo: "Could not load the repository",
       readFolder: "Could not read the folder",
+      noFolderEntries:
+        "There are no accessible files in this folder. Check its contents or include hidden and system files.",
+      projectChanged: "The import stopped because another project was opened.",
+      readImportFile: "The import stopped because “{path}” could not be read.",
       restore: "Could not restore the repository",
     },
     expand: "Expand folder",
@@ -716,6 +724,7 @@ export const en: Dict = {
     section: "Project",
     selectAll: "Select all tree files",
     selectNode: "Select {name}",
+    showMore: "Show {count} more",
     viewContent: "View contents",
     viewContentOf: "View contents of {name}",
   },

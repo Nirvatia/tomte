@@ -185,6 +185,10 @@ export const es: Dict = {
       attachments: "Archivos adjuntos",
     },
     menu: "Formato de exportación",
+    fileUnavailable:
+      "No se pudo exportar «{path}». Su contenido no está disponible. Vuelve a importarlo o desmárcalo.",
+    fileNotText:
+      "No se pudo exportar «{path}» como texto UTF-8. Convierte el archivo a texto UTF-8 o desmárcalo.",
     nothing: "No hay nada que exportar. Añade texto o selecciona archivos.",
     openInNewTab: "Abrir en una pestaña nueva",
     pdf: "Documento PDF",
@@ -697,6 +701,11 @@ export const es: Dict = {
     errors: {
       loadRepo: "No se pudo cargar el repositorio",
       readFolder: "No se pudo leer la carpeta",
+      noFolderEntries:
+        "No hay archivos accesibles en esta carpeta. Comprueba su contenido o incluye los archivos ocultos y del sistema.",
+      projectChanged: "La importación se detuvo porque se abrió otro proyecto.",
+      readImportFile:
+        "La importación se detuvo porque no se pudo leer «{path}».",
       restore: "No se pudo restaurar el repositorio",
     },
     expand: "Expandir la carpeta",
@@ -733,6 +742,7 @@ export const es: Dict = {
     section: "Proyecto",
     selectAll: "Seleccionar todos los archivos del árbol",
     selectNode: "Seleccionar {name}",
+    showMore: "Mostrar {count} más",
     viewContent: "Ver el contenido",
     viewContentOf: "Ver el contenido de {name}",
   },

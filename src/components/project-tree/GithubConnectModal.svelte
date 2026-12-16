@@ -7,14 +7,11 @@
   import type { GithubRepoConfig } from "../../utils/github";
   import { fetchGithubTree, parseGithubUrl } from "../../utils/github";
 
-  import { activeProject, selectedProjectFiles } from "../../stores";
+  import { activeProject } from "../../stores";
 
   import { calculateStats } from "../../utils/projectTree";
   import { getErrorMessage } from "../../utils";
-  import {
-    setGithubConfig,
-    setProjectTreeSource,
-  } from "../../utils/projectActions";
+  import { setProjectTreeSource } from "../../utils/projectActions";
 
   interface Props {
     isOpen?: boolean;
@@ -46,6 +43,7 @@
   });
 
   async function handleConnect() {
+    const projectId = $activeProject?.id;
     const parsed = parseGithubUrl(githubUrl);
     if (!parsed) {
       error = $t("github.badUrl");
@@ -65,20 +63,16 @@
 
       const nodes = await fetchGithubTree(config);
       const fileCount = calculateStats(nodes).totalFiles;
-      selectedProjectFiles.set([]);
-
-      const saved = await setProjectTreeSource({
-        rootName: parsed.repo,
-        nodes,
-        fileCount,
-      });
+      const saved = await setProjectTreeSource(
+        { rootName: parsed.repo, nodes, fileCount },
+        { projectId, githubConfig: config },
+      );
 
       if (!saved) {
         error = $t("github.notSaved");
         return;
       }
 
-      await setGithubConfig(config);
       onClose();
     } catch (err) {
       error = getErrorMessage(err, $t("tree.errors.loadRepo"));

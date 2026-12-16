@@ -17,7 +17,12 @@
   import Checkbox from "../ui/Checkbox.svelte";
   import TreeNodeItem from "./TreeNodeItem.svelte";
 
-  import { previewFileFromTree, selectedProjectFiles } from "../../stores";
+  import {
+    previewFileFromTree,
+    selectedProjectFilePaths,
+    selectedProjectFiles,
+  } from "../../stores";
+  import { TREE_PAGE_SIZE } from "./constants";
   import { requestAlert } from "../../stores/confirm";
 
   import { fetchGithubFileContent } from "../../utils/github";
@@ -28,6 +33,7 @@
     editor?: Editor | null;
     /** Раскрыть папку независимо от того, что выбрал пользователь (при поиске). */
     forceOpen?: boolean;
+    initiallyOpen?: boolean;
     /** Пути, отсеянные фильтром (10.6): видны, но не выбираются. */
     filteredPaths?: ReadonlySet<string> | null;
   }
@@ -37,13 +43,16 @@
     depth = 0,
     editor = null,
     forceOpen = false,
+    initiallyOpen = true,
     filteredPaths = null,
   }: Props = $props();
 
-  // Читается только для папок (все проверки идут через node.type), поэтому просто true:
-  // папки по умолчанию раскрыты.
-  let userOpen = $state(true);
-  const isOpen = $derived(forceOpen || userOpen);
+  let userOpen = $state<boolean | null>(null);
+  const isOpen = $derived(forceOpen || (userOpen ?? initiallyOpen));
+  let visibleLimit = $state(TREE_PAGE_SIZE);
+  $effect(() => {
+    if (node.children) visibleLimit = TREE_PAGE_SIZE;
+  });
   let isPreviewLoading = $state(false);
 
   function getAllFilePaths(n: TreeNode): string[] {
@@ -70,24 +79,25 @@
 
   const isSelected = $derived(
     node.type === "file"
-      ? !isFilteredFile && $selectedProjectFiles.includes(node.path)
+      ? !isFilteredFile && $selectedProjectFilePaths.has(node.path)
       : isSelectable &&
-          selectablePaths.every((path) => $selectedProjectFiles.includes(path)),
+          selectablePaths.every((path) => $selectedProjectFilePaths.has(path)),
   );
 
   const isPartial = $derived(
     node.type === "directory" &&
       isSelectable &&
       !isSelected &&
-      selectablePaths.some((path) => $selectedProjectFiles.includes(path)),
+      selectablePaths.some((path) => $selectedProjectFilePaths.has(path)),
   );
 
   function toggleSelect(event: Event) {
     event.stopPropagation();
     if (!isSelectable) return;
     if (isSelected) {
+      const paths = new Set(selectablePaths);
       selectedProjectFiles.update((current) =>
-        current.filter((path) => !selectablePaths.includes(path)),
+        current.filter((path) => !paths.has(path)),
       );
     } else {
       selectedProjectFiles.update((current) => {
@@ -172,7 +182,7 @@
   function toggle(event: Event) {
     event.stopPropagation();
     if (node.type === "directory") {
-      userOpen = !userOpen;
+      userOpen = !isOpen;
     }
   }
 </script>
@@ -259,14 +269,26 @@
 
 {#if node.type === "directory" && isOpen && node.children.length > 0}
   <div class="ml-4 border-l border-[var(--border)]">
-    {#each node.children as child (child.path)}
+    {#each node.children.slice(0, visibleLimit) as child (child.path)}
       <TreeNodeItem
         node={child}
         depth={depth + 1}
         {editor}
         {forceOpen}
+        {initiallyOpen}
         {filteredPaths}
       />
     {/each}
+    {#if node.children.length > visibleLimit}
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm mx-4"
+        onclick={() => (visibleLimit += TREE_PAGE_SIZE)}
+      >
+        {$t("tree.showMore", {
+          count: Math.min(TREE_PAGE_SIZE, node.children.length - visibleLimit),
+        })}
+      </button>
+    {/if}
   </div>
 {/if}

@@ -188,6 +188,77 @@ describe("projectActions", () => {
     },
   );
 
+  describe("импорт дерева", () => {
+    function sourceFor(fileRef: File | FileSystemFileHandle) {
+      return {
+        rootName: "folder",
+        fileCount: 1,
+        nodes: [
+          {
+            name: "notes.txt",
+            path: "notes.txt",
+            type: "file" as const,
+            children: [],
+            fileRef,
+          },
+        ],
+      };
+    }
+
+    it("отменяет замену дерева при ошибке чтения", async () => {
+      const project = makeProject();
+      activeProject.set(project);
+      const brokenHandle: FileSystemFileHandle = {
+        kind: "file",
+        name: "notes.txt",
+        createWritable: vi.fn(),
+        isSameEntry: vi.fn(),
+        getFile: async () => {
+          throw new Error("read failure");
+        },
+      };
+      await expect(
+        setProjectTreeSource(sourceFor(brokenHandle)),
+      ).rejects.toThrow("notes.txt");
+      expect(saveProject).not.toHaveBeenCalled();
+      expect(get(activeProject)).toBe(project);
+    });
+
+    it("не записывает дерево в другой проект", async () => {
+      const project = makeProject({ id: "another-project" });
+      activeProject.set(project);
+      const source = sourceFor(new File(["hello"], "notes.txt"));
+      await expect(
+        setProjectTreeSource(source, { projectId: "original-project" }),
+      ).rejects.toThrow("другой проект");
+      expect(saveProject).not.toHaveBeenCalled();
+      expect(get(activeProject)).toBe(project);
+    });
+
+    it("оставляет текущее дерево на экране при отказе записи в базу", async () => {
+      const project = makeProject();
+      activeProject.set(project);
+      vi.mocked(saveProject).mockRejectedValueOnce(new Error("save failure"));
+      const source = sourceFor(new File(["hello"], "notes.txt"));
+      await expect(setProjectTreeSource(source)).rejects.toThrow(
+        "save failure",
+      );
+      expect(get(activeProject)).toBe(project);
+    });
+
+    it("сохраняет независимую копию содержимого", async () => {
+      activeProject.set(makeProject());
+      const original = new File(["hello"], "notes.txt");
+      await expect(setProjectTreeSource(sourceFor(original))).resolves.toBe(
+        true,
+      );
+      const stored = get(activeProject)?.projectTreeSource?.nodes[0].fileRef;
+      expect(stored).toBeInstanceOf(File);
+      expect(stored).not.toBe(original);
+      expect(await (stored as File).text()).toBe("hello");
+    });
+  });
+
   describe("createPromptFile", () => {
     it("создаёт файл, открывает его и делает активным", async () => {
       activeProject.set(makeProject());

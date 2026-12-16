@@ -31,11 +31,11 @@
     projectTreeNodes,
     projectTreeRootName,
     projectTreeString,
+    selectedProjectFilePaths,
     selectedProjectFiles,
   } from "../../stores";
 
   import {
-    clearGithubConfig,
     clearProjectTreeSource,
     restoreGithubTree,
     setProjectTreeSource,
@@ -47,11 +47,12 @@
     readDirectoryRecursive,
     readDirectoryViaInput,
     readTreeFileContent,
+    type TreeNode,
   } from "../../utils/projectTree";
   import { excludeFilteredPaths, parseGitignore } from "../../utils/treeFilter";
 
   import { requestConfirm } from "../../stores/confirm";
-  import { SECTION_TOOL_BTN } from "./constants";
+  import { SECTION_TOOL_BTN, TREE_PAGE_SIZE } from "./constants";
   import { getErrorMessage } from "../../utils";
 
   interface Props {
@@ -66,6 +67,7 @@
   let error = $state<string | null>(null);
   let copied = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
+  let fileInputProjectId: string | undefined;
   let supportsFileSystem = $state(false);
   let includeAllEntries = $state(false);
 
@@ -87,6 +89,10 @@
     treeQuery.trim() ? filterTree($projectTreeNodes, treeQuery) : null,
   );
   const visibleNodes = $derived(filtered?.nodes ?? $projectTreeNodes);
+  let visibleLimit = $state(TREE_PAGE_SIZE);
+  $effect(() => {
+    if (visibleNodes) visibleLimit = TREE_PAGE_SIZE;
+  });
   const visiblePaths = $derived(getAllFilePaths(visibleNodes));
 
   // Фильтр выбора (10.6): отсеянные не участвуют в выборе.
@@ -97,7 +103,7 @@
   const totalFiles = $derived(stats?.totalFiles ?? 0);
   const selectedCount = $derived($selectedProjectFiles.length);
   const selectedVisible = $derived(
-    selectablePaths.filter((p) => $selectedProjectFiles.includes(p)).length,
+    selectablePaths.filter((p) => $selectedProjectFilePaths.has(p)).length,
   );
   const isAllSelected = $derived(
     selectablePaths.length > 0 && selectedVisible === selectablePaths.length,
@@ -163,6 +169,7 @@
   });
 
   async function handlePickDirectory() {
+    const projectId = $activeProject?.id;
     error = null;
     isLoading = true;
 
@@ -174,17 +181,9 @@
           "",
           includeAllEntries ? null : undefined,
         );
-        const fileCount = calculateStats(nodes).totalFiles;
-        const saved = await setProjectTreeSource({
-          rootName: dirHandle.name,
-          nodes,
-          fileCount,
-        });
-
-        if (saved) {
-          await clearGithubConfig();
-        }
+        await importDirectory(dirHandle.name, nodes, projectId);
       } else {
+        fileInputProjectId = projectId;
         fileInput?.click();
       }
     } catch (err) {
@@ -195,6 +194,26 @@
       }
     } finally {
       isLoading = false;
+    }
+  }
+
+  async function importDirectory(
+    rootName: string,
+    nodes: TreeNode[],
+    projectId: string | undefined,
+  ) {
+    if (nodes.length === 0) {
+      error = $t("tree.errors.noFolderEntries");
+      return;
+    }
+    const fileCount = calculateStats(nodes).totalFiles;
+    if (
+      await setProjectTreeSource(
+        { rootName, nodes, fileCount },
+        { projectId, githubConfig: null },
+      )
+    ) {
+      treeQuery = "";
     }
   }
 
@@ -218,7 +237,12 @@
 
   async function handleFileInputChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
+    const projectId = fileInputProjectId ?? $activeProject?.id;
+    fileInputProjectId = undefined;
+    if (!input.files?.length) {
+      error = $t("tree.errors.noFolderEntries");
+      return;
+    }
 
     isLoading = true;
     error = null;
@@ -228,16 +252,7 @@
         input.files,
         includeAllEntries ? null : undefined,
       );
-      const fileCount = calculateStats(nodes).totalFiles;
-      const saved = await setProjectTreeSource({
-        rootName,
-        nodes,
-        fileCount,
-      });
-
-      if (saved) {
-        await clearGithubConfig();
-      }
+      await importDirectory(rootName, nodes, projectId);
     } catch (err) {
       error = getErrorMessage(err, $t("tree.errors.readFolder"));
       logError("Unexpected error", err);
@@ -497,15 +512,30 @@
         {/if}
       </div>
       <div class="py-1">
-        {#each visibleNodes as node (node.path)}
+        {#each visibleNodes.slice(0, visibleLimit) as node (node.path)}
           <TreeNodeItem
             {node}
             depth={0}
             {editor}
             forceOpen={!!filtered}
+            initiallyOpen={totalFiles <= 1000}
             filteredPaths={$filteredTreePathSet}
           />
         {/each}
+        {#if visibleNodes.length > visibleLimit}
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm mx-4"
+            onclick={() => (visibleLimit += TREE_PAGE_SIZE)}
+          >
+            {$t("tree.showMore", {
+              count: Math.min(
+                TREE_PAGE_SIZE,
+                visibleNodes.length - visibleLimit,
+              ),
+            })}
+          </button>
+        {/if}
       </div>
     {/if}
   {/if}
@@ -516,6 +546,7 @@
     multiple
     class="hidden"
     onchange={handleFileInputChange}
+    oncancel={() => (fileInputProjectId = undefined)}
     use:directoryPicker
   />
 </div>

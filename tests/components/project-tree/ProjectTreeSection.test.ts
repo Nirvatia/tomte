@@ -13,7 +13,6 @@ import {
 import { setActiveTree } from "../../helpers/project";
 import { requestConfirm } from "../../../src/stores/confirm";
 import {
-  clearGithubConfig,
   clearProjectTreeSource,
   restoreGithubTree,
   setProjectTreeSource,
@@ -42,7 +41,6 @@ vi.mock("../../../src/utils/github", () => ({
 }));
 
 vi.mock("../../../src/utils/projectActions", () => ({
-  clearGithubConfig: vi.fn(),
   clearProjectTreeSource: vi.fn(),
   restoreGithubTree: vi.fn(),
   setProjectTreeSource: vi.fn(),
@@ -394,15 +392,10 @@ describe("ProjectTreeSection", () => {
             "",
             includeAll ? null : undefined,
           );
-          expect(setProjectTreeSource).toHaveBeenCalledWith({
-            rootName: "my-dir",
-            nodes,
-            fileCount: 1,
-          });
-        });
-
-        await waitFor(() => {
-          expect(clearGithubConfig).toHaveBeenCalled();
+          expect(setProjectTreeSource).toHaveBeenCalledWith(
+            { rootName: "my-dir", nodes, fileCount: 1 },
+            { projectId: undefined, githubConfig: null },
+          );
         });
       },
     );

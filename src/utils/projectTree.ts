@@ -6,6 +6,7 @@ import {
   type GithubRepoConfig,
 } from "./github";
 import { logWarn } from "$lib/log";
+import { translate } from "$lib/i18n";
 
 export interface TreeNode {
   name: string;
@@ -197,7 +198,7 @@ export async function getSelectedTreeFilesAsAttachments(
 
   function collect(items: TreeNode[]) {
     for (const item of items) {
-      if (item.type === "file" && selectedSet.has(item.path)) {
+      if (item.type === "file" && selectedSet.delete(item.path)) {
         fileNodes.push(item);
       } else if (item.type === "directory") {
         collect(item.children);
@@ -206,45 +207,67 @@ export async function getSelectedTreeFilesAsAttachments(
   }
 
   collect(nodes);
-  if (fileNodes.length === 0) return [];
+  if (selectedSet.size > 0) {
+    throw new Error(
+      translate("export.fileUnavailable", {
+        path: selectedSet.values().next().value!,
+      }),
+    );
+  }
 
-  const promises = fileNodes.map(async (node): Promise<AttachedFile | null> => {
-    try {
-      let content = "";
-      let size = 0;
-
-      if (node.fileRef) {
-        if (node.fileRef instanceof File) {
-          content = await node.fileRef.text();
-          size = node.fileRef.size;
-        } else {
-          const file = await (node.fileRef as FileSystemFileHandle).getFile();
-          content = await file.text();
-          size = file.size;
-        }
-      } else if (node.githubRef) {
-        const githubFile = await fetchGithubFileContent(node);
-        content = githubFile.content;
-        size = githubFile.size;
-      } else {
-        return null;
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  async function read(node: TreeNode): Promise<AttachedFile> {
+    let content: string;
+    let size: number;
+    if (node.fileRef) {
+      let bytes: ArrayBuffer;
+      try {
+        const file =
+          node.fileRef instanceof File
+            ? node.fileRef
+            : await node.fileRef.getFile();
+        bytes = await file.arrayBuffer();
+        size = file.size;
+      } catch (cause) {
+        throw new Error(
+          translate("export.fileUnavailable", { path: node.path }),
+          { cause },
+        );
       }
-
-      return {
-        id: node.path,
-        name: node.path,
-        size,
-        type: "text" as const,
-        content,
-      } as AttachedFile;
-    } catch (error) {
-      logWarn(`Could not read ${node.path}`, error);
-      return null;
+      try {
+        content = decoder.decode(bytes);
+        if (content.includes("\0")) throw new Error("NUL in text");
+      } catch (cause) {
+        throw new Error(translate("export.fileNotText", { path: node.path }), {
+          cause,
+        });
+      }
+    } else if (node.githubRef) {
+      try {
+        ({ content, size } = await fetchGithubFileContent(node));
+      } catch (cause) {
+        throw new Error(
+          translate("export.fileUnavailable", { path: node.path }),
+          { cause },
+        );
+      }
+    } else {
+      throw new Error(translate("export.fileUnavailable", { path: node.path }));
     }
-  });
 
-  const results = await Promise.all(promises);
-  return results.filter((f): f is AttachedFile => f !== null);
+    return { id: node.path, name: node.path, size, type: "text", content };
+  }
+
+  const results: AttachedFile[] = [];
+  const batchSize = 16;
+  for (let index = 0; index < fileNodes.length; index += batchSize) {
+    results.push(
+      ...(await Promise.all(
+        fileNodes.slice(index, index + batchSize).map(read),
+      )),
+    );
+  }
+  return results;
 }
 
 /**

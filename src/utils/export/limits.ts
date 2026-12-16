@@ -13,16 +13,16 @@ const LIMITS = {
   png: { maxFiles: 10, maxChars: 150000 },
 };
 
-export function validateExportLimits(
+export function validateExportFileCount(
   format: ExportFormat,
-  files: AttachedFile[],
+  fileCount: number,
 ): void {
   if (format === "md") return;
 
   const limits = LIMITS[format as keyof typeof LIMITS];
   if (!limits) return;
 
-  if (files.length > limits.maxFiles) {
+  if (fileCount > limits.maxFiles) {
     throw new ExportLimitError(
       translate("export.limits.tooManyFiles", {
         format: format.toUpperCase(),
@@ -30,6 +30,16 @@ export function validateExportLimits(
       }),
     );
   }
+}
+
+export function validateExportLimits(
+  format: ExportFormat,
+  files: AttachedFile[],
+): void {
+  validateExportFileCount(format, files.length);
+  if (format === "md") return;
+  const limits = LIMITS[format];
+  if (!limits) return;
 
   const totalChars = files.reduce(
     (sum, file) => sum + (file.content?.length || 0),

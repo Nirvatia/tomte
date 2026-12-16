@@ -21,6 +21,17 @@ export async function exportFile(
 ): Promise<void> {
   try {
     validateExportLimits(format, files);
+    for (const file of files) {
+      const available =
+        file.type === "text"
+          ? file.content !== undefined
+          : file.type === "image" && Boolean(file.dataUrl);
+      if (!available) {
+        throw new Error(
+          translate("export.fileUnavailable", { path: file.name }),
+        );
+      }
+    }
 
     switch (format) {
       case "md":

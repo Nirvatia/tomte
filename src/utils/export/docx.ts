@@ -550,7 +550,9 @@ class DocxBuilder {
 
   attachments(files: ExportFile[]): void {
     const images = files.filter((f) => f.type === "image" && f.dataUrl);
-    const texts = files.filter((f) => f.type === "text" && f.content);
+    const texts = files.filter(
+      (f) => f.type === "text" && f.content !== undefined,
+    );
     if (images.length === 0 && texts.length === 0) return;
 
     const { style } = this;

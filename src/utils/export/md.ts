@@ -132,11 +132,13 @@ export async function exportToMD(
   files: ExportFile[],
   fileName: string,
 ): Promise<void> {
-  let markdown = htmlToMarkdown(editorHtml);
+  const parts = [htmlToMarkdown(editorHtml)];
 
-  const filesToExport = files.filter((f) => f.content);
+  const filesToExport = files.filter(
+    (file) => file.content !== undefined || file.dataUrl,
+  );
   if (filesToExport.length > 0) {
-    markdown += `\n\n---\n\n## 📎 ${translate("export.md.attachments")}\n\n`;
+    parts.push(`\n\n---\n\n## 📎 ${translate("export.md.attachments")}\n\n`);
     for (const file of filesToExport) {
       const ext = file.name.split(".").pop()?.toLowerCase() || "";
       const supportedLangs = [
@@ -166,11 +168,28 @@ export async function exportToMD(
       ];
       const lang = supportedLangs.includes(ext) ? ext : "";
       const label = resolveExportLabel(file, files);
-      markdown += `### 📄 ${label ? `${label}: ` : ""}\`${file.name}\`\n\n`;
-      markdown += `\`\`\`${lang}\n${file.content}\n\`\`\`\n\n`;
+      const nameFence = backtickFence(file.name, 1);
+      const name = file.name.includes("`") ? ` ${file.name} ` : file.name;
+      parts.push(
+        `### 📄 ${label ? `${label}: ` : ""}${nameFence}${name}${nameFence}\n\n`,
+      );
+      if (file.content !== undefined) {
+        const fence = backtickFence(file.content, 3);
+        parts.push(`${fence}${lang}\n`, file.content, `\n${fence}\n\n`);
+      } else if (file.dataUrl) {
+        parts.push("![](<", file.dataUrl, ">)\n\n");
+      }
     }
   }
 
-  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+  const blob = new Blob(parts, { type: "text/markdown;charset=utf-8" });
   downloadBlob(blob, `${sanitizeFileName(fileName)}.md`);
+}
+
+function backtickFence(text: string, minimum: number): string {
+  let length = minimum;
+  for (const match of text.matchAll(/`+/g)) {
+    length = Math.max(length, match[0].length + 1);
+  }
+  return "`".repeat(length);
 }

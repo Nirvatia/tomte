@@ -22,9 +22,12 @@ import {
 } from "../github";
 import { activeProject, projectTreeNodes } from "../../stores";
 import { decide } from "./decisions";
-import { checkProjectSize, calculateProjectSize } from "../projectDb";
 import {
-  commitProject,
+  checkProjectSize,
+  calculateProjectSize,
+  saveProject,
+} from "../projectDb";
+import {
   flushPendingEditorSave,
   megabytes,
   nowIso,
@@ -46,36 +49,61 @@ async function materializeFiles(
   budgetBytes: number,
 ): Promise<TreeNode[] | null> {
   let totalBytes = 0;
+  const filesToCopy: { node: TreeNode; ref: File | FileSystemFileHandle }[] =
+    [];
 
-  async function walk(items: TreeNode[]): Promise<TreeNode[] | null> {
-    const result: TreeNode[] = [];
-    for (const item of items) {
-      if (item.type === "directory") {
-        const children = await walk(item.children);
-        if (!children) return null;
-        result.push({ ...item, children });
-        continue;
-      }
-
-      let file = item.fileRef;
-      if (file && !(file instanceof File)) {
-        try {
-          file = await (file as FileSystemFileHandle).getFile();
-        } catch {
-          file = undefined;
-        }
-      }
-
-      if (file instanceof File) {
-        totalBytes += file.size;
-        if (totalBytes > budgetBytes) return null;
-      }
-      result.push({ ...item, fileRef: file });
-    }
-    return result;
+  function copyNodes(items: TreeNode[]): TreeNode[] {
+    return items.map((item) => {
+      if (item.type === "directory")
+        return { ...item, children: copyNodes(item.children) };
+      if (!item.fileRef) return item;
+      const node = { ...item };
+      filesToCopy.push({ node, ref: item.fileRef });
+      return node;
+    });
   }
 
-  return walk(nodes);
+  function readFailed(node: TreeNode, cause: unknown): Error {
+    return new Error(
+      translate("tree.errors.readImportFile", { path: node.path }),
+      { cause },
+    );
+  }
+
+  const result = copyNodes(nodes);
+  const batchSize = 16;
+  for (let index = 0; index < filesToCopy.length; index += batchSize) {
+    const batch = filesToCopy.slice(index, index + batchSize);
+    const files = await Promise.all(
+      batch.map(async ({ node, ref }) => {
+        try {
+          return {
+            node,
+            file: ref instanceof File ? ref : await ref.getFile(),
+          };
+        } catch (cause) {
+          throw readFailed(node, cause);
+        }
+      }),
+    );
+    totalBytes += files.reduce((total, { file }) => total + file.size, 0);
+    if (totalBytes > budgetBytes) return null;
+
+    await Promise.all(
+      files.map(async ({ node, file }) => {
+        try {
+          // A File returned by a picker can still depend on the original on disk.
+          node.fileRef = new File([await file.arrayBuffer()], file.name, {
+            type: file.type,
+            lastModified: file.lastModified,
+          });
+        } catch (cause) {
+          throw readFailed(node, cause);
+        }
+      }),
+    );
+  }
+  return result;
 }
 
 function stripFileRefs(nodes: TreeNode[]): TreeNode[] {
@@ -88,10 +116,21 @@ function stripFileRefs(nodes: TreeNode[]): TreeNode[] {
 
 export async function setProjectTreeSource(
   source: ProjectTreeSource,
+  {
+    projectId = get(activeProject)?.id,
+    githubConfig,
+  }: { projectId?: string; githubConfig?: GithubRepoConfig | null } = {},
 ): Promise<boolean> {
+  if (!projectId) return false;
+  const getTargetProject = () => {
+    const project = get(activeProject);
+    if (project?.id !== projectId) {
+      throw new Error(translate("tree.errors.projectChanged"));
+    }
+    return project;
+  };
   await flushPendingEditorSave();
-  const project = get(activeProject);
-  if (!project) return false;
+  const project = getTargetProject();
 
   // Бюджет на содержимое дерева: что осталось от лимита проекта без старого дерева.
   const sizeWithoutTree = calculateProjectSize({
@@ -103,8 +142,11 @@ export async function setProjectTreeSource(
     PROJECT_SIZE_LIMIT - sizeWithoutTree,
   );
 
-  const withTree = (nodes: TreeNode[]): Project => ({
+  const withTree = (project: Project, nodes: TreeNode[]): Project => ({
     ...project,
+    ...(githubConfig !== undefined
+      ? { githubConfig: githubConfig ?? undefined }
+      : {}),
     projectTreeSource: {
       rootName: source.rootName,
       nodes,
@@ -113,16 +155,22 @@ export async function setProjectTreeSource(
     updatedAt: nowIso(),
   });
 
-  let updated = withTree(materializedNodes ?? source.nodes);
+  await flushPendingEditorSave();
+  let updated = withTree(getTargetProject(), materializedNodes ?? source.nodes);
   let sizeCheck = materializedNodes && checkProjectSize(updated);
 
   if (!sizeCheck?.ok) {
+    const structure = stripFileRefs(source.nodes);
+    if (!checkProjectSize(withTree(getTargetProject(), structure)).ok) {
+      throw new Error(translate("limits.treeTooBig"));
+    }
     const confirmed = await decide().saveTreeStructureOnly({
       limit: megabytes(PROJECT_SIZE_LIMIT),
     });
     if (!confirmed) return false;
 
-    updated = withTree(stripFileRefs(source.nodes));
+    await flushPendingEditorSave();
+    updated = withTree(getTargetProject(), structure);
     sizeCheck = checkProjectSize(updated);
     if (!sizeCheck.ok) {
       throw new Error(translate("limits.treeTooBig"));
@@ -130,8 +178,11 @@ export async function setProjectTreeSource(
   }
 
   updated.totalSize = sizeCheck.size;
-  await commitProject(updated, { tree: true });
-  resetTreeSelection();
+  await saveProject(updated, { tree: true });
+  if (get(activeProject)?.id === projectId) {
+    activeProject.set(updated);
+    resetTreeSelection();
+  }
   return true;
 }
 
@@ -148,11 +199,14 @@ export async function restoreGithubTree(): Promise<boolean> {
   if (!project?.githubConfig) return false;
 
   const nodes = await fetchGithubTree(project.githubConfig);
-  return setProjectTreeSource({
-    rootName: project.githubConfig.repo,
-    nodes,
-    fileCount: calculateStats(nodes).totalFiles,
-  });
+  return setProjectTreeSource(
+    {
+      rootName: project.githubConfig.repo,
+      nodes,
+      fileCount: calculateStats(nodes).totalFiles,
+    },
+    { projectId: project.id },
+  );
 }
 
 /**
@@ -164,7 +218,8 @@ export async function restoreGithubTree(): Promise<boolean> {
  */
 export async function refreshProjectTree(): Promise<boolean> {
   await flushPendingEditorSave();
-  if (!get(activeProject)) return false;
+  const project = get(activeProject);
+  if (!project) return false;
 
   const config = getTreeGithubConfig(get(projectTreeNodes));
   if (!config) return false; // дерево не из GitHub — обновлять нечего
@@ -173,12 +228,14 @@ export async function refreshProjectTree(): Promise<boolean> {
     ...config,
     token: resolveGithubToken(config),
   });
-  await setProjectTreeSource({
-    rootName: config.repo,
-    nodes: freshNodes,
-    fileCount: calculateStats(freshNodes).totalFiles,
-  });
-  return true;
+  return setProjectTreeSource(
+    {
+      rootName: config.repo,
+      nodes: freshNodes,
+      fileCount: calculateStats(freshNodes).totalFiles,
+    },
+    { projectId: project.id },
+  );
 }
 
 export async function setGithubConfig(config: GithubRepoConfig): Promise<void> {

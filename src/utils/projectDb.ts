@@ -337,9 +337,7 @@ function estimateTreeNodesSize(nodes: TreeNode[]): number {
     if (node.githubRef) {
       size += 80;
     }
-    if (node.children?.length) {
-      stack.push(...node.children);
-    }
+    for (const child of node.children ?? []) stack.push(child);
   }
   return size;
 }

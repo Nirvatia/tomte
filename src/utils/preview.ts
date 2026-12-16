@@ -105,7 +105,7 @@ export function buildPreviewHtml(
       stats.unusedFiles++;
     }
 
-    if (file.type === "text" && file.content) {
+    if (file.type === "text" && file.content !== undefined) {
       appendixHtml += `
         <div class="preview-attached-file">
           <div class="preview-attached-label">${title}</div>

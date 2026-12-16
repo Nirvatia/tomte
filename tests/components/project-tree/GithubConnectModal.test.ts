@@ -7,10 +7,7 @@ import GithubConnectModal from "../../../src/components/project-tree/GithubConne
 import { activeProject, selectedProjectFiles } from "../../../src/stores";
 import { fetchGithubTree, parseGithubUrl } from "../../../src/utils/github";
 import { calculateStats } from "../../../src/utils/projectTree";
-import {
-  setGithubConfig,
-  setProjectTreeSource,
-} from "../../../src/utils/projectActions";
+import { setProjectTreeSource } from "../../../src/utils/projectActions";
 import type { TreeNode } from "../../../src/utils/projectTree";
 
 vi.mock("../../../src/utils/github", () => ({
@@ -23,7 +20,6 @@ vi.mock("../../../src/utils/projectTree", () => ({
 }));
 
 vi.mock("../../../src/utils/projectActions", () => ({
-  setGithubConfig: vi.fn(),
   setProjectTreeSource: vi.fn(),
 }));
 
@@ -56,7 +52,6 @@ describe("GithubConnectModal", () => {
       rootName: "",
     });
     vi.mocked(setProjectTreeSource).mockResolvedValue(true);
-    vi.mocked(setGithubConfig).mockResolvedValue(undefined);
   });
 
   describe("Видимость", () => {
@@ -241,20 +236,18 @@ describe("GithubConnectModal", () => {
       });
 
       await waitFor(() => {
-        expect(setProjectTreeSource).toHaveBeenCalledWith({
-          rootName: "test-repo",
-          nodes: mockNodes,
-          fileCount: 1,
-        });
-      });
-
-      await waitFor(() => {
-        expect(setGithubConfig).toHaveBeenCalledWith({
-          owner: "test-owner",
-          repo: "test-repo",
-          branch: "main",
-          token: undefined,
-        });
+        expect(setProjectTreeSource).toHaveBeenCalledWith(
+          { rootName: "test-repo", nodes: mockNodes, fileCount: 1 },
+          {
+            projectId: undefined,
+            githubConfig: {
+              owner: "test-owner",
+              repo: "test-repo",
+              branch: "main",
+              token: undefined,
+            },
+          },
+        );
       });
 
       await waitFor(() => {

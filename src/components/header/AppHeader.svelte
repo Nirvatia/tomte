@@ -41,7 +41,10 @@
   import { isDesktop } from "$lib/media";
 
   import { exportFile } from "../../utils/export";
-  import { ExportLimitError } from "../../utils/export/limits";
+  import {
+    ExportLimitError,
+    validateExportFileCount,
+  } from "../../utils/export/limits";
   import { excludeFilteredPaths } from "../../utils/treeFilter";
   import {
     findVariables,
@@ -125,10 +128,17 @@
         $attachedFiles.filter((f) => $selectedFileIds.has(f.id)),
         $attachedFiles,
       );
+      const treePaths = excludeFilteredPaths(
+        $selectedProjectFiles,
+        $filteredTreePathSet,
+      );
+      validateExportFileCount(
+        format,
+        selectedAttachments.length + treePaths.length,
+      );
       const rawTreeFiles = await getSelectedTreeFilesAsAttachments(
         $projectTreeNodes,
-        // Отсеянные фильтром (10.6) в выгрузку не идут, даже если отмечены раньше.
-        excludeFilteredPaths($selectedProjectFiles, $filteredTreePathSet),
+        treePaths,
       );
       // У файлов дерева нет плейсхолдеров в тексте: подписываем их путём.
       const selectedTreeFiles = rawTreeFiles.map((f) => ({

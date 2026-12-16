@@ -111,6 +111,10 @@ export const pendingSaveController = writable<{
 export const selectedFileIds = writable<Set<string>>(new Set());
 /** Пути файлов дерева, отмеченных для экспорта. */
 export const selectedProjectFiles = writable<string[]>([]);
+export const selectedProjectFilePaths = derived(
+  selectedProjectFiles,
+  (paths): ReadonlySet<string> => new Set(paths),
+);
 /** Файл дерева, открытый в превью. */
 export const previewFileFromTree = writable<AttachedFile | null>(null);
 
