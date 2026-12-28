@@ -5,7 +5,8 @@
     Code,
     Copy,
     Eraser,
-    FolderTree,
+    PanelLeft,
+    Ellipsis,
     Heading1,
     Heading2,
     Highlighter,
@@ -23,6 +24,7 @@
   } from "@lucide/svelte";
   import type { ChainedCommands, Editor } from "@tiptap/core";
 
+  import { isDesktop } from "$lib/media";
   import { isProjectTreeOpen } from "../../stores";
   import {
     EMPTY_TOOLBAR_STATE,
@@ -31,19 +33,13 @@
     copyEditorText,
     readToolbarState,
   } from "./editorCommands";
+  import Dropdown from "../ui/Dropdown.svelte";
   import FontSizePicker from "./FontSizePicker.svelte";
   import TablePicker from "./TablePicker.svelte";
   import TableActionsMenu from "./TableActionsMenu.svelte";
   import ToolbarButton from "./ToolbarButton.svelte";
 
-  /**
-   * Тулбар редактора. Группы прячутся по ширине контейнера (@container):
-   * @2xl — зачёркнутый/выделение/код, @3xl — списки и цитата, @4xl —
-   * заголовки и размер шрифта. Копировать и очистить видны всегда: меню
-   * «Инструменты» убрано, прятать эти кнопки больше некуда. Предпросмотр
-   * живёт в шапке, экстрактор — в боковой панели.
-   * Команды — editorCommands.ts, меню таблицы — TableActionsMenu.
-   */
+  // Группы, которые не помещаются в редакторе, доступны через меню.
   interface Props {
     editor?: Editor | null;
   }
@@ -90,7 +86,7 @@
     aria-pressed={$isProjectTreeOpen}
     title={$t("toolbar.treeTitle")}
   >
-    <FolderTree size={18} />
+    <PanelLeft size={18} />
   </button>
 
   <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
@@ -113,31 +109,33 @@
     </ToolbarButton>
   </div>
 
-  <div
-    class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @4xl:block"
-  ></div>
-  <div class="hidden items-center gap-0.5 @4xl:flex">
-    <ToolbarButton
-      label={$t("toolbar.h1")}
-      active={isOn("h1")}
-      onclick={() => run((c) => c.toggleHeading({ level: 1 }))}
-    >
-      <Heading1 size={18} />
-    </ToolbarButton>
-    <ToolbarButton
-      label={$t("toolbar.h2")}
-      active={isOn("h2")}
-      onclick={() => run((c) => c.toggleHeading({ level: 2 }))}
-    >
-      <Heading2 size={18} />
-    </ToolbarButton>
-  </div>
-  <div
-    class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @4xl:block"
-  ></div>
-  <div class="hidden items-center @4xl:flex">
-    <FontSizePicker {editor} />
-  </div>
+  {#if $isDesktop}
+    <div
+      class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[750px]:block"
+    ></div>
+    <div class="hidden items-center gap-0.5 @min-[750px]:flex">
+      <ToolbarButton
+        label={$t("toolbar.h1")}
+        active={isOn("h1")}
+        onclick={() => run((c) => c.toggleHeading({ level: 1 }))}
+      >
+        <Heading1 size={18} />
+      </ToolbarButton>
+      <ToolbarButton
+        label={$t("toolbar.h2")}
+        active={isOn("h2")}
+        onclick={() => run((c) => c.toggleHeading({ level: 2 }))}
+      >
+        <Heading2 size={18} />
+      </ToolbarButton>
+    </div>
+    <div
+      class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[750px]:block"
+    ></div>
+    <div class="hidden items-center @min-[750px]:flex">
+      <FontSizePicker {editor} />
+    </div>
+  {/if}
 
   <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
   <div class="flex items-center gap-0.5">
@@ -168,7 +166,7 @@
     <ToolbarButton
       label={$t("toolbar.strike")}
       active={isOn("strike")}
-      class="hidden @2xl:flex"
+      class="hidden @min-[455px]:flex"
       onclick={() => run((c) => c.toggleStrike())}
     >
       <Strikethrough size={18} />
@@ -176,7 +174,7 @@
     <ToolbarButton
       label={$t("toolbar.highlight")}
       active={isOn("highlight")}
-      class="hidden @2xl:flex"
+      class="hidden @min-[455px]:flex"
       onclick={() => run((c) => c.toggleHighlight())}
     >
       <Highlighter size={18} />
@@ -184,7 +182,7 @@
     <ToolbarButton
       label={$t("toolbar.code")}
       active={isOn("code")}
-      class="hidden @2xl:flex"
+      class="hidden @min-[455px]:flex"
       onclick={() => run((c) => c.toggleCode())}
     >
       <Code size={18} />
@@ -192,9 +190,9 @@
   </div>
 
   <div
-    class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @3xl:block"
+    class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[650px]:block"
   ></div>
-  <div class="hidden items-center gap-0.5 @3xl:flex">
+  <div class="hidden items-center gap-0.5 @min-[650px]:flex">
     <ToolbarButton
       label={$t("toolbar.bulletList")}
       active={isOn("bulletList")}
@@ -238,16 +236,17 @@
     </div>
   {/if}
 
+  <span class="flex-1"></span>
   <!-- Копировать/очистить видны на любой ширине. В таблице на самой узкой
        ширине они уступают место кнопке действий с таблицей. -->
   <div
     class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)] {state.isInsideTable
-      ? 'hidden @2xl:block'
+      ? 'hidden @min-[455px]:block'
       : ''}"
   ></div>
   <div
     class="items-center gap-0.5 {state.isInsideTable
-      ? 'hidden @2xl:flex'
+      ? 'hidden @min-[455px]:flex'
       : 'flex'}"
   >
     <ToolbarButton
@@ -261,15 +260,86 @@
       class="hover:bg-[var(--error)]/10"
       onclick={() => void confirmClearText(editor)}
     >
-      <Trash2 size={18} class="text-[var(--error)]" />
-    </ToolbarButton>
-    <ToolbarButton
-      label={$t("toolbar.clearProject.button")}
-      hint={$t("toolbar.clearProject.hint")}
-      class="hover:bg-[var(--accent-dim)]"
-      onclick={() => void confirmClearProject(editor)}
-    >
-      <Eraser size={18} class="text-[var(--warning)]" />
+      <Trash2 size={18} class="hover:text-[var(--error)]" />
     </ToolbarButton>
   </div>
+  <Dropdown
+    label={$t("workspace.format")}
+    align="right"
+    triggerClass="more-format"
+    widthClass="w-60 max-h-[60dvh] overflow-y-auto"
+  >
+    {#snippet trigger()}<Ellipsis size={17} />{/snippet}
+    <button
+      class="menu-item fallback-heading"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleHeading({ level: 1 }))}
+      ><Heading1 size={16} />{$t("toolbar.h1")}</button
+    >
+    <button
+      class="menu-item fallback-heading"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleHeading({ level: 2 }))}
+      ><Heading2 size={16} />{$t("toolbar.h2")}</button
+    >
+    <button
+      class="menu-item fallback-code"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleStrike())}
+      ><Strikethrough size={16} />{$t("toolbar.strike")}</button
+    >
+    <button
+      class="menu-item fallback-code"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleHighlight())}
+      ><Highlighter size={16} />{$t("toolbar.highlight")}</button
+    >
+    <button
+      class="menu-item fallback-code"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleCode())}
+      ><Code size={16} />{$t("toolbar.code")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleBulletList())}
+      ><List size={16} />{$t("toolbar.bulletList")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleOrderedList())}
+      ><ListOrdered size={16} />{$t("toolbar.orderedList")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleBlockquote())}
+      ><Quote size={16} />{$t("toolbar.quote")}</button
+    >
+    <button
+      class="menu-item"
+      type="button"
+      role="menuitem"
+      onclick={() => run((c) => c.toggleCodeBlock())}
+      ><Code size={16} />{$t("workspace.block")}</button
+    >
+    <button
+      class="menu-item danger"
+      type="button"
+      role="menuitem"
+      title={$t("toolbar.clearProject.hint")}
+      onclick={() => void confirmClearProject(editor)}
+      ><Eraser size={16} />{$t("toolbar.clearProject.button")}</button
+    >
+  </Dropdown>
 </div>

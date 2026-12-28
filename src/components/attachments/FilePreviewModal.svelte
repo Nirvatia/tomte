@@ -69,12 +69,12 @@
           <img
             src={file.dataUrl}
             alt={file.name}
-            class="max-h-[70vh] max-w-full rounded-lg border border-[var(--border-light)] shadow-lg"
+            class="max-h-[70vh] max-w-full rounded-lg shadow-lg"
           />
         </div>
       {:else if file.type === "text" && typeof file.content === "string"}
         <pre
-          class="overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">{file.content}</pre>
+          class="overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">{file.content}</pre>
       {:else}
         <div class="py-20 text-center">
           <p class="text-sm font-medium text-[var(--text-secondary)]">

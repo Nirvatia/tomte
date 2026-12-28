@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Tomte</title>
+  <g stroke="#112538" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <!-- A wind-swept beard and the shadow under the brim. -->
+    <defs>
+      <path id="beard" d="M22 75C13 87 17 99 23 103L24 99Q27 109 40 113L40 109C48 116 56 117 51 126Q69 124 81 113L80 117Q94 111 100 99L102 104C111 97 113 85 105 74Z"/>
+    </defs>
+    <use href="#beard" fill="#b3d9e7"/>
+    <path stroke="none" fill="#f8fcff" d="M22 75C13 87 17 99 23 103L24 99Q27 109 40 113L40 109C48 116 56 117 51 126C65 109 79 110 79 98Q82 101 81 105Q94 99 92 84Z"/>
+    <use href="#beard" fill="none"/>
+    <path fill="#112538" d="M19 77Q22 46 61 46T105 78L62 82Z"/>
+    <!-- Cap, turned-up brim and the North Star. -->
+    <path fill="#ff5657" d="M25 47C36 27 66 2 89 2C108 2 123 16 122 24C121 31 115 26 109 23Q96 16 92 26C98 37 102 45 100 56Z"/>
+    <path fill="#df344a" stroke="none" d="M30 43Q68 32 98.8 53Q100 43 90.8 27Q94 38 88 42Q55 34 30 43"/>
+    <path fill="#112538" stroke="none" d="M93 25L86 18Q88 25 95 34Z"/>
+    <path fill="#cb2945" d="M18 69C12 66 15 50 22 45C34 35 73 38 98 50C111 56 114 64 105 73C91 53 47 51 24 64Q20 66 18 69Z"/>
+    <path class="north-star" fill="#b9ffeb" stroke="none" d="M75 17C77 25 78 26 86 28C78 30 77 31 75 39C73 31 72 30 64 28C72 26 73 25 75 17Z"/>
+    <!-- Smile, whiskers, eyes and nose. -->
+    <path fill="none" stroke-width="4" d="M56 88Q62 94 68 88"/>
+    <path fill="#fff9ee" d="M62 76C51 58 36 78 23 77C17 77 17 71 22 71C15 65 5 71 8 80C13 93 47 100 62 76C77 100 111 93 116 80C119 71 109 65 102 71C107 71 107 77 101 77C88 78 73 58 62 76Z"/>
+    <path class="smiling-eyes" fill="none" stroke="#fff9ee" stroke-width="3.6" d="M40 65Q45 59 50 65M74 65Q79 59 84 65"/>
+    <g class="winking-eyes" opacity="0">
+      <path fill="none" stroke="#fff9ee" stroke-width="3.6" d="M39 61L49 64L39 66"/>
+      <ellipse cx="79" cy="63.5" rx="3.6" ry="4.3" fill="#fff9ee" stroke="none"/>
+    </g>
+    <ellipse cx="62" cy="72" rx="10" ry="8" fill="#ffae72"/>
+  </g>
+</svg>

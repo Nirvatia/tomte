@@ -127,11 +127,10 @@ export function htmlToMarkdown(html: string): string {
   return tightenLists(turndownService.turndown(prepareHtmlForMarkdown(html)));
 }
 
-export async function exportToMD(
+export function markdownParts(
   editorHtml: string,
   files: ExportFile[],
-  fileName: string,
-): Promise<void> {
+): string[] {
   const parts = [htmlToMarkdown(editorHtml)];
 
   const filesToExport = files.filter(
@@ -182,6 +181,15 @@ export async function exportToMD(
     }
   }
 
+  return parts;
+}
+
+export async function exportToMD(
+  editorHtml: string,
+  files: ExportFile[],
+  fileName: string,
+): Promise<void> {
+  const parts = markdownParts(editorHtml, files);
   const blob = new Blob(parts, { type: "text/markdown;charset=utf-8" });
   downloadBlob(blob, `${sanitizeFileName(fileName)}.md`);
 }

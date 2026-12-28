@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  import { X } from "@lucide/svelte";
+  import { Tag as TagIcon, X } from "@lucide/svelte";
 
   import type { Tag } from "../../types";
   import ModalShell from "../ui/ModalShell.svelte";
@@ -39,13 +39,12 @@
   <ModalShell
     label={title}
     {onClose}
-    width="max-w-lg"
-    panelClass="flex flex-col"
+    width="max-w-xl"
+    panelClass="flex max-h-[85dvh] flex-col"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-5"
-    >
-      <h2 class="text-lg font-bold text-[var(--text-primary)]">{title}</h2>
+    <div class="dialog-heading">
+      <span class="dialog-emblem"><TagIcon size={20} /></span>
+      <h2 class="min-w-0 flex-1">{title}</h2>
       <button
         type="button"
         onclick={onClose}

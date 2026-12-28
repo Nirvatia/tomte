@@ -16,6 +16,7 @@ export type HotkeyId =
   | "save"
   | "newFile"
   | "closeTab"
+  | "focusMode"
   | "quickOpen"
   | "export"
   | "nextTab"
@@ -50,6 +51,12 @@ export const HOTKEYS: Hotkey[] = [
     id: "closeTab",
     keys: "Mod+Alt+W",
     description: "hotkeys.closeTab",
+    whileTyping: true,
+  },
+  {
+    id: "focusMode",
+    keys: "Alt+Z",
+    description: "workspace.focus",
     whileTyping: true,
   },
   {

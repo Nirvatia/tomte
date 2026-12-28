@@ -2,6 +2,19 @@
 import type { Dict } from "../types";
 
 export const en: Dict = {
+  workspace: {
+    block: "Code block",
+    context: "Context",
+    quick: "Quick inserts",
+    focus: "Focus mode",
+    search: "Search prompts",
+    limit: "Token limit",
+    format: "Formatting",
+    show: "Show context",
+    hide: "Hide context",
+    theme: "Switch theme",
+    variables: "Variables are filled in during export.",
+  },
   activity: {
     codeMap: "Open code map generator",
     codeMapTitle: "Code map",
@@ -499,8 +512,8 @@ export const en: Dict = {
     },
     manager: "Tag manager",
     name: "Name",
-    nameHint: "Short name for the button (max 50 characters)",
-    namePlaceholder: "For example: + No tests",
+    nameHint: "This name appears in quick inserts.",
+    namePlaceholder: "Short answer",
     new: "New tag",
     onlyFavorites: "Favorites only",
     panelHint: "Click — add the instruction to the prompt",
@@ -509,10 +522,8 @@ export const en: Dict = {
     tryFilter: "Try a different filter",
     unfavorite: "Remove from favorites",
     value: "Instruction text",
-    valueHint:
-      "This text is inserted into the editor when you click the tag (max 5000 characters)",
-    valuePlaceholder:
-      "Enter the full instruction text to insert into the prompt...",
+    valueHint: "Click the tag to append this instruction to your prompt.",
+    valuePlaceholder: "Answer in three points. Start with the main conclusion.",
   },
   templates: {
     export: "Export",
@@ -623,55 +634,55 @@ export const en: Dict = {
     skipStep: "Skip this step",
     step: {
       activity: {
-        text: "Project manager (with a .tomte.zip project backup), tag manager, the code map — function and class signatures from the connected tree, so the model sees how the project is built without extra tokens — and the extractor: paste a model reply and it splits the code blocks into files.",
+        text: "Switch between projects, manage tags, explore the code map and extract files from a model response.",
         title: "Side bar",
       },
       attachments: {
-        text: "Screenshots, logs and documents for the prompt. Upload or drop a file, or paste an image straight into the text with Ctrl+V. Clicking an attachment inserts a [FILE_1] label so the model knows which file you mean.",
+        text: "Drop a document or image here. Click the attachment to reference it in your text.",
         title: "Attachments",
       },
       editor: {
-        text: "Type a few words here — for example, what the model should do. The text saves itself. Variables like {{name}} turn into a fill-in form before export.",
+        text: "Write a few words about your task. Tomte saves your changes automatically.",
         title: "Editor",
       },
       export: {
-        text: "When the prompt is ready, export it as a single file together with attachments and the tree. Click “Export”.",
+        text: "Click Export to bundle your prompt and selected files into one document.",
         title: "Export",
       },
       exportMenu: {
-        text: "Markdown, PDF, DOCX, GOST-styled DOCX and a PNG image. Pick a format and the file downloads right away. You can also close the menu and come back later.",
+        text: "Select a format to download or close the menu. Markdown works well for text with code.",
         title: "Formats",
       },
       final: {
-        text: "Press “?” for the hotkey cheat sheet — you can restart this tour from the “Settings” menu. Happy prompting!",
+        text: "Press ? to see keyboard shortcuts. You can restart the tour in Settings.",
         title: "All set",
       },
       newPrompt: {
-        text: "Click “+” to create a prompt file. Files are listed under “Prompts”: click to preview, double-click to pin as a tab, right-click to rename, duplicate or see version history.",
+        text: "Click + to create a prompt. You can find it later in the list on the left.",
         title: "New prompt",
       },
       tags: {
-        text: "Ready-made instruction snippets. A click appends the tag text to the prompt, the pencil edits it, “New tag” adds your own.",
+        text: "Click a tag to insert a saved instruction. Use New tag to save your own.",
         title: "Tags",
       },
       tokens: {
-        text: "This shows how many tokens the prompt takes together with attachments and the tree. Click the counter.",
+        text: "Click the counter to see how much space the text and files take up together.",
         title: "Tokens",
       },
       tokensPanel: {
-        text: "How much goes to text, attachments and the tree. Pick a model and the limit follows: the counter turns yellow at 80% and red when exceeded.",
+        text: "Choose a model or set your own limit. See how many tokens the prompt, attachments and project tree use.",
         title: "Breakdown and model",
       },
       toolbar: {
-        text: "Formatting, lists, tables, undo, and copying or clearing the text.",
+        text: "Select text to change its formatting. You can also add lists and tables here.",
         title: "Formatting",
       },
       tree: {
-        text: "Connect a folder or a GitHub repository and check the files you need — their contents go into the export. Filters hide node_modules, tests and everything in .gitignore.",
+        text: "Open a folder or connect GitHub. Select the files you want to share with the model.",
         title: "Project tree",
       },
       welcome: {
-        text: "Tomte builds prompts for LLMs: text, files, the project tree, token counting and export. Let us show you the essentials hands-on — it takes about a minute.",
+        text: "In a minute, you’ll put together a prompt, check its size and explore export formats.",
         title: "Welcome to Tomte",
       },
     },
@@ -700,6 +711,8 @@ export const en: Dict = {
     insert: "Insert tree into the editor",
     insertRef: "Insert a file reference",
     insertRefTo: "Insert a reference to {name}",
+    changeSource: "Change source",
+    includeShort: "Hidden and system files",
     includeAllEntries: "Include hidden and system files and folders",
     openFolder: "Open folder",
     openFolderShort: "Folder",

@@ -96,7 +96,7 @@
   </button>
   {#if isOpen}
     <div
-      class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-1 w-72 space-y-3 p-3 animate-fade-in"
+      class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-1 w-72 max-w-[calc(100cqw-26px)] space-y-3 p-3 animate-fade-in"
       role="dialog"
       aria-label={$t("treeFilter.title")}
     >

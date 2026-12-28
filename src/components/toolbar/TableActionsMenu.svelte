@@ -67,12 +67,13 @@
 
 <Dropdown
   label={$t("toolbar.tableActions")}
+  align="right"
   widthClass="w-60"
   triggerClass="h-8 text-[var(--warning)]"
 >
   {#snippet trigger()}
     <Table2 size={16} aria-hidden="true" />
-    <span class="hidden @3xl:inline">{$t("toolbar.table")}</span>
+    <span class="hidden @5xl:inline">{$t("toolbar.table")}</span>
   {/snippet}
   {#each actions as item (item.label)}
     {#if item.separatorBefore}

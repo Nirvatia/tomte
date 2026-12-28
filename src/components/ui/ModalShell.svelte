@@ -42,7 +42,7 @@
     onClose,
     onEscape,
     width = "max-w-lg",
-    panelClass = "overflow-hidden",
+    panelClass = "max-h-[85dvh] overflow-y-auto",
     placement = "center",
     role = "dialog",
     closeOnBackdrop = true,
@@ -145,9 +145,7 @@
   aria-label={label}
   tabindex="-1"
 >
-  <div
-    class="w-full {width} {panelClass} animate-scale-in rounded-lg border border-[var(--border-light)] bg-[var(--bg-medium)] shadow-lg"
-  >
+  <div class="dialog-surface w-full {width} {panelClass} animate-scale-in">
     {@render children()}
   </div>
 </div>

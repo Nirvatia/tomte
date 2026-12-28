@@ -18,8 +18,8 @@ export const THEME_PREFERENCES: ThemePreference[] = ["system", "light", "dark"];
 
 /** Цвет строки браузера и заголовка установленного приложения. */
 const THEME_COLOR: Record<Theme, string> = {
-  dark: "#141819",
-  light: "#f0f3f3",
+  dark: "#161a1f",
+  light: "#f7f9f7",
 };
 
 function readPreference(): ThemePreference {
@@ -68,9 +68,23 @@ export const theme = derived(
   ([$preference, $system]) => resolveTheme($preference, $system),
 );
 
+let transitionTimer: ReturnType<typeof setTimeout>;
+
 /** Применяет тему к документу: data-theme и цвет строки браузера. */
 export function applyTheme(value: Theme): void {
   const root = document.documentElement;
+  if (
+    root.dataset.theme !== value &&
+    root.dataset.theme &&
+    window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches
+  ) {
+    root.classList.add("changing-theme");
+    clearTimeout(transitionTimer);
+    transitionTimer = setTimeout(
+      () => root.classList.remove("changing-theme"),
+      300,
+    );
+  }
   root.dataset.theme = value;
   document
     .querySelector('meta[name="theme-color"]')

@@ -193,18 +193,14 @@
     width="max-w-6xl"
     panelClass="flex max-h-[90vh] flex-col"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-6"
-    >
-      <div>
-        <h2
-          class="flex items-center gap-2 text-xl font-bold text-[var(--text-primary)]"
-        >
-          <FolderOpen size={24} class="text-[var(--accent)]" />
+    <div class="dialog-heading">
+      <span class="dialog-emblem"><FolderOpen size={20} /></span>
+      <div class="min-w-0 flex-1">
+        <h2>
           {$t("attachments.manager.title")}
         </h2>
 
-        <p class="mt-1 text-sm text-[var(--text-tertiary)]">
+        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
           {$t("common.total")}
           <strong class="font-semibold text-[var(--text-primary)]">
             {$attachedFiles.length}
@@ -233,7 +229,7 @@
     <div
       class="border-b border-[var(--border)] bg-[var(--bg-medium)] px-6 py-4"
     >
-      <div class="flex gap-2">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <button
           type="button"
           onclick={selectAll}
@@ -268,7 +264,7 @@
           type="button"
           onclick={() => fileInput?.click()}
           disabled={actionInProgress}
-          class="btn btn-outline btn-md flex-1"
+          class="btn btn-primary btn-md flex-1"
         >
           <Upload size={16} />
           {$t("attachments.uploadShort")}
@@ -277,7 +273,7 @@
 
       {#if errorMessage}
         <div
-          class="mt-3 flex items-start gap-2 rounded-md border border-[var(--error)]/40 bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
+          class="mt-3 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
         >
           <CircleAlert size={14} class="mt-0.5 shrink-0" />
           <span>{errorMessage}</span>

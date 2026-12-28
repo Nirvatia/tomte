@@ -14,6 +14,8 @@
     FolderGit,
     FolderOpen,
     FolderTree,
+    FolderSync,
+    Search,
     LoaderCircle,
     RefreshCw,
     Trash2,
@@ -69,6 +71,12 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let fileInputProjectId: string | undefined;
   let supportsFileSystem = $state(false);
+  let sourceOpen = $state(false);
+  const hasTree = $derived($projectTreeNodes.length > 0);
+  $effect(() => {
+    // Скрываем выбор источника после загрузки новой папки или репозитория.
+    if ($projectTreeNodes.length) sourceOpen = false;
+  });
   let includeAllEntries = $state(false);
 
   const hasSavedGithub = $derived(!!$activeProject?.githubConfig);
@@ -101,7 +109,9 @@
   );
 
   const totalFiles = $derived(stats?.totalFiles ?? 0);
-  const selectedCount = $derived($selectedProjectFiles.length);
+  const selectedCount = $derived(
+    excludeFilteredPaths($selectedProjectFiles, $filteredTreePathSet).length,
+  );
   const selectedVisible = $derived(
     selectablePaths.filter((p) => $selectedProjectFilePaths.has(p)).length,
   );
@@ -300,152 +310,123 @@
 </script>
 
 <div data-tour="tree" class="tree-section mt-1">
-  <button
-    type="button"
-    onclick={() => (isTreeSectionOpen = !isTreeSectionOpen)}
-    class="tree-section-header flex w-full items-center gap-1.5 px-4 py-1.5 text-label font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-light)]"
-  >
-    {#if isTreeSectionOpen}
-      <ChevronDown size={12} />
-    {:else}
-      <ChevronRight size={12} />
-    {/if}
-    <span>{$t("tree.section")}</span>
-    <span class="ml-auto font-mono text-micro text-[var(--text-tertiary)]">
-      {#if totalFiles > 0}
-        {#if selectedCount > 0}
-          {selectedCount}/{totalFiles}
-        {:else}
-          {totalFiles}
-        {/if}
-      {:else}
-        —
-      {/if}
-    </span>
-  </button>
-
-  {#if isTreeSectionOpen}
-    <div
-      class="flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-1.5"
+  <div class="flex items-center pr-3">
+    <button
+      type="button"
+      aria-expanded={isTreeSectionOpen}
+      onclick={() => (isTreeSectionOpen = !isTreeSectionOpen)}
+      class="tree-section-header flex w-full items-center gap-1.5 px-4 py-1.5 text-label font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-light)]"
     >
-      <button
-        type="button"
-        onclick={handlePickDirectory}
-        disabled={isLoading}
-        class={SECTION_TOOL_BTN}
-        title={$t("tree.openFolder")}
-        aria-label={$t("tree.openFolder")}
-      >
-        {#if isLoading}
-          <LoaderCircle size={18} class="animate-spin" />
+      {#if isTreeSectionOpen}
+        <ChevronDown size={12} />
+      {:else}
+        <ChevronRight size={12} />
+      {/if}
+      <span>{$t("tree.section")}</span>
+      <span class="ml-auto font-mono text-micro text-[var(--text-tertiary)]">
+        {#if totalFiles > 0}
+          {#if selectedCount > 0}
+            {selectedCount}/{totalFiles}
+          {:else}
+            {totalFiles}
+          {/if}
         {:else}
-          <FolderOpen size={18} />
+          —
         {/if}
-      </button>
+      </span>
+    </button>
 
+    {#if hasTree && isTreeSectionOpen}
+      <button
+        class="icon-btn"
+        class:tb-active={sourceOpen}
+        type="button"
+        title={$t("tree.changeSource")}
+        aria-label={$t("tree.changeSource")}
+        aria-expanded={sourceOpen}
+        onclick={() => (sourceOpen = !sourceOpen)}
+      >
+        <FolderSync size={16} />
+      </button>
+    {:else if !hasTree && hasSavedGithub && isTreeSectionOpen}
       <button
         type="button"
-        onclick={onOpenGithubModal}
-        class={SECTION_TOOL_BTN}
-        title={$t("tree.connectGithub")}
-        aria-label={$t("tree.connectGithub")}
-      >
-        <FolderGit size={18} />
-      </button>
-
-      {#if hasSavedGithub && $projectTreeNodes.length === 0}
-        <button
-          type="button"
-          onclick={handleRestoreGithub}
-          disabled={isLoading}
-          class={SECTION_TOOL_BTN}
-          title={$t("tree.restoreGithub")}
-          aria-label={$t("tree.restoreGithub")}
-        >
-          <RefreshCw size={18} />
-        </button>
-      {/if}
-
-      <div class="flex-1"></div>
-
-      {#if $projectTreeNodes.length > 0}
-        <div
-          class="flex shrink-0 items-center gap-1.5"
-          title={$t("prompts.selectAll")}
-        >
-          <Checkbox
-            checked={isAllSelected}
-            indeterminate={isPartialSelected}
-            onToggle={toggleSelectAll}
-            ariaLabel={$t("tree.selectAll")}
-          />
-          <span
-            class="min-w-[1.25rem] text-right font-mono text-micro font-semibold text-[var(--text-tertiary)] tabular-nums"
-          >
-            {selectedCount > 0 ? selectedCount : ""}
-          </span>
-        </div>
-      {/if}
-    </div>
-
-    <div class="px-3 py-1.5 text-caption text-[var(--text-secondary)]">
-      <Checkbox
-        checked={includeAllEntries}
+        onclick={handleRestoreGithub}
         disabled={isLoading}
-        onToggle={() => (includeAllEntries = !includeAllEntries)}
+        class="icon-btn"
+        title={$t("tree.restoreGithub")}
+        aria-label={$t("tree.restoreGithub")}
       >
-        {$t("tree.includeAllEntries")}
-      </Checkbox>
-    </div>
-
+        <RefreshCw size={16} />
+      </button>
+    {/if}
+  </div>
+  {#if isTreeSectionOpen}
     {#if error}
       <div
-        class="mx-3 mt-2 flex items-start gap-2 rounded-md border border-[var(--error)]/40 bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
+        class="mx-3 mt-2 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
       >
         <CircleAlert size={14} class="mt-0.5 shrink-0" />
         <span>{error}</span>
       </div>
     {/if}
 
-    {#if $projectTreeNodes.length === 0}
-      <!-- Пустая секция — одна строка с действиями (этап 14.4). -->
-      <div
-        class="m-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-dashed border-[var(--border)] py-1.5 pr-1.5 pl-3"
-      >
-        <FolderTree size={14} class="shrink-0 text-[var(--text-dim)]" />
-        <p
-          class="min-w-0 flex-1 text-caption font-medium text-[var(--text-tertiary)]"
-        >
-          {$t("tree.empty")}
+    {#if !hasTree || sourceOpen}
+      <div class="empty-source">
+        <p>
+          <FolderTree size={15} />{hasTree
+            ? $t("tree.changeSource")
+            : $t("tree.empty")}
         </p>
-        <div class="flex shrink-0 items-center">
+        <div class="flex gap-2">
           <button
             type="button"
             onclick={handlePickDirectory}
             disabled={isLoading}
-            class="btn btn-ghost btn-sm"
+            title={$t("tree.openFolder")}
+            class="btn btn-outline btn-sm grow"
           >
-            <FolderOpen size={14} />
+            {#if isLoading}<LoaderCircle
+                size={15}
+                class="animate-spin"
+              />{:else}<FolderOpen size={15} />{/if}
             {$t("tree.openFolderShort")}
           </button>
           <button
             type="button"
             onclick={onOpenGithubModal}
-            class="btn btn-ghost btn-sm"
+            class="btn btn-outline btn-sm grow"
+            title={$t("tree.connectGithub")}
           >
-            <FolderGit size={14} />
-            GitHub
+            <FolderGit size={15} />GitHub
           </button>
         </div>
+        <div
+          class="mt-3 text-label text-[var(--text-secondary)]"
+          title={$t("tree.includeAllEntries")}
+        >
+          <Checkbox
+            ariaLabel={$t("tree.includeAllEntries")}
+            checked={includeAllEntries}
+            disabled={isLoading}
+            onToggle={() => (includeAllEntries = !includeAllEntries)}
+          >
+            {$t("tree.includeShort")}
+          </Checkbox>
+        </div>
       </div>
-    {:else}
-      <!-- Строка папки: имя и действия над самим деревом (копировать,
-           вставить, удалить). Источники — в ряду выше. -->
-      <div
-        class="flex items-center gap-0.5 border-b border-[var(--border)] bg-[var(--bg-light)] py-1 pr-2 pl-4"
-      >
+    {/if}
+
+    {#if hasTree}
+      <div class="tree-root flex items-center gap-1">
+        <Checkbox
+          checked={isAllSelected}
+          indeterminate={isPartialSelected}
+          onToggle={toggleSelectAll}
+          ariaLabel={$t("tree.selectAll")}
+        />
         <span
-          class="min-w-0 flex-1 truncate font-mono text-label font-medium text-[var(--text-secondary)]"
+          class="ml-1.5 min-w-0 flex-1 truncate text-ui font-semibold text-[var(--text-primary)]"
           title={$projectTreeRootName}
         >
           {$projectTreeRootName}
@@ -482,8 +463,12 @@
           <Trash2 size={16} />
         </button>
       </div>
-      <div class="border-b border-[var(--border)] px-3 py-1.5">
-        <div class="flex items-center gap-1.5">
+      <div class="tree-search">
+        <div class="relative flex items-center gap-2">
+          <Search
+            size={14}
+            class="pointer-events-none absolute left-2.5 text-[var(--text-tertiary)]"
+          />
           <input
             type="search"
             bind:value={treeQuery}
@@ -495,7 +480,7 @@
             }}
             placeholder={$t("tree.searchPlaceholder")}
             aria-label={$t("tree.search")}
-            class="input input-sm flex-1"
+            class="input flex-1 min-w-0 pl-8 text-label"
           />
           <!-- Фильтр выбора (10.6): .gitignore + пресеты + свои правила. -->
           <TreeFilterPopover />

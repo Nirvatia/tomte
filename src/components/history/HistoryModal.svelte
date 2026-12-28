@@ -92,10 +92,10 @@
     width="max-w-3xl"
   >
     <div
-      class="flex items-center justify-between border-b border-[var(--border)] px-6 py-4"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-6 py-4"
     >
       <h2
-        class="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]"
+        class="flex items-center gap-2 break-all text-lg font-bold text-[var(--text-primary)]"
       >
         <History size={18} class="text-[var(--accent)]" />
         {$t("history.title", { name: file.name })}
@@ -115,7 +115,9 @@
         {$t("history.empty")}
       </p>
     {:else}
-      <div class="grid max-h-[60vh] grid-cols-[220px_1fr]">
+      <div
+        class="grid h-[60dvh] grid-rows-[minmax(0,35%)_minmax(0,1fr)] sm:grid-rows-1 sm:grid-cols-[220px_minmax(0,1fr)]"
+      >
         <ul class="overflow-y-auto border-r border-[var(--border)] py-2">
           {#each [...versions].reverse() as version, index (version.id)}
             {@const number = versions.length - index}

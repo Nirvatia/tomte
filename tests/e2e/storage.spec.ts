@@ -14,7 +14,9 @@ test.describe("Хранение", () => {
 
     await editor.click();
     await page.keyboard.type("Не потеряй меня");
-    await expect(page.getByText("Сохранено")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Сохранено", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
 
     await page.reload();
     await waitForEditor(page);

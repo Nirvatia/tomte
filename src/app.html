@@ -9,7 +9,7 @@
     />
     <meta name="text-scale" content="scale" />
     <!-- Этап 10.7: установка как приложение (PWA). -->
-    <meta name="theme-color" content="#141819" />
+    <meta name="theme-color" content="#161a1f" />
     <!-- Тема до первой отрисовки, иначе на светлой системе мелькает тёмный
          экран. Ключ и логика те же, что в src/lib/theme.ts. -->
     <script>
@@ -27,12 +27,16 @@
         if (light) {
           document
             .querySelector('meta[name="theme-color"]')
-            .setAttribute("content", "#f0f3f3");
+            .setAttribute("content", "#f7f9f7");
         }
       })();
     </script>
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/north/apple-touch-icon.png"
+    />
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

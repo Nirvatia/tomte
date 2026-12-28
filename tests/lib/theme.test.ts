@@ -37,11 +37,11 @@ describe("theme", () => {
 
     applyTheme("light");
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(meta.getAttribute("content")).toBe("#f0f3f3");
+    expect(meta.getAttribute("content")).toBe("#f7f9f7");
 
     applyTheme("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(meta.getAttribute("content")).toBe("#141819");
+    expect(meta.getAttribute("content")).toBe("#161a1f");
     meta.remove();
   });
 });

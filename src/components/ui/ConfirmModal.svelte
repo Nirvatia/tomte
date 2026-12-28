@@ -32,9 +32,9 @@
     {/if}
     <div class="flex items-start gap-4">
       <div
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border {$confirmState.danger
-          ? 'border-[var(--error)]/40 bg-[var(--error)]/10'
-          : 'border-[var(--accent)]/40 bg-[var(--accent-dim)]'}"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full {$confirmState.danger
+          ? 'bg-[var(--error)]/10'
+          : 'bg-[var(--accent-dim)]'}"
       >
         {#if $confirmState.danger}
           <CircleAlert size={20} class="text-[var(--error)]" />

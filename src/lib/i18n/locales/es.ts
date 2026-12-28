@@ -2,6 +2,19 @@
 import type { Dict } from "../types";
 
 export const es: Dict = {
+  workspace: {
+    block: "Bloque de código",
+    context: "Contexto",
+    quick: "Inserciones rápidas",
+    focus: "Modo de concentración",
+    search: "Buscar prompts",
+    limit: "Límite de tokens",
+    format: "Formato",
+    show: "Mostrar contexto",
+    hide: "Ocultar contexto",
+    theme: "Cambiar tema",
+    variables: "Las variables se completan al exportar.",
+  },
   activity: {
     codeMap: "Abrir el generador de mapa de código",
     codeMapTitle: "Mapa de código",
@@ -514,8 +527,8 @@ export const es: Dict = {
     },
     manager: "Gestor de etiquetas",
     name: "Nombre",
-    nameHint: "Nombre corto para el botón (máx. 50 caracteres)",
-    namePlaceholder: "Por ejemplo: + Sin tests",
+    nameHint: "Este nombre aparece en las inserciones rápidas.",
+    namePlaceholder: "Respuesta breve",
     new: "Nueva etiqueta",
     onlyFavorites: "Solo favoritas",
     panelHint: "Clic: añadir la instrucción al prompt",
@@ -525,9 +538,9 @@ export const es: Dict = {
     unfavorite: "Quitar de favoritas",
     value: "Texto de la instrucción",
     valueHint:
-      "Este texto se insertará en el editor al hacer clic en la etiqueta (máx. 5000 caracteres)",
+      "Pulsa la etiqueta para añadir la instrucción al final del prompt.",
     valuePlaceholder:
-      "Escribe el texto completo de la instrucción que se insertará en el prompt...",
+      "Responde en tres puntos. Empieza por la conclusión principal.",
   },
   templates: {
     export: "Exportar",
@@ -639,55 +652,55 @@ export const es: Dict = {
     skipStep: "Saltar paso",
     step: {
       activity: {
-        text: "Gestor de proyectos (con copia de seguridad en .tomte.zip), gestor de etiquetas, mapa de código (firmas de funciones y clases del árbol conectado, para que el modelo entienda el proyecto sin gastar tokens de más) y extractor: pega la respuesta del modelo y separará los bloques de código en archivos.",
+        text: "Cambia de proyecto, gestiona etiquetas, explora el mapa de código y extrae archivos de la respuesta del modelo.",
         title: "Barra lateral",
       },
       attachments: {
-        text: "Capturas, logs y documentos para el prompt. Sube o arrastra un archivo, o pega una imagen directamente en el texto con Ctrl+V. Al hacer clic en un adjunto se inserta la etiqueta [FILE_1] para que el modelo sepa de qué archivo hablas.",
+        text: "Arrastra aquí un documento o una imagen. Pulsa el adjunto para añadir una referencia en el texto.",
         title: "Adjuntos",
       },
       editor: {
-        text: "Escribe aquí unas palabras, por ejemplo qué debe hacer el modelo. El texto se guarda solo. Las variables como {{nombre}} se convierten en un formulario antes de exportar.",
+        text: "Escribe unas palabras sobre tu tarea. Tomte guarda los cambios automáticamente.",
         title: "Editor",
       },
       export: {
-        text: "Cuando el prompt esté listo, expórtalo en un solo archivo junto con los adjuntos y el árbol. Haz clic en «Exportar».",
+        text: "Pulsa Exportar para juntar el prompt y los archivos seleccionados en un documento.",
         title: "Exportar",
       },
       exportMenu: {
-        text: "Markdown, PDF, DOCX, DOCX según GOST e imagen PNG. Elige un formato y el archivo se descarga al instante. También puedes cerrar el menú y volver más tarde.",
+        text: "Elige un formato de descarga o cierra el menú. Markdown funciona bien para texto con código.",
         title: "Formatos",
       },
       final: {
-        text: "Pulsa «?» para ver los atajos de teclado; puedes repetir este recorrido desde el menú «Ajustes». ¡Buenos prompts!",
+        text: "Pulsa ? para consultar los atajos. Puedes repetir el recorrido desde los ajustes.",
         title: "Todo listo",
       },
       newPrompt: {
-        text: "Haz clic en «+» para crear un archivo de prompt. Los archivos están en «Prompts»: clic para vista previa, doble clic para fijarlo en una pestaña, clic derecho para renombrar, duplicar o ver el historial de versiones.",
+        text: "Pulsa + para crear un prompt. Luego podrás encontrarlo en la lista de la izquierda.",
         title: "Nuevo prompt",
       },
       tags: {
-        text: "Fragmentos de instrucciones listos. Un clic añade el texto de la etiqueta al final del prompt, el lápiz lo edita y «Nueva etiqueta» crea el tuyo.",
+        text: "Pulsa una etiqueta para insertar una instrucción. Usa Nueva etiqueta para guardar las tuyas.",
         title: "Etiquetas",
       },
       tokens: {
-        text: "Aquí ves cuántos tokens ocupa el prompt junto con los adjuntos y el árbol. Haz clic en el contador.",
+        text: "Pulsa el contador para ver cuánto espacio ocupan el texto y los archivos juntos.",
         title: "Tokens",
       },
       tokensPanel: {
-        text: "Cuánto ocupan el texto, los adjuntos y el árbol. Elige un modelo y el límite se ajusta: el contador se pone amarillo al 80 % y rojo al superarlo.",
+        text: "Elige un modelo o define un límite. Aquí verás cuántos tokens ocupan el prompt, los adjuntos y el árbol.",
         title: "Desglose y modelo",
       },
       toolbar: {
-        text: "Formato, listas, tablas, deshacer, y copiar o borrar el texto.",
+        text: "Selecciona un texto para darle formato. Aquí también puedes añadir listas y tablas.",
         title: "Formato",
       },
       tree: {
-        text: "Conecta una carpeta o un repositorio de GitHub y marca los archivos que necesitas: su contenido irá en la exportación. Los filtros ocultan node_modules, tests y todo lo de .gitignore.",
+        text: "Abre una carpeta o conecta GitHub. Marca los archivos que quieras compartir con el modelo.",
         title: "Árbol del proyecto",
       },
       welcome: {
-        text: "Tomte crea prompts para LLM: texto, archivos, árbol del proyecto, recuento de tokens y exportación. Te enseñamos lo esencial en la práctica; lleva un minuto.",
+        text: "En un minuto crearás un prompt con archivos, comprobarás su tamaño y verás cómo exportarlo.",
         title: "Bienvenido a Tomte",
       },
     },
@@ -718,6 +731,8 @@ export const es: Dict = {
     insert: "Insertar el árbol en el editor",
     insertRef: "Insertar una referencia al archivo",
     insertRefTo: "Insertar una referencia a {name}",
+    changeSource: "Cambiar origen",
+    includeShort: "Archivos ocultos y del sistema",
     includeAllEntries: "Incluir archivos y carpetas ocultos y del sistema",
     openFolder: "Abrir carpeta",
     openFolderShort: "Carpeta",

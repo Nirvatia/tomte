@@ -279,17 +279,13 @@
     width="max-w-2xl"
     panelClass="flex max-h-[85vh] flex-col"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-6"
-    >
-      <div>
-        <h2
-          class="flex items-center gap-2 text-xl font-bold text-[var(--text-primary)]"
-        >
-          <FolderKanban size={22} class="text-[var(--accent)]" />
+    <div class="dialog-heading">
+      <span class="dialog-emblem"><FolderKanban size={20} /></span>
+      <div class="min-w-0 flex-1">
+        <h2>
           {$t("projects.manager")}
         </h2>
-        <p class="mt-1 text-sm text-[var(--text-tertiary)]">
+        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
           {$t("common.total")}
           <strong class="font-semibold text-[var(--text-primary)]"
             >{projects.length}</strong
@@ -328,7 +324,7 @@
             }}
             type="text"
             placeholder={$t("projects.newNamePlaceholder")}
-            class="input w-full"
+            class="input min-w-0 w-full"
             maxlength="100"
             aria-label={$t("projects.newName")}
           />
@@ -355,8 +351,8 @@
           </button>
         </div>
       {:else}
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative min-w-40 flex-1 max-sm:basis-full">
             <Search
               size={15}
               class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
@@ -413,7 +409,7 @@
       </div>
     {/if}
 
-    <div class="min-h-0 flex-1 overflow-y-auto p-6">
+    <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
       {#if isLoading}
         <div class="flex flex-col items-center justify-center py-16">
           <LoaderCircle size={32} class="animate-spin text-[var(--accent)]" />

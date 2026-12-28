@@ -330,7 +330,7 @@
             onDrop: (dragged, target, place) =>
               void movePromptFile(dragged, target, place),
           }}
-          class="group flex items-center gap-2 border-l-2 py-[5px] pr-4 text-ui transition-all hover:bg-[var(--bg-light)] {isManaging &&
+          class="prompt-row group flex items-center gap-2 border-l-2 py-[7px] pr-4 text-ui transition-all hover:bg-[var(--bg-light)] {isManaging &&
           selectedIds.includes(file.id)
             ? 'border-l-[var(--accent)] bg-[var(--accent-dim)]'
             : 'border-l-transparent'} {$activeFileId === file.id && !isManaging
@@ -366,7 +366,7 @@
               <button
                 type="button"
                 onclick={() => toggleSelected(file.id)}
-                class="-my-[5px] flex flex-1 items-center gap-2 self-stretch truncate py-[5px] text-left"
+                class="-my-[7px] flex flex-1 items-center gap-2 self-stretch truncate py-[7px] text-left"
                 title={file.name}
               >
                 <FileText size={14} class="shrink-0" />
@@ -406,7 +406,7 @@
                     handleStartRename(file.id, file.name),
                   ),
                 )}
-              class="-my-[5px] flex flex-1 items-center gap-2 self-stretch truncate py-[5px] pl-[28px] text-left"
+              class="-my-[7px] flex flex-1 items-center gap-2 self-stretch truncate py-[7px] pl-3 text-left"
               title={$t("prompts.rowHint", { name: file.name })}
             >
               <FileText size={14} class="shrink-0" />

@@ -105,6 +105,33 @@ test.describe("Редактор", () => {
 test.describe("Тулбар", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
+  test("можно скрыть контекст и вернуться из режима концентрации", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const editor = page.locator(".tiptap-prose");
+    await expect(editor).toBeEditable({ timeout: 15_000 });
+    const context = page.locator(".context");
+    await page.getByRole("button", { name: "Скрыть контекст" }).click();
+    await expect(context).toBeHidden();
+    await page.getByRole("button", { name: "Показать контекст" }).click();
+    await expect(context).toBeVisible();
+    await editor.click();
+    await page.keyboard.press("Alt+z");
+    await expect(page.locator(".app-header")).toBeHidden();
+    await expect(context).toBeHidden();
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator(".app-header")).toBeHidden();
+    await editor.click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".app-header")).toBeVisible();
+    await expect(context).toBeVisible();
+  });
+
   test("в таблице действия собраны в меню, тулбар не переполняется", async ({
     page,
   }) => {

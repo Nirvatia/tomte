@@ -22,7 +22,9 @@ test("метки вложений: подсветка, превью по кли�
   await page.keyboard.type("См. [FILE_1] и сломанный [IMAGE_9].");
 
   // Прикрепляем текстовый файл — он получит метку FILE_1.
-  const fileInput = page.locator('input[type="file"][multiple]').first();
+  const fileInput = page.locator(
+    '[data-tour="attachments"] input[type="file"]',
+  );
   await fileInput.setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",

@@ -97,7 +97,7 @@
     <div
       role="dialog"
       aria-label={$t("table.pickSize")}
-      class="menu-panel absolute left-0 top-full z-[var(--layer-dropdown)] mt-2 animate-fade-in p-3"
+      class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-2 animate-fade-in p-3"
     >
       <div
         class="mb-2 px-1 font-mono text-micro font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
@@ -114,12 +114,12 @@
               type="button"
               onmouseenter={() => handleCellHover(row, col)}
               onclick={() => handleCellClick(row, col)}
-              class="h-5 w-5 rounded-[3px] border transition-all duration-75 {isHighlighted(
+              class="h-5 w-5 rounded-[3px] transition-all duration-75 {isHighlighted(
                 row,
                 col,
               )
-                ? 'border-[var(--accent-hover)] bg-[var(--accent-dim)]'
-                : 'border-[var(--border)] bg-[var(--bg-darkest)] hover:border-[var(--accent)]'}"
+                ? 'bg-[var(--accent)]'
+                : 'bg-[var(--bg-light)] hover:bg-[var(--accent)]'}"
               aria-label={$t("table.cell", { rows: row + 1, cols: col + 1 })}
             ></button>
           {/each}

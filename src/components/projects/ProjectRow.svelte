@@ -71,9 +71,9 @@
 </script>
 
 <div
-  class="group relative cursor-pointer rounded-lg border p-4 transition-all {isActive
-    ? 'border-[var(--accent)]/50 bg-[var(--accent-dim)]'
-    : 'border-[var(--border)] bg-[var(--bg-medium)] hover:border-[var(--border-light)] hover:bg-[var(--bg-light)]'}"
+  class="project-card group relative cursor-pointer rounded-lg p-4 transition-all {isActive
+    ? 'bg-[var(--accent-dim)]'
+    : 'bg-[var(--bg-dark)] hover:bg-[var(--bg-light)]'}"
   onclick={onSwitch}
   onkeydown={(event) => {
     // Только когда фокус на самой строке: Enter и пробел на её кнопках
@@ -118,7 +118,7 @@
       </span>
       {#if isActive}
         <span
-          class="shrink-0 rounded-full bg-[var(--accent)]/20 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-[var(--accent)]"
+          class="shrink-0 rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-[var(--accent)]"
         >
           {$t("projects.active")}
         </span>
@@ -150,7 +150,7 @@
 
   {#if !isRenaming}
     <div
-      class="absolute right-3 top-3 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+      class="project-actions absolute right-3 top-3 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
     >
       <button
         type="button"

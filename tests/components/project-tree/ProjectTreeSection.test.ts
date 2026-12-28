@@ -99,7 +99,7 @@ describe("ProjectTreeSection", () => {
       ).toBeInTheDocument();
     });
 
-    it("показывает корень и файлы дерева", () => {
+    it("показывает файлы и раскрывает смену источника по запросу", async () => {
       setActiveTree(
         [
           {
@@ -123,6 +123,20 @@ describe("ProjectTreeSection", () => {
       expect(screen.getByText("my-project")).toBeInTheDocument();
       expect(screen.getByText("file.txt")).toBeInTheDocument();
       expect(screen.getByText("1")).toBeInTheDocument();
+      const changeSource = screen.getByRole("button", {
+        name: "Сменить источник",
+      });
+      expect(changeSource).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("button", { name: "Папка" })).toBeNull();
+      await fireEvent.click(changeSource);
+      expect(changeSource).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("button", { name: "Папка" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "GitHub" }),
+      ).toBeInTheDocument();
+      await fireEvent.click(changeSource);
+      expect(screen.queryByRole("button", { name: "GitHub" })).toBeNull();
+      expect(screen.getByText("file.txt")).toBeInTheDocument();
     });
   });
 
@@ -286,7 +300,7 @@ describe("ProjectTreeSection", () => {
       });
 
       const githubButton = screen.getByRole("button", {
-        name: "Подключить GitHub",
+        name: "GitHub",
       });
 
       await fireEvent.click(githubButton);
@@ -381,7 +395,7 @@ describe("ProjectTreeSection", () => {
         }
 
         const openFolderButton = screen.getByRole("button", {
-          name: "Открыть папку",
+          name: "Папка",
         });
 
         await fireEvent.click(openFolderButton);

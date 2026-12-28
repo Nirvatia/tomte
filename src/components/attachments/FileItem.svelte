@@ -66,9 +66,9 @@
 </script>
 
 <div
-  class="group flex items-center gap-3 rounded-md border p-3 transition-all duration-150 {isSelected
-    ? 'border-[var(--accent)]/50 bg-[var(--accent-dim)]'
-    : 'border-transparent bg-[var(--bg-light)] hover:border-[var(--border)] hover:bg-[var(--bg-lighter)] hover:shadow-sm'}"
+  class="group flex items-center gap-3 rounded-md p-3 transition-all duration-150 {isSelected
+    ? 'bg-[var(--accent-dim)]'
+    : 'bg-[var(--bg-light)] hover:bg-[var(--bg-lighter)] hover:shadow-sm'}"
 >
   <div class="shrink-0">
     <Checkbox
@@ -79,7 +79,7 @@
   </div>
 
   <div
-    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--border)] bg-[var(--bg-darkest)]"
+    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-darkest)]"
   >
     {#if file.type === "image" && file.dataUrl}
       <img

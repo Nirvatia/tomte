@@ -15,6 +15,7 @@
     flushPendingEditorSave,
   } from "../../utils/projectActions";
 
+  let { onFocusMode }: { onFocusMode?: () => void } = $props();
   const actions: Record<HotkeyId, () => void> = {
     save: () => void flushPendingEditorSave(),
     newFile: () => void createPromptFile(),
@@ -22,6 +23,7 @@
       const id = get(activeFileId);
       if (id) void closePromptFileTab(id);
     },
+    focusMode: () => onFocusMode?.(),
     quickOpen: () => isQuickOpenOpen.set(true),
     export: () => isExportMenuOpen.set(true),
     nextTab: () => void activateAdjacentTab(1),
@@ -32,7 +34,13 @@
   function handleKeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing) return;
     const hotkey = findHotkey(event);
-    if (!hotkey) return;
+    if (
+      !hotkey ||
+      (hotkey.id === "focusMode" &&
+        (event.repeat ||
+          document.querySelector('[role="menu"],[role="dialog"]')))
+    )
+      return;
     // Пока открыта модалка, клавиши принадлежат ей. Ctrl+S гасим всегда:
     // браузерное «Сохранить страницу как» здесь не нужно никогда.
     if (hotkey.id !== "save" && document.querySelector('[aria-modal="true"]'))

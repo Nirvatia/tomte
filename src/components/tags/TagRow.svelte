@@ -31,9 +31,7 @@
   );
 </script>
 
-<div
-  class="group flex items-center gap-3 border-b border-[var(--border)] px-6 py-3 transition-colors hover:bg-[var(--bg-light)]"
->
+<div class="tag-row" class:selected>
   <div class="shrink-0">
     <Checkbox
       checked={selected}
@@ -46,7 +44,10 @@
     <p class="truncate text-sm font-medium text-[var(--text-primary)]">
       {tag.name}
     </p>
-    <p class="mt-0.5 truncate text-xs text-[var(--text-tertiary)]">
+    <p
+      class="mt-1 line-clamp-2 text-ui leading-relaxed break-words text-[var(--text-tertiary)]"
+      title={tag.value}
+    >
       {tag.value}
     </p>
   </div>
@@ -55,7 +56,7 @@
     type="button"
     onclick={onToggleFavorite}
     class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors {tag.favorite
-      ? 'text-[var(--accent)] hover:bg-[var(--accent-dim)]'
+      ? 'text-[var(--apricot)] hover:bg-[var(--accent-dim)]'
       : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--accent-hover)]'}"
     title={favoriteLabel}
     aria-label={favoriteLabel}
@@ -64,7 +65,7 @@
     <Star size={16} class={tag.favorite ? "fill-current" : ""} />
   </button>
 
-  <div class="flex shrink-0 items-center gap-0.5">
+  <div class="row-actions flex shrink-0 items-center gap-0.5">
     <button
       type="button"
       onclick={onApply}
@@ -94,3 +95,44 @@
     </button>
   </div>
 </div>
+
+<style>
+  .tag-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: var(--bg-dark);
+    border-radius: 12px;
+    transition: background-color 0.15s ease;
+  }
+  .tag-row:hover {
+    background: var(--bg-light);
+  }
+  .tag-row.selected {
+    background: var(--accent-dim);
+  }
+  .row-actions {
+    gap: 4px;
+  }
+  @media (max-width: 620px) {
+    .tag-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+      padding: 12px 10px;
+      gap: 8px;
+    }
+    .tag-row > div:first-child {
+      margin-top: 3px;
+    }
+    .row-actions {
+      grid-column: 2/-1;
+      justify-self: end;
+    }
+    .row-actions :global(button) {
+      width: 34px;
+      height: 32px;
+    }
+  }
+</style>

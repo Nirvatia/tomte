@@ -204,7 +204,7 @@
 
   {#if isAttachmentsSectionOpen}
     <div
-      class="flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-1.5"
+      class="attachment-actions flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-1.5"
     >
       <button
         type="button"
@@ -261,7 +261,7 @@
 
     {#if errorMessage}
       <div
-        class="mx-3 mt-2 flex items-start gap-2 rounded-md border border-[var(--error)]/40 bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
+        class="mx-3 mt-2 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
       >
         <CircleAlert size={14} class="mt-0.5 shrink-0" />
         <span>{errorMessage}</span>
@@ -273,11 +273,7 @@
       class="relative min-h-0 transition-colors"
     >
       {#if $attachedFiles.length === 0}
-        <!-- Пустая секция — одна строка (этап 14.4). Пунктир подсказывает,
-             что сюда можно перетащить файлы. -->
-        <div
-          class="m-2 flex items-center gap-2 rounded-md border border-dashed border-[var(--border)] py-1.5 pr-1.5 pl-3"
-        >
+        <div class="empty-drop">
           <Paperclip size={14} class="shrink-0 text-[var(--text-dim)]" />
           <p
             class="min-w-0 flex-1 text-caption leading-snug text-[var(--text-tertiary)]"

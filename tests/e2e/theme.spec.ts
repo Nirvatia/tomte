@@ -38,10 +38,10 @@ test("переключатель меняет тему и запоминает �
   await page.keyboard.press("Escape");
 
   // Цвета действительно поменялись: фон светлой темы — мягкий off-white, не чисто белый.
-  const background = await page
-    .locator(".app-root")
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(background).toBe("rgb(251, 252, 252)");
+  await expect(page.locator(".app-root")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
 
   await page.reload();
   expect(await themeOf(page)).toBe("light");
@@ -75,4 +75,64 @@ test("настройки: язык, обучение и горячие клав�
   await settings.click();
   await page.getByRole("menuitem", { name: "Обучение" }).click();
   await expect(page.getByRole("dialog", { name: "Обучение" })).toBeVisible();
+});
+
+test("контраст текста и акцентных кнопок в обеих темах", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Переключить тему" });
+  await expect(trigger).toBeVisible();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await trigger.click();
+    expect(await themeOf(page)).toBe(theme);
+    await expect(page.locator("html")).not.toHaveClass(/changing-theme/);
+    const contrast = await page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      const luminance = (key: string) => {
+        const hex = css.getPropertyValue("--" + key).trim();
+        if (!/^#[\da-f]{6}$/i.test(hex)) throw new Error(key + " " + hex);
+        const [r, g, b] = [1, 3, 5].map((i) => {
+          const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const texts = [
+        "text-primary",
+        "text-secondary",
+        "text-tertiary",
+        "text-dim",
+        "accent",
+        "accent-hover",
+        "success",
+        "error",
+        "warning",
+        "info",
+        "blue",
+        "violet",
+        "apricot",
+      ];
+      return texts.flatMap((text) =>
+        [
+          "bg-darkest",
+          "bg-dark",
+          "bg-medium",
+          "bg-light",
+          "bg-lighter",
+          "bg-raised",
+          "field",
+          "surface",
+        ].map((bg) => {
+          const a = luminance(text),
+            b = luminance(bg);
+          return {
+            text,
+            bg,
+            ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+          };
+        }),
+      );
+    });
+    expect(contrast.filter((pair) => pair.ratio < 4.5)).toEqual([]);
+  }
 });

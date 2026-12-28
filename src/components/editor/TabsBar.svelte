@@ -150,14 +150,14 @@
 <div
   bind:this={tabsContainer}
   onwheel={handleWheel}
-  class="tabsbar-scroll flex h-[40px] shrink-0 items-end overflow-x-auto border-b border-[var(--border)] bg-[var(--bg-dark)]"
+  class="tabsbar-scroll flex h-[44px] shrink-0 items-end overflow-x-auto border-b border-[var(--border)] bg-[var(--bg-dark)]"
   role="tablist"
   aria-label={$t("tabs.list")}
 >
   {#each displayFiles as file (file.id)}
     {@const isActive = $activeFileId === file.id}
     <div
-      class="group flex h-[39px] cursor-pointer items-center gap-2.5 border-r border-[var(--border)] px-5 whitespace-nowrap transition-all {isActive
+      class="group flex h-[43px] cursor-pointer items-center gap-2 border-r border-[var(--border)] px-3.5 whitespace-nowrap transition-all {isActive
         ? 'bg-[var(--bg-darkest)]'
         : 'bg-[var(--bg-dark)] hover:bg-[var(--bg-medium)] hover:text-[var(--text-secondary)]'}"
       style={isActive
@@ -209,7 +209,7 @@
         />
       {:else}
         <span
-          class="text-ui {isActive
+          class="max-w-52 truncate text-ui {isActive
             ? 'font-medium text-[var(--text-primary)]'
             : 'text-[var(--text-tertiary)]'} {isPreviewTab(file.id)
             ? 'italic'
@@ -221,7 +221,7 @@
       <button
         type="button"
         onclick={(event) => handleCloseFile(event, file.id)}
-        class="ml-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] opacity-0 transition-all group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-[var(--bg-lighter)]"
+        class="ml-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] opacity-70 transition-all group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-[var(--bg-lighter)]"
         aria-label={$t("tabs.closeTab", { name: file.name })}
         title={$t("common.close")}
       >
@@ -232,7 +232,7 @@
 
   {#if isCreatingFile}
     <div
-      class="flex h-[39px] items-center gap-2.5 border-r border-[var(--border)] bg-[var(--bg-darkest)] px-5 whitespace-nowrap"
+      class="flex h-[43px] items-center gap-2 border-r border-[var(--border)] bg-[var(--bg-darkest)] px-3.5 whitespace-nowrap"
       style="border-top: 2px solid var(--accent); margin-top: -1px;"
     >
       <FileText size={14} class="shrink-0 text-[var(--accent)]" />
@@ -260,7 +260,7 @@
     type="button"
     onclick={handleCreateNewFile}
     disabled={actionInProgress}
-    class="flex h-[39px] w-[39px] shrink-0 items-center justify-center text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
+    class="flex h-[43px] w-[39px] shrink-0 items-center justify-center text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
     aria-label={$t("tabs.newFile")}
     title={$t("tabs.newFileHint")}
   >

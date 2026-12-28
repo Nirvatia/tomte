@@ -88,7 +88,7 @@
     label={$t("tree.connectGithub")}
     {onClose}
     width="max-w-md"
-    panelClass="p-6"
+    panelClass="max-h-[90dvh] p-6"
   >
     <div class="mb-4 flex items-center justify-between">
       <h3
@@ -109,13 +109,13 @@
 
     {#if error}
       <div
-        class="mb-4 rounded-md border border-[var(--error)]/40 bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
+        class="mb-4 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
       >
         {error}
       </div>
     {/if}
 
-    <div class="space-y-4">
+    <div class="space-y-5">
       <div>
         <label
           for="github-url"
@@ -150,8 +150,7 @@
           class="mb-1.5 block text-caption font-semibold uppercase tracking-[0.8px] text-[var(--text-tertiary)]"
         >
           Personal Access Token
-          <span
-            class="normal-case tracking-normal text-[var(--text-tertiary)]/70"
+          <span class="normal-case tracking-normal text-[var(--text-tertiary)]"
             >{$t("github.tokenOptional")}</span
           >
         </label>

@@ -1,20 +1,22 @@
+<script module lang="ts">
+  export type EditorInfo = {
+    status: "saved" | "dirty" | "saving" | "error";
+    error: string;
+    retry: () => void;
+    chars: number;
+  };
+</script>
+
 <script lang="ts">
   import { logError } from "$lib/log";
   import { t } from "$lib/i18n";
   import { onDestroy } from "svelte";
   import { get } from "svelte/store";
   import type { Editor } from "@tiptap/core";
-  import {
-    CircleCheck,
-    FileText,
-    Save,
-    TriangleAlert,
-    Upload,
-  } from "@lucide/svelte";
+  import { FileText, Upload } from "@lucide/svelte";
 
   import TiptapEditor from "./TiptapEditor.svelte";
   import PreviewModal from "../preview/PreviewModal.svelte";
-  import TagPanel from "../tags/TagPanel.svelte";
 
   import { dropzone } from "$lib/actions/dropzone";
 
@@ -47,10 +49,11 @@
   import { addAttachmentsToProject } from "../../utils/projectActions";
 
   interface Props {
+    onStatus?: (value: EditorInfo) => void;
     onEditorReady?: (editor: Editor) => void;
   }
 
-  let { onEditorReady = () => {} }: Props = $props();
+  let { onStatus, onEditorReady = () => {} }: Props = $props();
 
   let charCount = $state(0);
   let currentHtml = $state("");
@@ -62,6 +65,15 @@
    */
   let saveStatus = $state<"saved" | "dirty" | "saving" | "error">("saved");
   let saveErrorMessage = $state("");
+
+  $effect(() =>
+    onStatus?.({
+      status: saveStatus,
+      error: saveErrorMessage,
+      retry: retrySave,
+      chars: charCount,
+    }),
+  );
 
   let loadedFileId: string | null = $state(null);
   let pendingSave: { fileId: string; content: string } | null = $state(null);
@@ -286,7 +298,7 @@
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
 {#if $activeFile}
-  <div class="editor-canvas flex h-full flex-col overflow-hidden p-3">
+  <div class="editor-canvas flex h-full flex-col overflow-hidden">
     <div
       use:dropzone={handleFilesDropped}
       class="relative min-h-24 flex-1 overflow-hidden bg-[var(--bg-darkest)] transition-all duration-300 {dropZoneActive
@@ -296,7 +308,7 @@
       aria-label={$t("editor.region")}
       data-tour="editor"
     >
-      <div class="h-full overflow-y-auto p-8 lg:px-12 lg:py-8">
+      <div class="document-scroll h-full overflow-y-auto">
         <TiptapEditor
           content={currentHtml}
           onReady={handleReady}
@@ -320,45 +332,6 @@
         </div>
       {/if}
     </div>
-
-    <div
-      class="mt-3 flex shrink-0 items-center justify-between font-mono text-xs text-[var(--text-tertiary)]"
-    >
-      <span
-        class="flex items-center gap-1.5"
-        role="status"
-        aria-label={$t("editor.saveStatus")}
-      >
-        {#if saveStatus === "saving"}
-          <Save size={13} class="animate-pulse text-[var(--warning)]" />
-          <span class="text-[var(--accent-hover)]">{$t("editor.saving")}</span>
-        {:else if saveStatus === "error"}
-          <TriangleAlert size={13} class="text-[var(--error)]" />
-          <span class="text-[var(--error)]" title={saveErrorMessage}>
-            {$t("editor.notSaved", { reason: saveErrorMessage })}
-          </span>
-          <button
-            type="button"
-            onclick={retrySave}
-            class="ml-1 rounded px-1.5 py-0.5 text-[var(--text-secondary)] underline hover:text-[var(--text-primary)]"
-          >
-            {$t("common.retry")}
-          </button>
-        {:else if saveStatus === "saved"}
-          <CircleCheck size={13} class="text-[var(--success)]" />
-          <span class="text-[var(--success)]">{$t("editor.saved")}</span>
-        {:else}
-          <span class="h-1.5 w-1.5 rounded-full bg-[var(--warning)]"></span>
-          <span title={$t("editor.dirtyHint")}>{$t("editor.dirty")}</span>
-        {/if}
-      </span>
-      <span class="flex items-center gap-3">
-        <span class="text-[var(--text-tertiary)]">{$activeFile.name}</span>
-        <span>{$t("common.chars", { count: charCount })}</span>
-      </span>
-    </div>
-
-    <TagPanel editor={editorInstance} />
   </div>
 {:else}
   <div class="flex h-full items-center justify-center bg-[var(--bg-darkest)]">

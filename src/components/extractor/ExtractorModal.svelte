@@ -9,6 +9,7 @@
     FolderOutput,
     Pencil,
     Plus,
+    FileOutput,
     Trash2,
     X,
   } from "@lucide/svelte";
@@ -95,17 +96,13 @@
     width="max-w-5xl"
     panelClass="flex h-[90vh] flex-col"
   >
-    <div
-      class="flex shrink-0 items-center justify-between border-b border-[var(--border)] p-6"
-    >
-      <div>
-        <h2
-          class="flex items-center gap-2 text-xl font-bold text-[var(--text-primary)]"
-        >
-          <Plus size={24} class="text-[var(--accent)]" />
+    <div class="dialog-heading">
+      <span class="dialog-emblem"><FileOutput size={20} /></span>
+      <div class="min-w-0 flex-1">
+        <h2>
           {$t("extractor.dialog")}
         </h2>
-        <p class="mt-1 text-sm text-[var(--text-tertiary)]">
+        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
           {$t("extractor.subtitle")}
         </p>
       </div>
@@ -121,7 +118,7 @@
 
     <div class="flex min-h-0 flex-1 flex-col">
       <div
-        class="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-medium)] px-5 py-3"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-medium)] px-4 py-2"
       >
         <span
           class="font-mono text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
@@ -149,7 +146,7 @@
 
     <div class="flex min-h-0 flex-1 flex-col border-t border-[var(--border)]">
       <div
-        class="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-medium)] px-5 py-3"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-medium)] px-4 py-2"
       >
         <span
           class="font-mono text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
@@ -160,7 +157,7 @@
           >
         </span>
         {#if extractedFiles.length > 0}
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onclick={handleDownloadAll}
@@ -211,10 +208,10 @@
           <div class="space-y-2">
             {#each extractedFiles as file, index (file.id)}
               <div
-                class="group flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg-medium)] p-3 transition-all hover:border-[var(--border-light)] hover:bg-[var(--bg-lighter)]"
+                class="group flex items-center gap-3 rounded-lg bg-[var(--bg-medium)] p-3 transition-all hover:bg-[var(--bg-lighter)]"
               >
                 <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg-darkest)]"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-darkest)]"
                 >
                   <span
                     class="font-mono text-xs font-bold text-[var(--accent-hover)]"
@@ -340,7 +337,7 @@
     </div>
     <div class="min-h-0 flex-1 overflow-auto p-6">
       <pre
-        class="overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">
+        class="overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">
           {previewFile.code}
         </pre>
     </div>

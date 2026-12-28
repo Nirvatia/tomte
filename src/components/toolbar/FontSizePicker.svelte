@@ -71,7 +71,7 @@
     <div
       role="dialog"
       aria-label={$t("fontSize.pick")}
-      class="menu-panel absolute left-0 top-full z-[var(--layer-dropdown)] mt-2 w-56 animate-fade-in"
+      class="menu-panel absolute left-0 top-full z-[var(--layer-dropdown)] mt-2 w-56 max-h-[55dvh] overflow-y-auto animate-fade-in"
     >
       <button
         type="button"
@@ -94,7 +94,7 @@
             : ''}"
         >
           <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-[var(--border)] bg-[var(--bg-darkest)] font-mono text-micro text-[var(--text-tertiary)]"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[var(--bg-darkest)] font-mono text-micro text-[var(--text-tertiary)]"
           >
             {size.label}
           </span>

@@ -5,7 +5,6 @@
     Plus,
     Search,
     Star,
-    StarOff,
     Tag as TagIcon,
     Trash2,
     X,
@@ -206,41 +205,40 @@
     label={$t("tags.manager")}
     onClose={close}
     onEscape={handleEscape}
-    width="max-w-3xl"
-    panelClass="flex max-h-[85vh] flex-col"
+    width={isFormMode ? "max-w-xl" : "max-w-3xl"}
+    panelClass="tag-manager flex max-h-[85dvh] flex-col"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-6"
-    >
-      <div>
-        <h2
-          id="manager-modal-title"
-          class="flex items-center gap-2 text-xl font-bold text-[var(--text-primary)]"
-        >
-          <TagIcon size={22} class="text-[var(--accent)]" />
-          {$t("tags.manager")}
+    <div class="dialog-heading">
+      <span class="dialog-emblem"><TagIcon size={20} /></span>
+      <div class="min-w-0 flex-1">
+        <h2 id="manager-modal-title">
+          {$t(
+            isFormMode
+              ? formTag
+                ? "tags.editTitle"
+                : "tags.new"
+              : "tags.manager",
+          )}
         </h2>
-        <p class="mt-1 text-sm text-[var(--text-tertiary)]">
-          {$t("common.total")}
-          <strong class="font-semibold text-[var(--text-primary)]"
-            >{tags.length}</strong
+        {#if !isFormMode}
+          <p
+            class="mt-0.5 flex flex-wrap items-center gap-x-1 text-label text-[var(--text-tertiary)]"
           >
-          {#if favoritesCount > 0}
-            <span class="ml-3 text-[var(--border-light)]">·</span>
-            <span class="ml-3 font-medium text-[var(--accent-hover)]">
-              {$t("tags.favoritesCount", { count: favoritesCount })}
-            </span>
-          {/if}
-        </p>
+            {$t("common.total")} <strong>{tags.length}</strong>
+            {#if favoritesCount > 0}
+              <span class="ml-2 text-[var(--apricot)]"
+                >{$t("tags.favoritesCount", { count: favoritesCount })}</span
+              >
+            {/if}
+          </p>
+        {/if}
       </div>
       <button
         type="button"
-        onclick={close}
         class="icon-btn"
-        aria-label={$t("tags.closeManager")}
+        onclick={close}
+        aria-label={$t("tags.closeManager")}><X size={19} /></button
       >
-        <X size={20} />
-      </button>
     </div>
 
     {#if isFormMode}
@@ -248,72 +246,84 @@
         initialName={formTag?.name}
         initialValue={formTag?.value}
         isEditing={Boolean(formTag)}
-        rows={8}
+        rows={7}
         onSubmit={handleFormSubmit}
         onCancel={closeForm}
       />
     {:else}
-      <div
-        class="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-medium)] px-6 py-4"
-      >
-        <div class="relative min-w-[200px] flex-1">
+      <div class="tag-tools">
+        <div class="tag-search relative">
           <Search
-            size={15}
-            class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+            size={16}
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
           />
           <input
-            type="text"
+            type="search"
             bind:value={searchQuery}
             placeholder={$t("tags.searchPlaceholder")}
             class="input w-full pl-9"
             aria-label={$t("tags.search")}
           />
         </div>
-
         <button
           type="button"
           onclick={() => (showOnlyFavorites = !showOnlyFavorites)}
-          class="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors {showOnlyFavorites
-            ? 'border-[var(--accent)] bg-[var(--accent-dim)] text-[var(--accent-hover)]'
-            : 'border-[var(--border)] bg-[var(--bg-dark)] text-[var(--text-secondary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]'}"
+          aria-pressed={showOnlyFavorites}
+          title={$t("tags.onlyFavorites")}
+          class="btn btn-outline btn-md favorite-filter"
         >
-          {#if showOnlyFavorites}
-            <Star size={14} class="fill-current" />
-          {:else}
-            <StarOff size={14} />
-          {/if}
-          {showOnlyFavorites ? $t("tags.onlyFavorites") : $t("tags.favorites")}
+          <Star size={15} class={showOnlyFavorites ? "fill-current" : ""} />
+          {$t("tags.favorites")}
         </button>
-
-        {#if selectedCount > 0}
-          <button
-            type="button"
-            onclick={() => void handleDeleteSelected()}
-            class="btn btn-danger btn-md"
-          >
-            <Trash2 size={14} />
-            {$t("common.deleteCount", { count: selectedCount })}
-          </button>
-          <button
-            type="button"
-            onclick={deselectAll}
-            class="btn btn-outline btn-md"
-          >
-            {$t("common.deselect")}
-          </button>
-        {/if}
-
         <button
           type="button"
           onclick={openCreateForm}
-          class="btn btn-primary btn-md shrink-0"
+          class="btn btn-primary btn-md"
         >
-          <Plus size={14} />
-          {$t("tags.new")}
+          <Plus size={16} />{$t("tags.new")}
         </button>
       </div>
-
-      <div class="min-h-0 flex-1 overflow-y-auto">
+      {#if filteredTags.length || selectedCount}
+        <div class="selection-tools">
+          {#if filteredTags.length}
+            <Checkbox
+              checked={allFilteredSelected}
+              indeterminate={someFilteredSelected}
+              onToggle={toggleSelectAll}
+              ariaLabel={allFilteredSelected
+                ? $t("common.deselect")
+                : $t("common.selectAll")}
+            >
+              {allFilteredSelected
+                ? $t("common.deselect")
+                : $t("common.selectAll")}
+            </Checkbox>
+          {/if}
+          {#if selectedCount}
+            <div class="ml-auto flex items-center gap-1">
+              {#if !allFilteredSelected || selectedCount > filteredTags.length}
+                <button
+                  type="button"
+                  onclick={deselectAll}
+                  class="icon-btn"
+                  aria-label={$t("common.deselect")}
+                  title={$t("common.deselect")}><X size={16} /></button
+                >
+              {/if}
+              <button
+                type="button"
+                onclick={() => void handleDeleteSelected()}
+                class="btn btn-danger btn-sm"
+              >
+                <Trash2 size={14} />{$t("common.deleteCount", {
+                  count: selectedCount,
+                })}
+              </button>
+            </div>
+          {/if}
+        </div>
+      {/if}
+      <div class="tag-list min-h-0 flex-1 overflow-y-auto">
         {#if filteredTags.length === 0}
           <div class="py-16 text-center">
             <TagIcon size={40} class="mx-auto mb-3 text-[var(--text-dim)]" />
@@ -333,43 +343,7 @@
             {/if}
           </div>
         {:else}
-          <div
-            class="sticky top-0 z-[var(--layer-raised)] flex items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-light)] px-6 py-2 text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-          >
-            <button
-              type="button"
-              onclick={toggleSelectAll}
-              class="flex h-4 w-4 shrink-0 items-center justify-center"
-              aria-label={allFilteredSelected
-                ? $t("common.deselect")
-                : $t("common.selectAll")}
-            >
-              {#if allFilteredSelected}
-                <Checkbox
-                  checked={true}
-                  ariaLabel={$t("common.deselect")}
-                  onToggle={toggleSelectAll}
-                />
-              {:else if someFilteredSelected}
-                <Checkbox
-                  indeterminate={true}
-                  ariaLabel={$t("common.selectAll")}
-                  onToggle={toggleSelectAll}
-                />
-              {:else}
-                <Checkbox
-                  checked={false}
-                  ariaLabel={$t("common.selectAll")}
-                  onToggle={toggleSelectAll}
-                />
-              {/if}
-            </button>
-            <span class="flex-1">{$t("tags.name")}</span>
-            <span class="w-20 text-center">{$t("tags.favorite")}</span>
-            <span class="w-28 text-right">{$t("common.actions")}</span>
-          </div>
-
-          <div>
+          <div class="space-y-1.5">
             {#each filteredTags as tag (tag.id)}
               <TagRow
                 {tag}
@@ -387,3 +361,49 @@
     {/if}
   </ModalShell>
 {/if}
+
+<style>
+  .tag-tools {
+    display: flex;
+    gap: 10px;
+    padding: 0 24px;
+  }
+  .tag-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .favorite-filter[aria-pressed="true"] {
+    color: var(--apricot);
+    background: color-mix(in srgb, var(--apricot) 12%, transparent);
+  }
+  .selection-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-height: 48px;
+    padding: 8px 26px 6px;
+  }
+  .tag-list {
+    padding: 0 12px 16px;
+  }
+  @media (max-width: 620px) {
+    .tag-tools {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 16px;
+    }
+    .tag-search {
+      flex: 1 0 100%;
+    }
+    .tag-tools .btn {
+      flex: 1;
+    }
+    .selection-tools {
+      padding-inline: 16px;
+    }
+    .tag-list {
+      padding-inline: 6px;
+    }
+  }
+</style>

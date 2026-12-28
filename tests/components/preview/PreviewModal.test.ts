@@ -5,7 +5,11 @@ import "@testing-library/jest-dom/vitest";
 import { get } from "svelte/store";
 
 import PreviewModal from "../../../src/components/preview/PreviewModal.svelte";
-import { activeProject, isPreviewOpen } from "../../../src/stores";
+import {
+  activeProject,
+  selectedFileIds,
+  isPreviewOpen,
+} from "../../../src/stores";
 import { buildPreviewHtml } from "../../../src/utils/preview";
 import type { AttachedFile } from "../../../src/types";
 
@@ -39,6 +43,7 @@ function setActiveProject(attachments: AttachedFile[] = []) {
 
 describe("PreviewModal", () => {
   beforeEach(() => {
+    selectedFileIds.set(new Set());
     activeProject.set(null);
     isPreviewOpen.set(false);
 
@@ -231,10 +236,12 @@ describe("PreviewModal", () => {
   });
 
   describe("Интеграция с вложениями", () => {
-    it("передаёт вложения из проекта в buildPreviewHtml", async () => {
+    it("включает только выбранные вложения и сохраняет их исходную нумерацию", async () => {
       const attachments = [
+        makeAttachment({ id: "a0", name: "skipped.png", type: "image" }),
         makeAttachment({ id: "a1", name: "img.png", type: "image" }),
       ];
+      selectedFileIds.set(new Set(["a1"]));
       setActiveProject(attachments);
 
       isPreviewOpen.set(true);
@@ -242,7 +249,11 @@ describe("PreviewModal", () => {
 
       await screen.findByRole("dialog");
 
-      expect(buildPreviewHtml).toHaveBeenCalledWith("<p>text</p>", attachments);
+      await waitFor(() =>
+        expect(buildPreviewHtml).toHaveBeenCalledWith("<p>text</p>", [
+          { ...attachments[1], label: "IMAGE_2" },
+        ]),
+      );
     });
   });
 });

@@ -2,7 +2,15 @@
   import { t } from "$lib/i18n";
   import type { MessageKey } from "$lib/i18n/types";
   import { onMount, untrack } from "svelte";
-  import { Check, MousePointerClick, PenLine, X } from "@lucide/svelte";
+  import logo from "$lib/assets/tomte.svg";
+  import {
+    ArrowRight,
+    ArrowLeft,
+    Check,
+    MousePointerClick,
+    PenLine,
+    X,
+  } from "@lucide/svelte";
 
   import { DESKTOP_QUERY, isDesktop } from "$lib/media";
   import {
@@ -33,7 +41,7 @@
   const SPOT_PADDING = 4;
   /** Больше этого — панель: вырез точно по её краям, без отступа. */
   const SMALL_TARGET = { width: 240, height: 60 };
-  const POPOVER_WIDTH = 360;
+  const POPOVER_WIDTH = 376;
   const AUTO_ADVANCE_DELAY = 450;
 
   const FOCUSABLE =
@@ -441,7 +449,7 @@
     bind:offsetHeight={popoverSize.height}
     onanimationend={() => (nudging = false)}
   >
-    {#if arrowSide}
+    {#if arrowSide && !badge}
       <span
         class="tour-arrow"
         data-side={arrowSide}
@@ -453,6 +461,7 @@
     {/if}
 
     <div class="tour-head">
+      <img src={logo} width="32" height="32" alt="" />
       <span class="tour-step">
         {$t("tour.progress", {
           current: stepIndex + 1,
@@ -467,7 +476,8 @@
         aria-valuemax={steps.length}
         aria-valuenow={stepIndex + 1}
       >
-        <span style="width:{((stepIndex + 1) / steps.length) * 100}%"></span>
+        {#each steps as item, i (item.id)}<span class:passed={i <= stepIndex}
+          ></span>{/each}
       </div>
       <button
         type="button"
@@ -500,7 +510,7 @@
         </button>
       {:else}
         <button type="button" class="btn btn-ghost btn-sm" onclick={back}>
-          {$t("tour.back")}
+          <ArrowLeft size={14} />{$t("tour.back")}
         </button>
       {/if}
       {#if waitingForAction}
@@ -520,6 +530,7 @@
           onclick={next}
         >
           {isLast ? $t("tour.done") : $t("tour.next")}
+          {#if isLast}<Check size={15} />{:else}<ArrowRight size={15} />{/if}
         </button>
       {/if}
     </div>

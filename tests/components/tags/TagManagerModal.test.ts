@@ -270,10 +270,10 @@ describe("TagManagerModal", () => {
 
       await screen.findByText("Tag 1");
 
-      const selectAllButton = screen.getByRole("button", {
+      const selectAll = screen.getByRole("checkbox", {
         name: "Выбрать все",
       });
-      await fireEvent.click(selectAllButton);
+      await fireEvent.click(selectAll);
 
       expect(
         screen.getByRole("button", { name: /Удалить \(2\)/ }),

@@ -13,6 +13,7 @@ import Highlight from "@tiptap/extension-highlight";
 import CharacterCount from "@tiptap/extension-character-count";
 import type { Extensions } from "@tiptap/core";
 import { TextStyle } from "@tiptap/extension-text-style";
+import { CodePresentation } from "./extensions/CodePresentation";
 import { FontSize } from "./extensions/FontSize";
 import { ProjectTreeBlock } from "./extensions/ProjectTreeBlock";
 import { createAttachmentRefExtension } from "./extensions/AttachmentRef";
@@ -32,6 +33,7 @@ export function buildExtensions(
     Underline,
     TextStyle,
     FontSize,
+    CodePresentation,
     Highlight.configure({ multicolor: false }),
     TextAlign.configure({
       types: ["heading", "paragraph"],

@@ -51,15 +51,18 @@
     getTreeGithubConfig($projectTreeNodes) !== undefined,
   );
 
-  const SIDEBAR_MIN = 320;
+  const SIDEBAR_MIN = 260;
   const SIDEBAR_MAX = 600;
-  const SIDEBAR_DEFAULT = 320;
+  const SIDEBAR_DEFAULT = 292;
 
   let sidebarWidth = $state(SIDEBAR_DEFAULT);
   let isResizing = $state(false);
 
+  let dragOffset = 0;
   function handleResizeStart(event: MouseEvent) {
     event.preventDefault();
+    const sidebar = (event.currentTarget as HTMLElement).closest("aside");
+    dragOffset = event.clientX - (sidebar?.clientWidth ?? sidebarWidth);
     isResizing = true;
     document.addEventListener("mousemove", handleResizeMove);
     document.addEventListener("mouseup", handleResizeEnd);
@@ -71,7 +74,7 @@
     if (!isResizing) return;
     const newWidth = Math.min(
       SIDEBAR_MAX,
-      Math.max(SIDEBAR_MIN, event.clientX),
+      Math.max(SIDEBAR_MIN, event.clientX - dragOffset),
     );
     sidebarWidth = newWidth;
   }
@@ -126,9 +129,7 @@
     // там лежит прошлое значение и он мгновенно закрыл бы панель.
     if (!overlay) {
       const saved = localStorage.getItem("projectTreeOpen");
-      if (saved !== null) {
-        isProjectTreeOpen.set(saved === "true");
-      }
+      isProjectTreeOpen.set(saved !== "false");
     }
     treeStateInitialized = true;
 
@@ -143,19 +144,20 @@
   });
 
   $effect(() => {
-    if (!browser || !treeStateInitialized) return;
+    if (!browser || overlay || !treeStateInitialized) return;
     localStorage.setItem("projectTreeOpen", String($isProjectTreeOpen));
   });
 </script>
 
 <aside
-  class="relative h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-out {$isProjectTreeOpen
+  class="project-sidebar relative h-full shrink-0 overflow-hidden {$isProjectTreeOpen
     ? ''
     : 'w-0'}"
   style={$isProjectTreeOpen && !overlay ? `width: ${sidebarWidth}px` : ""}
 >
   <div
-    class="flex h-full flex-col border-r border-[var(--border)] bg-[var(--bg-medium)]"
+    inert={!$isProjectTreeOpen}
+    class="sidebar-content flex h-full flex-col border-r border-[var(--border)] bg-[var(--bg-medium)]"
     style={overlay ? "" : `width: ${sidebarWidth}px`}
   >
     <div
@@ -189,28 +191,28 @@
         >
           <Plus size={18} />
         </button>
-        <button
-          type="button"
-          onclick={() => void handleRefreshTree()}
-          disabled={isRefreshing || !hasGithubTree}
-          class="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
-          title={hasGithubTree
-            ? $t("tree.refresh")
-            : $t("tree.refreshUnavailable")}
-          aria-label={$t("tree.refreshLabel")}
-        >
-          <RefreshIcon size={18} class={isRefreshing ? "animate-spin" : ""} />
-        </button>
+        {#if hasGithubTree}<button
+            type="button"
+            onclick={() => void handleRefreshTree()}
+            disabled={isRefreshing || !hasGithubTree}
+            class="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
+            title={hasGithubTree
+              ? $t("tree.refresh")
+              : $t("tree.refreshUnavailable")}
+            aria-label={$t("tree.refreshLabel")}
+          >
+            <RefreshIcon size={18} class={isRefreshing ? "animate-spin" : ""} />
+          </button>{/if}
       </div>
     </div>
 
     <div class="flex-1 overflow-y-auto py-2">
       <PromptsSection onFileOpen={overlay ? onClose : undefined} />
-      <AttachmentsSection {onInsertPlaceholder} />
       <ProjectTreeSection
         {editor}
         onOpenGithubModal={() => (isGithubModalOpen = true)}
       />
+      <AttachmentsSection {onInsertPlaceholder} />
     </div>
   </div>
 

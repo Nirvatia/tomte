@@ -2,17 +2,20 @@
   import { logError, logWarn } from "$lib/log";
   import { t } from "$lib/i18n";
   import {
+    Sun,
+    Moon,
+    Search,
+    Layers,
     Check,
     ChevronDown,
     CircleAlert,
-    Brain,
+    FileOutput,
     Download,
     ExternalLink,
     Eye,
     File as FileIcon,
     FileCode,
     FileText,
-    FolderKanban,
     Image,
     LoaderCircle,
   } from "@lucide/svelte";
@@ -25,27 +28,22 @@
 
   import type { ExportFormat } from "../../types";
   import {
+    activeProject,
+    isQuickOpenOpen,
     activeFile,
-    attachedFiles,
     editorHtml,
     exportFormat,
-    filteredTreePathSet,
     isExportMenuOpen,
     isExtractorOpen,
     isPreviewOpen,
     isProjectManagerOpen,
-    projectTreeNodes,
-    selectedFileIds,
-    selectedProjectFiles,
   } from "../../stores";
+  import { theme, themePreference } from "$lib/theme";
   import { isDesktop } from "$lib/media";
 
   import { exportFile } from "../../utils/export";
-  import {
-    ExportLimitError,
-    validateExportFileCount,
-  } from "../../utils/export/limits";
-  import { excludeFilteredPaths } from "../../utils/treeFilter";
+  import { ExportLimitError } from "../../utils/export/limits";
+  import { collectExportFiles } from "../../utils/export/selection";
   import {
     findVariables,
     rememberValues,
@@ -54,8 +52,6 @@
   } from "../../utils/templates";
   import { menu } from "$lib/actions/menu";
   import { formatHotkey, hotkeyFor } from "$lib/hotkeys";
-  import { labelAttachments } from "../../utils/files";
-  import { getSelectedTreeFilesAsAttachments } from "../../utils/projectTree";
 
   let exportButton = $state<HTMLButtonElement | null>(null);
   let isExporting = $state(false);
@@ -122,32 +118,7 @@
     exportError = null;
 
     try {
-      // Метки считаем по всем вложениям: так [FILE_2] в тексте совпадёт
-      // с подписью в экспорте, даже если отмечена только часть файлов.
-      const selectedAttachments = labelAttachments(
-        $attachedFiles.filter((f) => $selectedFileIds.has(f.id)),
-        $attachedFiles,
-      );
-      const treePaths = excludeFilteredPaths(
-        $selectedProjectFiles,
-        $filteredTreePathSet,
-      );
-      validateExportFileCount(
-        format,
-        selectedAttachments.length + treePaths.length,
-      );
-      const rawTreeFiles = await getSelectedTreeFilesAsAttachments(
-        $projectTreeNodes,
-        treePaths,
-      );
-      // У файлов дерева нет плейсхолдеров в тексте: подписываем их путём.
-      const selectedTreeFiles = rawTreeFiles.map((f) => ({
-        ...f,
-        id: `tree_${f.id}`,
-        label: null,
-      }));
-      const filesToExport = [...selectedAttachments, ...selectedTreeFiles];
-
+      const filesToExport = await collectExportFiles(format);
       if (!html.trim() && filesToExport.length === 0) {
         throw new Error($t("export.nothing"));
       }
@@ -176,23 +147,46 @@
 <svelte:window onclick={handleClickOutside} />
 
 <header
-  class="flex h-[48px] shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-dark)] px-4 text-ui text-[var(--text-secondary)]"
+  class="app-header flex shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-dark)] px-4 text-ui text-[var(--text-secondary)]"
 >
   <AppLogo size="compact" />
+  <span class="brand-divider" aria-hidden="true">/</span>
+  <button
+    type="button"
+    class="project-switch"
+    onclick={() => isProjectManagerOpen.set(true)}
+    title={$t("projects.manager")}
+    aria-label={$isDesktop
+      ? $t("projects.activeProject", { name: $activeProject?.name ?? "" })
+      : $t("activity.projects")}
+  >
+    <Layers size={16} /><span class="truncate">{$activeProject?.name}</span
+    ><ChevronDown size={14} />
+  </button>
+  <button
+    type="button"
+    class="prompt-search"
+    aria-label={$t("workspace.search")}
+    title={$t("workspace.search")}
+    onclick={() => isQuickOpenOpen.set(true)}
+  >
+    <Search size={16} /><span>{$t("workspace.search")}</span><kbd
+      >{formatHotkey(hotkeyFor("quickOpen").keys)}</kbd
+    >
+  </button>
 
-  <div class="flex items-center gap-2">
-    <!-- Этап 9: на планшете и телефоне activity bar спрятан, проекты и
-         экстрактор открываются отсюда. -->
+  <div class="header-actions">
+    <button
+      class="theme-switch icon-btn"
+      type="button"
+      aria-label={$t("workspace.theme")}
+      title={$t("workspace.theme")}
+      onclick={() => themePreference.set($theme === "dark" ? "light" : "dark")}
+    >
+      {#if $theme === "dark"}<Sun size={18} />{:else}<Moon size={18} />{/if}
+    </button>
+    <SettingsMenu />
     {#if !$isDesktop}
-      <button
-        type="button"
-        onclick={() => isProjectManagerOpen.set(true)}
-        class="icon-btn-lg"
-        aria-label={$t("activity.projects")}
-        title={$t("projects.manager")}
-      >
-        <FolderKanban size={20} />
-      </button>
       <button
         type="button"
         onclick={() => isExtractorOpen.set(true)}
@@ -200,19 +194,18 @@
         aria-label={$t("activity.extractor")}
         title={$t("activity.extractorTitle")}
       >
-        <Brain size={20} />
+        <FileOutput size={18} />
       </button>
     {/if}
     <button
       type="button"
       onclick={() => isPreviewOpen.set(true)}
-      class="icon-btn-lg"
+      class="preview-action btn btn-outline btn-md"
       aria-label={$t("toolbar.preview")}
       title={$t("toolbar.preview")}
     >
-      <Eye size={22} />
+      <Eye size={17} /><span>{$t("toolbar.preview")}</span>
     </button>
-    <SettingsMenu />
     <div data-tour="export" bind:this={exportMenuContainer} class="relative">
       <button
         type="button"
@@ -352,7 +345,7 @@
       ></span>
       <div class="flex items-start gap-4">
         <div
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--error)]/40 bg-[var(--error)]/10"
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--error)]/10"
         >
           <CircleAlert size={20} class="text-[var(--error)]" />
         </div>

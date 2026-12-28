@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Maximize, Minimize, PanelRight } from "@lucide/svelte";
+  import type { EditorInfo } from "../components/editor/PromptEditor.svelte";
   import { t } from "$lib/i18n";
   import { onMount } from "svelte";
   import type { Editor } from "@tiptap/core";
@@ -25,6 +27,7 @@
     attachedFiles,
     historyFileId,
     isCodeMapOpen,
+    isExportMenuOpen,
     isProjectTreeOpen,
     isTourOpen,
   } from "../stores";
@@ -36,6 +39,40 @@
   import { shouldShowTour } from "$lib/tour/steps";
 
   let editor = $state<Editor | null>(null);
+  let info = $state<EditorInfo>();
+  let contextOpen = $state(true);
+  let focusMode = $state(false);
+  function toggleFocus() {
+    focusMode = !focusMode;
+    if (focusMode) editor?.commands.focus();
+  }
+  function focusKeys(event: KeyboardEvent) {
+    if (
+      !focusMode ||
+      event.key !== "Escape" ||
+      // Tiptap уже обработал Escape, даже если в редакторе нет открытого меню.
+      (event.defaultPrevented && event.target !== editor?.view.dom) ||
+      event.repeat ||
+      event.isComposing ||
+      $isTourOpen ||
+      document.querySelector(
+        '[aria-modal="true"], [role="menu"], [role="dialog"]',
+      )
+    )
+      return;
+    event.preventDefault();
+    toggleFocus();
+  }
+  $effect(() => {
+    if ($isExportMenuOpen) focusMode = false;
+    if ($isTourOpen) {
+      focusMode = false;
+      contextOpen = true;
+    }
+  });
+  $effect(() => {
+    if (!$isDesktop) isProjectTreeOpen.set(false);
+  });
   let isReady = $state(false);
 
   function handleEditorReady(newEditor: Editor) {
@@ -61,48 +98,80 @@
   });
 </script>
 
+<svelte:window onkeydown={focusKeys} />
 {#if isReady}
-  <AppHeader />
-  <!-- overflow-clip, а не hidden: обрезка та же, но контейнер не
+  <div
+    class="workspace"
+    class:focus-mode={focusMode}
+    class:context-closed={!contextOpen}
+  >
+    <AppHeader />
+    <!-- overflow-clip, а не hidden: обрезка та же, но контейнер не
        прокручиваемый — фокус на элементе за краем не сдвигает колонку.
        min-h-0 обязателен: clip не делает элемент scroll-контейнером, и без
        него min-height:auto не даёт flex-элементу сжаться ниже контента —
        длинный текст или дерево раздували колонку и уводили строку
        состояния за экран. -->
-  <div class="app-main flex min-h-0 flex-1 overflow-clip">
-    <ActivityBar />
-    {#if $isDesktop}
-      <ProjectTreeSidebar {editor} onInsertPlaceholder={insertPlaceholder} />
-    {:else if $isProjectTreeOpen}
-      <!-- Планшет и телефон (этап 9): сайдбар выезжает поверх редактора. -->
+    <div class="app-main flex min-h-0 flex-1 overflow-clip">
+      <ActivityBar />
+      {#if $isDesktop}
+        <ProjectTreeSidebar {editor} onInsertPlaceholder={insertPlaceholder} />
+      {:else if $isProjectTreeOpen}
+        <!-- Планшет и телефон (этап 9): сайдбар выезжает поверх редактора. -->
+        <div
+          class="fixed inset-0 z-[var(--layer-drawer)] bg-[var(--overlay)] animate-fade-in"
+          onclick={() => isProjectTreeOpen.set(false)}
+          role="presentation"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="fixed inset-y-0 left-0 z-[var(--layer-drawer)] w-[85vw] max-w-88"
+        >
+          <ProjectTreeSidebar
+            {editor}
+            onInsertPlaceholder={insertPlaceholder}
+            overlay
+            onClose={() => isProjectTreeOpen.set(false)}
+          />
+        </div>
+      {/if}
       <div
-        class="fixed inset-0 z-[var(--layer-drawer)] bg-[var(--overlay)] animate-fade-in"
-        onclick={() => isProjectTreeOpen.set(false)}
-        role="presentation"
-        aria-hidden="true"
-      ></div>
-      <div
-        class="fixed inset-y-0 left-0 z-[var(--layer-drawer)] w-[85vw] max-w-88"
+        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-darkest)]"
       >
-        <ProjectTreeSidebar
-          {editor}
-          onInsertPlaceholder={insertPlaceholder}
-          overlay
-          onClose={() => isProjectTreeOpen.set(false)}
-        />
+        <div class="tab-row">
+          <TabsBar />
+          <button
+            type="button"
+            class="icon-btn"
+            onclick={toggleFocus}
+            title={$t("workspace.focus") + " (Alt+Z)"}
+            aria-label={$t("workspace.focus")}
+            aria-pressed={focusMode}
+          >
+            {#if focusMode}<Minimize size={16} />{:else}<Maximize
+                size={16}
+              />{/if}
+          </button>
+          {#if !contextOpen && !focusMode}<button
+              type="button"
+              class="icon-btn show-context"
+              title={$t("workspace.show")}
+              aria-label={$t("workspace.show")}
+              onclick={() => (contextOpen = true)}
+              ><PanelRight size={16} /></button
+            >{/if}
+        </div>
+        <EditorToolbar {editor} />
+        <main class="min-h-0 flex-1 overflow-hidden">
+          <PromptEditor
+            onEditorReady={handleEditorReady}
+            onStatus={(next) => (info = next)}
+          />
+        </main>
       </div>
-    {/if}
-    <div
-      class="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-darkest)]"
-    >
-      <TabsBar />
-      <EditorToolbar {editor} />
-      <main class="min-h-0 flex-1 overflow-hidden">
-        <PromptEditor onEditorReady={handleEditorReady} />
-      </main>
     </div>
+    <StatusBar {info} {editor} onHide={() => (contextOpen = false)} />
   </div>
-  <StatusBar />
   <FileManagerModal />
   <ExtractorModal />
   <ProjectManagerModal />
@@ -119,7 +188,11 @@
   {#if $isTourOpen}
     <OnboardingTour />
   {/if}
-  <GlobalHotkeys />
+  <GlobalHotkeys
+    onFocusMode={() => {
+      if (!$isTourOpen) toggleFocus();
+    }}
+  />
   <ContextMenuHost />
 {:else}
   <div

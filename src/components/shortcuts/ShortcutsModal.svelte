@@ -36,7 +36,7 @@
 </script>
 
 {#if $isShortcutsOpen}
-  <ModalShell label={$t("shortcuts.title")} onClose={close}>
+  <ModalShell label={$t("shortcuts.title")} onClose={close} width="max-w-2xl">
     <div
       class="flex items-center justify-between border-b border-[var(--border)] px-5 py-3"
     >
@@ -55,12 +55,10 @@
     <div class="grid gap-5 px-5 py-4 text-ui sm:grid-cols-2">
       {#each [{ title: $t("shortcuts.app"), items: HOTKEYS }, { title: $t("shortcuts.editor"), items: EDITOR_KEYS }, { title: $t("shortcuts.lists"), items: LIST_KEYS }] as group (group.title)}
         <section>
-          <h3
-            class="mb-2 text-caption font-semibold tracking-wide text-[var(--text-tertiary)] uppercase"
-          >
+          <h3 class="mb-3 text-sm font-semibold text-[var(--text-primary)]">
             {group.title}
           </h3>
-          <dl class="space-y-1.5">
+          <dl class="space-y-2.5">
             {#each group.items as item (item.keys)}
               <div class="flex items-baseline justify-between gap-3">
                 <dt class="text-[var(--text-secondary)]">
@@ -73,7 +71,7 @@
                 </dt>
                 <dd>
                   <kbd
-                    class="rounded border border-[var(--border-light)] bg-[var(--bg-medium)] px-1.5 py-0.5 font-mono text-caption whitespace-nowrap text-[var(--text-primary)]"
+                    class="rounded-md bg-[var(--bg-light)] px-2 py-1 font-mono text-caption whitespace-nowrap text-[var(--text-primary)]"
                   >
                     {formatHotkey(item.keys)}
                   </kbd>

@@ -39,14 +39,16 @@
   function submit() {
     if (canSubmit) onSubmit(name.trim(), value.trim());
   }
-
-  const LABEL =
-    "mb-2 block font-mono text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]";
 </script>
 
-<div class="space-y-4 overflow-y-auto p-6">
+<div class="space-y-5 overflow-y-auto px-6 pt-2 pb-6">
   <div>
-    <label for="{uid}-name" class={LABEL}>{$t("tags.name")}</label>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <label for="{uid}-name">{$t("tags.name")}</label>
+      <span class="font-mono text-caption text-[var(--text-tertiary)]"
+        >{name.length} / 50</span
+      >
+    </div>
     <input
       use:autofocus
       bind:value={name}
@@ -67,13 +69,18 @@
     </p>
   </div>
   <div>
-    <label for="{uid}-value" class={LABEL}>{$t("tags.value")}</label>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <label for="{uid}-value">{$t("tags.value")}</label>
+      <span class="font-mono text-caption text-[var(--text-tertiary)]"
+        >{value.length} / 5000</span
+      >
+    </div>
     <textarea
       bind:value
       id="{uid}-value"
       placeholder={$t("tags.valuePlaceholder")}
       {rows}
-      class="input w-full resize-none font-mono"
+      class="input w-full resize-y"
       maxlength="5000"></textarea>
     <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
       {$t("tags.valueHint")}
@@ -84,7 +91,7 @@
 <div
   class="flex justify-end gap-3 rounded-b-xl border-t border-[var(--border)] bg-[var(--bg-medium)] p-5"
 >
-  <button type="button" onclick={onCancel} class="btn btn-outline btn-md">
+  <button type="button" onclick={onCancel} class="btn btn-ghost btn-md">
     {$t("common.cancel")}
   </button>
   <button

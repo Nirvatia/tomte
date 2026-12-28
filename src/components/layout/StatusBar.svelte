@@ -1,11 +1,23 @@
 <script lang="ts">
   import { locale, t } from "$lib/i18n";
-  import { Check, LoaderCircle } from "@lucide/svelte";
+  import type { Editor } from "@tiptap/core";
+  import type { EditorInfo } from "../editor/PromptEditor.svelte";
+  import TagPanel from "../tags/TagPanel.svelte";
+  import Forest from "./Forest.svelte";
+  import {
+    PanelRight,
+    ChevronDown,
+    CircleCheck,
+    Save,
+    TriangleAlert,
+    Check,
+    LoaderCircle,
+  } from "@lucide/svelte";
   import type { AttachedFile } from "../../types";
   import type { TreeNode } from "../../utils/projectTree";
   import Dropdown from "../ui/Dropdown.svelte";
   import {
-    activeProject,
+    activeFile,
     attachedFiles,
     editorHtml,
     filteredTreePathSet,
@@ -35,6 +47,15 @@
     resetTreeTokenCache,
   } from "../../utils/tokens";
 
+  let {
+    editor = null,
+    info,
+    onHide,
+  }: {
+    editor?: Editor | null;
+    info?: EditorInfo;
+    onHide?: () => void;
+  } = $props();
   const RECOMPUTE_DEBOUNCE_MS = 400;
   const TREE_LOAD_CONCURRENCY = 3;
 
@@ -52,6 +73,8 @@
   });
   const tokenEstimate = $derived(breakdown.total);
   let isPanelOpen = $state(false);
+  let inspectorButton = $state<HTMLButtonElement | null>(null);
+  let fromInspector = $state(false);
   let panelButton = $state<HTMLButtonElement | null>(null);
 
   const level = $derived(usageLevel(tokenEstimate, $tokenLimit.tokens));
@@ -59,6 +82,9 @@
     $tokenLimit.tokens > 0
       ? Math.round((tokenEstimate / $tokenLimit.tokens) * 100)
       : 0,
+  );
+  const displayPercent = $derived(
+    tokenEstimate > 0 && percent === 0 ? "<1" : percent,
   );
   const LEVEL_COLOR = {
     ok: "text-[var(--text-secondary)]",
@@ -242,16 +268,128 @@
 
 <svelte:window onpointerdown={handlePointerDown} />
 
-<div
-  class="flex h-[28px] shrink-0 items-center border-t border-[var(--border)] bg-[var(--bg-dark)] px-4 text-label text-[var(--text-secondary)]"
->
-  <span
-    class="proj hidden items-center gap-1.5 truncate font-medium text-ui text-[var(--text-secondary)] md:flex"
-  >
-    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-    {$activeProject?.name ?? "—"}
-  </span>
-  <div class="ml-auto flex items-center gap-3">
+<section class="context" aria-label={$t("workspace.context")}>
+  <div class="context-head">
+    {$t("workspace.context")}
+    <button
+      type="button"
+      class="icon-btn"
+      onclick={onHide}
+      aria-label={$t("workspace.hide")}
+      title={$t("workspace.hide")}><PanelRight size={16} /></button
+    >
+  </div>
+  <div class="context-stats">
+    <div
+      class="flex items-center justify-between gap-2 text-label text-[var(--text-secondary)]"
+    >
+      {$t("workspace.limit")}
+      <button
+        type="button"
+        class="limit-btn"
+        bind:this={inspectorButton}
+        aria-haspopup="dialog"
+        aria-expanded={isPanelOpen}
+        title={currentModelLabel}
+        aria-label={$t("workspace.limit") +
+          " " +
+          $tokenLimit.tokens.toLocaleString($locale)}
+        onpointerdown={(e) => e.stopPropagation()}
+        onclick={() => {
+          fromInspector = true;
+          isPanelOpen = !isPanelOpen;
+        }}
+      >
+        {$tokenLimit.tokens.toLocaleString($locale)}
+        <ChevronDown size={13} />
+      </button>
+    </div>
+    <div class="model-caption">{currentModelLabel}</div>
+    <div class="dial" title={$t("tokens.buttonHint")}>
+      <svg viewBox="0 0 220 119" aria-hidden="true">
+        {#each Array(64) as _, i (i)}
+          {@const value =
+            i === 0
+              ? 0
+              : ((i + 0.5) * Math.max(tokenEstimate, $tokenLimit.tokens)) / 64}
+          {@const color =
+            value >= tokenEstimate
+              ? "--bg-lighter"
+              : value > $tokenLimit.tokens
+                ? "--error"
+                : value < breakdown.tree
+                  ? "--accent"
+                  : value < breakdown.tree + breakdown.attachments
+                    ? "--violet"
+                    : "--apricot"}
+          <path
+            d="M4 110H23"
+            transform={"rotate(" + (180 * i) / 63 + " 110 110)"}
+            stroke={"var(" + color + ")"}
+            stroke-width="2.85"
+            stroke-linecap="round"
+          />
+        {/each}
+      </svg>
+      <div class="dial-caption">
+        <strong
+          class={level === "ok"
+            ? "text-[var(--text-primary)]"
+            : LEVEL_COLOR[level]}
+          >{percent > 999 ? "999+" : displayPercent}%</strong
+        >
+        <span
+          >≈ {tokenEstimate.toLocaleString($locale)}
+          {$t("tokens.unit", { count: tokenEstimate })}</span
+        >
+      </div>
+    </div>
+    {#each [{ label: $t("tokens.tree"), value: breakdown.tree, color: "--accent" }, { label: $t("tokens.attachments"), value: breakdown.attachments, color: "--violet" }, { label: $t("tokens.prompt"), value: breakdown.prompt, color: "--apricot" }] as item (item.color)}
+      <div class="token-row">
+        <i style:background={"var(" + item.color + ")"}></i>{item.label}<span
+          >{item.value.toLocaleString($locale)}</span
+        >
+      </div>
+    {/each}
+  </div>
+  <TagPanel {editor} />
+  <Forest />
+</section>
+<footer class="status-bar">
+  {#if info && $activeFile}
+    <span
+      class="save-info flex min-w-0 items-center gap-1.5"
+      role="status"
+      aria-label={$t("editor.saveStatus")}
+    >
+      {#if info.status === "saving"}
+        <Save size={13} class="animate-pulse text-[var(--warning)]" />
+        <span class="text-[var(--accent-hover)]">{$t("editor.saving")}</span>
+      {:else if info.status === "error"}
+        <TriangleAlert size={13} class="text-[var(--error)]" />
+        <span class="truncate text-[var(--error)]" title={info.error}>
+          {$t("editor.notSaved", { reason: info.error })}
+        </span>
+        <button
+          type="button"
+          onclick={info.retry}
+          class="ml-1 rounded px-1.5 py-0.5 text-[var(--text-secondary)] underline hover:text-[var(--text-primary)]"
+        >
+          {$t("common.retry")}
+        </button>
+      {:else if info.status === "saved"}
+        <CircleCheck size={13} class="text-[var(--success)]" />
+        <span class="text-[var(--text-secondary)]">{$t("editor.saved")}</span>
+      {:else}
+        <span class="h-1.5 w-1.5 rounded-full bg-[var(--warning)]"></span>
+        <span title={$t("editor.dirtyHint")}>{$t("editor.dirty")}</span>
+      {/if}
+    </span>
+    <span class="hidden md:inline"
+      >{$t("common.chars", { count: info.chars })}</span
+    >
+  {/if}
+  <div class="ml-auto flex shrink-0 items-center gap-2">
     <span class="hidden md:inline">
       {$t("projects.prompts", { count: $promptFiles.length })}
     </span>
@@ -265,7 +403,10 @@
       <button
         bind:this={panelButton}
         type="button"
-        onclick={() => (isPanelOpen = !isPanelOpen)}
+        onclick={() => {
+          fromInspector = false;
+          isPanelOpen = !isPanelOpen;
+        }}
         aria-haspopup="dialog"
         aria-expanded={isPanelOpen}
         class="flex items-center gap-1.5 rounded px-1.5 font-mono tabular-nums hover:bg-[var(--bg-light)] {LEVEL_COLOR[
@@ -283,20 +424,21 @@
           $tokenLimit.tokens,
         )}
         {$t("tokens.unit", { count: tokenEstimate })}
-        <span class="text-[var(--text-tertiary)]">· {percent}%</span>
+        <span class="text-[var(--text-tertiary)]">· {displayPercent}%</span>
       </button>
 
       {#if isPanelOpen}
         <div
           use:menu={{
             onClose: () => (isPanelOpen = false),
-            returnFocus: panelButton,
+            returnFocus: fromInspector ? inspectorButton : panelButton,
           }}
           role="dialog"
           aria-label={$t("tokens.panel")}
           data-tour="tokens-panel"
+          class:from-inspector={fromInspector}
           tabindex="-1"
-          class="menu-panel absolute right-0 bottom-full z-[var(--layer-dropdown)] mb-2 w-72 animate-fade-in p-3 text-label"
+          class="menu-panel absolute right-0 bottom-full z-[var(--layer-dropdown)] mb-2 w-72 max-h-[calc(100dvh-60px)] overflow-y-auto animate-fade-in p-3 text-label"
         >
           <dl class="space-y-1 font-mono tabular-nums">
             {#each [{ label: $t("tokens.prompt"), value: breakdown.prompt }, { label: $t("tokens.attachments"), value: breakdown.attachments }, { label: $t("tokens.tree"), value: breakdown.tree }] as row (row.label)}
@@ -410,4 +552,4 @@
       {/if}
     </div>
   </div>
-</div>
+</footer>

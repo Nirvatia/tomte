@@ -188,10 +188,10 @@
 </script>
 
 <div
-  class="group flex items-center gap-2 border-l-2 border-transparent py-[5px] pr-4 pl-[28px] text-ui text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] {isSelected
+  class="node-row group flex items-center gap-1.5 border-l-2 border-transparent py-0.5 pr-2 text-ui text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] {isSelected
     ? 'border-l-[var(--accent)] bg-[var(--accent-dim)] font-medium text-[var(--accent)]'
-    : ''} {isFilteredFile ? 'opacity-45' : ''}"
-  style="padding-left: {depth * 16 + 28}px"
+    : ''} {isFilteredFile ? 'text-[var(--text-dim)] line-through' : ''}"
+  style="padding-left: {Math.min(depth, 6) * 13 + 13}px"
 >
   <Checkbox
     checked={isSelected}
@@ -201,27 +201,19 @@
     ariaLabel={$t("tree.selectNode", { name: node.name })}
   />
 
-  <button
-    type="button"
-    onclick={toggle}
-    class="icon-btn"
-    aria-expanded={node.type === "directory" ? isOpen : undefined}
-    aria-label={node.type === "directory"
-      ? isOpen
-        ? $t("tree.collapse")
-        : $t("tree.expand")
-      : $t("tree.file")}
-  >
-    {#if node.type === "directory"}
+  {#if node.type === "directory"}<button
+      type="button"
+      onclick={toggle}
+      class="icon-btn node-expander"
+      aria-expanded={isOpen}
+      aria-label={$t(isOpen ? "tree.collapse" : "tree.expand")}
+    >
       {#if isOpen}
         <ChevronDown size={14} class="text-[var(--text-tertiary)]" />
       {:else}
         <ChevronRight size={14} class="text-[var(--text-tertiary)]" />
       {/if}
-    {:else}
-      <span class="block w-3.5"></span>
-    {/if}
-  </button>
+    </button>{:else}<span class="w-4 shrink-0"></span>{/if}
 
   <div class="flex h-4 w-4 shrink-0 items-center justify-center">
     {#if node.type === "directory"}
@@ -230,14 +222,18 @@
         class="text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--accent-hover)]"
       />
     {:else}
-      <FileText
-        size={16}
-        class="text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
-      />
-    {/if}
+      {#if /\.(ts|js|tsx|jsx)$/i.test(node.name)}<span class="node-type"
+          >{node.name.split(".").at(-1)?.toUpperCase()}</span
+        >{:else}<FileText
+          size={16}
+          class="text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
+        />
+      {/if}{/if}
   </div>
 
-  <span class="flex-1 cursor-default truncate">{node.name}</span>
+  <span class="flex-1 cursor-default truncate" title={node.path}
+    >{node.name}</span
+  >
 
   {#if node.type === "file"}
     <button
@@ -268,7 +264,7 @@
 </div>
 
 {#if node.type === "directory" && isOpen && node.children.length > 0}
-  <div class="ml-4 border-l border-[var(--border)]">
+  <div class="node-branch">
     {#each node.children.slice(0, visibleLimit) as child (child.path)}
       <TreeNodeItem
         node={child}

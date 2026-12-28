@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "$lib/i18n";
-  import { FileText } from "@lucide/svelte";
+  import { FileText, Search } from "@lucide/svelte";
 
   import ModalShell from "../ui/ModalShell.svelte";
   import { autofocus } from "$lib/actions/autofocus";
@@ -55,30 +55,35 @@
 
 {#if $isQuickOpenOpen}
   <ModalShell label={$t("hotkeys.quickOpen")} onClose={close} placement="top">
-    <input
-      use:autofocus
-      bind:value={query}
-      onkeydown={handleKeydown}
-      type="text"
-      placeholder={$t("quickOpen.placeholder")}
-      aria-label={$t("quickOpen.input")}
-      aria-controls="quick-open-results"
-      aria-activedescendant={results[highlighted]
-        ? `quick-open-${results[highlighted].id}`
-        : undefined}
-      class="w-full border-b border-[var(--border)] bg-transparent px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
-    />
+    <div
+      class="flex items-center gap-2 mx-3 mt-3 rounded-lg bg-[var(--field)] px-4 text-[var(--text-tertiary)]"
+    >
+      <Search size={17} /><input
+        use:autofocus
+        bind:value={query}
+        onkeydown={handleKeydown}
+        type="text"
+        placeholder={$t("quickOpen.placeholder")}
+        aria-label={$t("quickOpen.input")}
+        aria-controls="quick-open-results"
+        aria-activedescendant={results[highlighted]
+          ? `quick-open-${results[highlighted].id}`
+          : undefined}
+        class="w-full bg-transparent px-1 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+      />
+      <kbd class="font-mono text-caption">Esc</kbd>
+    </div>
     <ul
       id="quick-open-results"
       role="listbox"
-      class="max-h-80 overflow-y-auto py-1"
+      class="max-h-80 space-y-1 overflow-y-auto p-3"
     >
       {#each results as file, index (file.id)}
         <li
           id="quick-open-{file.id}"
           role="option"
           aria-selected={index === highlighted}
-          class="flex cursor-pointer items-center gap-2 px-4 py-2 text-ui {index ===
+          class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 text-ui {index ===
           highlighted
             ? 'bg-[var(--accent-dim)] text-[var(--text-primary)]'
             : 'text-[var(--text-secondary)]'}"
