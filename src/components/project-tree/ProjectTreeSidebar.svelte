@@ -221,6 +221,26 @@
       type="button"
       class="absolute right-0 top-0 bottom-0 z-[var(--layer-raised)] w-[4px] cursor-col-resize bg-transparent transition-colors hover:bg-[var(--accent)]/30 active:bg-[var(--accent)]/50 focus:outline-none"
       onmousedown={handleResizeStart}
+      ondblclick={() => {
+        sidebarWidth = SIDEBAR_DEFAULT;
+        handleResizeEnd();
+      }}
+      onkeydown={(e) => {
+        if (["ArrowLeft", "ArrowRight", "Home"].includes(e.key)) {
+          e.preventDefault();
+          sidebarWidth =
+            e.key === "Home"
+              ? SIDEBAR_DEFAULT
+              : Math.max(
+                  SIDEBAR_MIN,
+                  Math.min(
+                    SIDEBAR_MAX,
+                    sidebarWidth + (e.key === "ArrowRight" ? 16 : -16),
+                  ),
+                );
+          handleResizeEnd();
+        }
+      }}
       aria-label={$t("sidebar.resize")}
     ></button>
   {/if}

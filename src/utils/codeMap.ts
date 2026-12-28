@@ -33,7 +33,10 @@ const COMPONENT_EXTENSIONS = new Set(["svelte", "vue"]);
  * Код из <script> однофайловых компонентов (.svelte, .vue): разбираем его
  * как TS или JS и сдвигаем номера строк, чтобы они совпадали с файлом.
  */
-async function componentOutline(content: string): Promise<string[]> {
+async function componentOutline(
+  content: string,
+  ends?: number[],
+): Promise<string[]> {
   const results: string[] = [];
   const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
   for (const match of content.matchAll(scriptRe)) {
@@ -42,11 +45,13 @@ async function componentOutline(content: string): Promise<string[]> {
     const lineOffset =
       content.slice(0, match.index! + match[0].indexOf(">") + 1).split("\n")
         .length - 1;
-    for (const line of await parseFileOutline(match[2], ext)) {
+    const childEnds: number[] = [];
+    for (const line of await parseFileOutline(match[2], ext, childEnds)) {
       results.push(
         line.replace(/^L(\d+)/, (_, n) => `L${Number(n) + lineOffset}`),
       );
     }
+    ends?.push(...childEnds.map((n) => n + lineOffset));
   }
   return results;
 }
@@ -113,4 +118,30 @@ export async function generateCodeMap(
 
   result.text = (await processNode(rootNode, "")).join("\n");
   return result;
+}
+
+import type { References } from "./dependencies";
+const cache = new Map<
+  string,
+  { content: string; lines: string[]; ends: number[]; refs?: References }
+>();
+export async function signatures(
+  path: string,
+  content: string,
+  ends: number[] = [],
+  refs?: References,
+) {
+  const last = cache.get(path);
+  if (last?.content === content && (!refs || last.refs)) {
+    if (refs && last.refs) Object.assign(refs, last.refs);
+    ends.push(...last.ends);
+    return last.lines;
+  }
+  const ext = extensionOf(path);
+  const lines = COMPONENT_EXTENSIONS.has(ext)
+    ? await componentOutline(content, ends)
+    : await parseFileOutline(content, ext, ends, refs);
+  if (cache.size >= 100) cache.delete(cache.keys().next().value!);
+  if (content.length < 200000) cache.set(path, { content, lines, ends, refs });
+  return lines;
 }

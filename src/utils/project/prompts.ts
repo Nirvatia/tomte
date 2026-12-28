@@ -47,6 +47,7 @@ function createPromptFileObject(name: string, content = ""): PromptFile {
   return {
     id: crypto.randomUUID(),
     name,
+    context: { paths: [], ids: [] },
     content,
     createdAt: now,
     updatedAt: now,
@@ -73,13 +74,17 @@ function getUniquePromptFileName(project: Project, desired?: string): string {
   return `prompt-${counter}`;
 }
 
-export async function createPromptFile(name?: string): Promise<string | null> {
+export async function createPromptFile(
+  name?: string,
+  template?: Pick<PromptFile, "content" | "context">,
+): Promise<string | null> {
   const created = { file: null as PromptFile | null };
 
   await updateProject((project) => {
     created.file = createPromptFileObject(
       getUniquePromptFileName(project, name),
     );
+    if (template) Object.assign(created.file, template);
     return { ...project, files: [...project.files, created.file] };
   });
   if (!created.file) return null;
@@ -294,6 +299,8 @@ export async function duplicatePromptFile(
       ),
       source.content,
     );
+    created.file.context = structuredClone(source.context);
+    created.file.folder = source.folder;
     return {
       ...project,
       files: insertAt(project.files, index + 1, created.file),

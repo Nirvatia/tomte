@@ -3,7 +3,8 @@
  * Часть projectActions (этап 15.1); снаружи импортируется через него.
  */
 import { get } from "svelte/store";
-import { type PromptFileVersion, MAX_FILE_VERSIONS } from "../../types";
+import { pushVersion } from "../versionHistory";
+import type { PromptFileVersion } from "../../types";
 import { activeProject, activeFileId, contentRestore } from "../../stores";
 import { flushPendingEditorSave, nowIso, updateProject } from "./core";
 
@@ -11,21 +12,20 @@ import { flushPendingEditorSave, nowIso, updateProject } from "./core";
 // История версий файлов (этап 10.3)
 // ════════════════════════════════════════════
 
-function pushVersion(
-  list: PromptFileVersion[] | undefined,
-  version: PromptFileVersion,
-): PromptFileVersion[] {
-  return [...(list ?? []), version].slice(-MAX_FILE_VERSIONS);
-}
-
 /** Снимок текущего содержимого файла (сначала догоняем автосохранение). */
-export async function saveFileVersion(fileId: string): Promise<boolean> {
+export async function saveFileVersion(
+  fileId: string,
+  auto = false,
+): Promise<boolean> {
   await flushPendingEditorSave();
   const project = get(activeProject);
   const file = project?.files.find((f) => f.id === fileId);
   if (!project || !file) return false;
 
+  if (auto && project.fileVersions?.[fileId]?.at(-1)?.content === file.content)
+    return true;
   const version: PromptFileVersion = {
+    ...(auto ? { auto: true } : {}),
     id: crypto.randomUUID(),
     content: file.content,
     createdAt: nowIso(),
@@ -58,6 +58,7 @@ export async function restoreFileVersion(
   if (!project || !file || !version) return false;
 
   const currentSnapshot: PromptFileVersion = {
+    auto: true,
     id: crypto.randomUUID(),
     content: file.content,
     createdAt: nowIso(),

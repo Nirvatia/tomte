@@ -469,3 +469,121 @@ describe("независимые вкладки", () => {
     expect(texts.sort()).toEqual(["first", "second"]);
   });
 });
+
+describe("concurrent versions and counters", () => {
+  const ver = (n: number, auto = false) => ({
+    id: String(n),
+    createdAt: new Date(n * 1000).toISOString(),
+    content: String(n),
+    auto,
+  });
+  it("merges individual deletions and additions by ID, preserving limits per kind", async () => {
+    const db = await freshDb();
+    const initial = makeProject({
+      fileVersions: { f1: [ver(0), ver(1), ver(2)] },
+    });
+    await db.saveProject(initial);
+    const a = (await db.loadProject(initial.id))!,
+      b = (await db.loadProject(initial.id))!;
+    a.fileVersions = { f1: [ver(0), ver(2), ver(3)] };
+    b.fileVersions = { f1: [ver(0), ver(1), ver(4)] };
+    await db.saveProject(a, db.SAVE_META);
+    await db.saveProject(b, db.SAVE_META);
+    expect(
+      (await db.loadProject(initial.id))?.fileVersions?.f1.map((v) => v.id),
+    ).toEqual(["0", "3", "4"]);
+    const list = (start: number) =>
+      Array.from({ length: 15 }, (_, i) => ver(start + i));
+    a.fileVersions = { f1: [...a.fileVersions.f1, ...list(5), ver(90, true)] };
+    b.fileVersions = { f1: [...b.fileVersions.f1, ...list(20), ver(91, true)] };
+    await Promise.all([
+      db.saveProject(a, db.SAVE_META),
+      db.saveProject(b, db.SAVE_META),
+    ]);
+    const versions = (await db.loadProject(initial.id))!.fileVersions!.f1;
+    expect(versions.filter((v) => !v.auto).map((v) => v.id)).toEqual(
+      Array.from({ length: 20 }, (_, i) => String(i + 15)),
+    );
+    expect(versions.filter((v) => v.auto).map((v) => v.id)).toEqual([
+      "90",
+      "91",
+    ]);
+  });
+  it("allocates separate counters when concurrent writers add batches and one later deletes its files", async () => {
+    const db = await freshDb();
+    const initial = makeProject();
+    await db.saveProject(initial);
+    const a = (await db.loadProject(initial.id))!,
+      b = (await db.loadProject(initial.id))!;
+    for (const p of [a, b]) {
+      const key = p === a ? "a" : "b";
+      p.attachments = [
+        { ...attachment(key), refNumber: 1 },
+        { ...attachment("im-" + key), type: "image", refNumber: 1 },
+      ];
+      p.attachmentCounters = { FILE: 1, IMAGE: 1 };
+    }
+    await Promise.all(
+      [a, b].map((p) =>
+        db.saveProject(p, { attachments: { put: p.attachments } }),
+      ),
+    );
+    const saved = (await db.loadProject(initial.id))!;
+    expect(saved.attachments.map((f) => f.refNumber)).toEqual([1, 1, 2, 2]);
+    expect(b.attachments.map((f) => f.refNumber)).toEqual([2, 2]);
+    a.attachments = [];
+    await db.saveProject(a, { attachments: { delete: ["a", "im-a"] } });
+    expect((await db.loadProject(initial.id))?.attachmentCounters).toEqual({
+      FILE: 2,
+      IMAGE: 2,
+    });
+  });
+});
+
+it("does not interpret an autosave overlapping an attachment write as a removal", async () => {
+  const db = await freshDb();
+  const initial = makeProject();
+  await db.saveProject(initial);
+  const opened = (await db.loadProject(initial.id))!;
+  const added = { ...attachment("added"), refNumber: 1 };
+  const next = {
+    ...opened,
+    attachments: [added],
+    attachmentCounters: { FILE: 1, IMAGE: 0 },
+  };
+  const writing = {
+    ...opened,
+    files: [{ ...opened.files[0], content: "typing" }],
+  };
+  await Promise.all([
+    db.saveProject(next, { attachments: { put: [added] } }),
+    db.saveProject(writing, db.SAVE_META),
+  ]);
+  const saved = (await db.loadProject(initial.id))!;
+  expect(saved.files[0].content).toEqual("typing");
+  expect(saved.attachments).toEqual([added]);
+  expect(saved.attachmentCounters?.FILE).toBe(1);
+});
+
+it("does not mistake a new number for undo after an overlapping metadata save", async () => {
+  const db = await freshDb();
+  const initial = makeProject();
+  await db.saveProject(initial);
+  const a = (await db.loadProject(initial.id))!,
+    b = (await db.loadProject(initial.id))!;
+  const add = (p: Project, id: string) => {
+    const file = { ...attachment(id), refNumber: 1 };
+    return db.saveProject(
+      { ...p, attachmentCounters: { FILE: 1, IMAGE: 0 }, attachments: [file] },
+      { attachments: { put: [file] } },
+    );
+  };
+  await add(a, "first");
+  await Promise.all([
+    db.saveProject({ ...b, name: "renamed" }, db.SAVE_META),
+    add(b, "second"),
+  ]);
+  const result = (await db.loadProject(initial.id))!;
+  expect(result.attachments.map((f) => f.refNumber)).toEqual([1, 2]);
+  expect(result.name).toBe("renamed");
+});

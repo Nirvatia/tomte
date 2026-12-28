@@ -51,6 +51,9 @@ vi.mock("../../../src/utils/projectTree", async (importOriginal) => ({
   filterTree: (
     await importOriginal<typeof import("../../../src/utils/projectTree")>()
   ).filterTree,
+  getTreeGithubConfig: (
+    await importOriginal<typeof import("../../../src/utils/projectTree")>()
+  ).getTreeGithubConfig,
   calculateStats: vi.fn(),
   hasFileSystemAccess: vi.fn(),
   readDirectoryRecursive: vi.fn(),

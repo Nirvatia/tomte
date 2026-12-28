@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 /**
  * Этап 10.3. История версий: снапшот через контекстное меню файла,

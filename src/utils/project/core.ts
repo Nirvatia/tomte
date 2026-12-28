@@ -1,3 +1,5 @@
+import { t as words } from "$lib/i18n";
+import { notifyInfo } from "$lib/notify";
 /**
  * Общие помощники действий над проектом: запись в базу, обновление проекта, сброс сторов.
  * Часть projectActions (этап 15.1); снаружи импортируется через него.
@@ -115,12 +117,6 @@ function resetProjectScopedStores(): void {
   editorHtml.set("");
 }
 
-/** Сбрасывает то, что выбрано в дереве: после замены дерева пути могли устареть. */
-export function resetTreeSelection(): void {
-  selectedProjectFiles.set([]);
-  previewFileFromTree.set(null);
-}
-
 export function applyProjectToStores(project: Project): void {
   previewFileId.set(null);
   activeFileId.set(null);
@@ -128,6 +124,17 @@ export function applyProjectToStores(project: Project): void {
   resetProjectScopedStores();
   activeProject.set(project);
   rememberLastProject(project.id);
+  if (project.files.some((f) => !f.context)) {
+    const key = "tomte:migrated:" + project.id;
+    try {
+      if (!localStorage.getItem(key)) {
+        notifyInfo(get(words)("studio.thisProjectDidNotStoreSelectionsCho"));
+        localStorage.setItem(key, "1");
+      }
+    } catch {
+      /* storage unavailable */
+    }
+  }
 
   if (project.files.length > 0) {
     openFileIds.set([project.files[0].id]);

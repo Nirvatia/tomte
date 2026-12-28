@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 /**
  * Этап 15.2. Поведение, которое изменилось при разбиении компонентов:

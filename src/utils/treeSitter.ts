@@ -1,4 +1,5 @@
 import type { Language, Node, Parser } from "web-tree-sitter";
+import { collectReferences, type References } from "./dependencies";
 import { logWarn } from "$lib/log";
 
 /** Расширение файла → имя WASM-грамматики в static/wasm. */
@@ -239,27 +240,31 @@ function isPrototype(node: Node): boolean {
   return declarator?.type === "function_declarator";
 }
 
-function walk(n: Node, results: string[]) {
+function walk(n: Node, results: string[], ends?: number[]) {
   // Корень файла объявлением не бывает: у Python он называется module,
   // как модуль в Ruby.
   if (n.parent && DECL_TYPES.has(n.type)) {
+    ends?.push(n.endPosition.row + 1);
     results.push(`L${n.startPosition.row + 1} ${getSignature(n)}`);
     if (CONTAINER_TYPES.has(n.type)) {
       const body = findBody(n);
-      for (const child of (body ?? n).children) walk(child, results);
+      for (const child of (body ?? n).children) walk(child, results, ends);
     }
     return;
   }
   if (isPrototype(n)) {
+    ends?.push(n.endPosition.row + 1);
     results.push(`L${n.startPosition.row + 1} ${oneLine(n.text)}`);
     return;
   }
-  for (const child of n.children) walk(child, results);
+  for (const child of n.children) walk(child, results, ends);
 }
 
 export async function parseFileOutline(
   content: string,
   ext: string,
+  ends?: number[],
+  refs?: References,
 ): Promise<string[]> {
   const p = await initTreeSitter();
   const lang = await getLanguage(ext);
@@ -271,7 +276,8 @@ export async function parseFileOutline(
 
   try {
     const results: string[] = [];
-    walk(tree.rootNode, results);
+    walk(tree.rootNode, results, ends);
+    if (refs) collectReferences(tree.rootNode, refs);
     return results;
   } finally {
     // Дерево живёт в памяти WASM и само не освобождается.

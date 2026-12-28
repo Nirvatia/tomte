@@ -24,11 +24,41 @@
     },
   };
 
+  let mascot = $state<HTMLSpanElement>();
+  let lastGlow = -Infinity;
+  function celebrate() {
+    if (
+      !mascot ||
+      performance.now() - lastGlow < 60000 ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    lastGlow = performance.now();
+    mascot
+      .querySelector(".north-star")
+      ?.animate(
+        [
+          { filter: "none" },
+          { filter: "drop-shadow(0 0 5px #8fffe1)", fill: "#fffef2" },
+          { filter: "none" },
+        ],
+        { duration: 900, easing: "ease-in-out" },
+      );
+  }
+  $effect(() => {
+    window.addEventListener("tomte:copied", celebrate);
+    return () => window.removeEventListener("tomte:copied", celebrate);
+  });
   const currentSize = $derived(sizes[size]);
 </script>
 
 <div class={currentSize.container} aria-label="Tomte - Prompt Builder">
-  <span class="mascot {currentSize.icon}" role="img" aria-label="Tomte">
+  <span
+    bind:this={mascot}
+    class="mascot {currentSize.icon}"
+    role="img"
+    aria-label="Tomte"
+  >
     <!-- Только локальный SVG из сборки. Его части нужны в DOM для анимации. -->
     <!-- eslint-disable-next-line svelte/no-at-html-tags -->
     {@html logo}

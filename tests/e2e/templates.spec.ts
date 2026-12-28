@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
@@ -34,6 +34,9 @@ test("переменная шаблона подставляется в Markdown
   const downloadPromise = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Экспортировать" }).click();
 
+  const review = page.getByRole("dialog", { name: "Проверка промпта" });
+  await expect(review).toContainText("{{lang}}");
+  await review.getByRole("button", { name: "Продолжить" }).click();
   const download = await downloadPromise;
   const mdPath = join("test-results", `e2e-template-${Date.now()}.md`);
   await download.saveAs(mdPath);

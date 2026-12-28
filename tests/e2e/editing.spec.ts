@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 const editor = (page: Page) => page.locator(".tiptap-prose");
 const button = (page: Page, name: string) =>

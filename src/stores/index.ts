@@ -1,9 +1,16 @@
-import { derived, readable, writable, type Readable } from "svelte/store";
+import { emptyContext, type PromptContext } from "../types";
+import {
+  saveProject,
+  SAVE_META,
+  estimatePromptFileSize,
+} from "../utils/projectDb";
+import { notifyError } from "$lib/notify";
+import { get, derived, readable, writable, type Readable } from "svelte/store";
 
 import type { AttachedFile, ExportFormat, Project, PromptFile } from "../types";
 import type { TreeNode } from "../utils/projectTree";
 import { buildTreeString } from "../utils/treeText";
-import { buildTreeMatcher, collectFilteredPaths } from "../utils/treeFilter";
+import { createTreeFilters, awaitFilters } from "./treeFilters";
 
 /**
  * Как derived, но оповещает подписчиков, только когда выбранное значение
@@ -56,32 +63,23 @@ export const projectTreeNodes = derived(
   ($source) => $source?.nodes ?? EMPTY_NODES,
 );
 
+// Source IDs survive a refresh and a ZIP round trip. A newly connected
+// tree after removal gets a different ID even if the display name matches.
+export const treeOrigin = select(projectTreeSource, (s) =>
+  s ? (s.sourceId ?? "legacy") : "",
+);
 export const projectTreeRootName = derived(
   projectTreeSource,
   ($source) => $source?.rootName ?? "",
 );
 
-export const projectTreeString = derived(projectTreeSource, ($source) =>
-  $source ? buildTreeString($source.rootName, $source.nodes) : "",
-);
-
-// ═══ Фильтры выбора файлов дерева (этап 10.6) ═══
-
-/**
- * Правила из .gitignore корня дерева: читаются асинхронно (ProjectTreeSection),
- * матчер собирается синхронно в filteredTreePathSet.
- */
-export const gitignoreFilterPatterns = writable<string[]>([]);
-
-/** Пути файлов, отсеянные фильтром: приглушены, не выбираются, не в токенах. */
+const settings = select(activeProject, (p) => p?.treeFilter);
+export const treeFilters = createTreeFilters(projectTreeNodes, settings);
 export const filteredTreePathSet = derived(
-  [projectTreeNodes, activeProject, gitignoreFilterPatterns],
-  ([$nodes, $project, $gitignore]) =>
-    collectFilteredPaths(
-      $nodes,
-      buildTreeMatcher($project?.treeFilter, $gitignore),
-    ),
+  treeFilters,
+  (state) => state.excluded,
 );
+export const readyTreeFilters = () => awaitFilters(treeFilters);
 
 // ═══ Вкладки и активный файл ═══
 
@@ -108,16 +106,121 @@ export const pendingSaveController = writable<{
 // ═══ Выбор для экспорта ═══
 
 /** id вложений, отмеченных для экспорта. */
-export const selectedFileIds = writable<Set<string>>(new Set());
+const blank = emptyContext();
+export const promptContext = select(activeFile, (f) => f?.context ?? blank);
+// Быстрые изменения выбора могут породить несколько транзакций подряд.
+export const pendingContextWrites = writable(0);
+export function patchContext(patch: Partial<PromptContext>, replace = false) {
+  const project = get(activeProject),
+    f = get(activeFile);
+  if (!project || !f) return;
+  const context: PromptContext = {
+    ...(replace ? emptyContext() : (f.context ?? blank)),
+    ...patch,
+  };
+  if (patch.paths) {
+    const origin = get(treeOrigin);
+    const oldPaths = new Set(f.context?.paths);
+    context.origins = Object.fromEntries(
+      context.paths.map((path) => [
+        path,
+        context.origins?.[path] ??
+          (!replace && oldPaths.has(path) ? "legacy" : origin),
+      ]),
+    );
+  }
+  const now = new Date().toISOString();
+  const file = { ...f, context, updatedAt: now };
+  const next = {
+    ...project,
+    updatedAt: now,
+    totalSize:
+      project.totalSize +
+      estimatePromptFileSize(file) -
+      estimatePromptFileSize(f),
+    files: project.files.map((item) => (item === f ? file : item)),
+  };
+  activeProject.set(next);
+  pendingContextWrites.update((n) => n + 1);
+  void saveProject(next, SAVE_META)
+    .catch((e) => notifyError(String(e)))
+    .finally(() => pendingContextWrites.update((n) => n - 1));
+}
+export function scoped<T>(
+  fallback: T,
+  read: (ctx: PromptContext) => T,
+  write: (value: T) => Partial<PromptContext>,
+) {
+  const local = writable(fallback);
+  const store = derived([activeFile, local], ([f, value]) =>
+    f ? read(f.context ?? blank) : value,
+  );
+  function set(value: T) {
+    if (get(activeFile)) patchContext(write(value));
+    else local.set(value);
+  }
+  return {
+    subscribe: store.subscribe,
+    set,
+    update: (fn: (old: T) => T) => set(fn(get(store))),
+  };
+}
+export const selectedFileIds = scoped(
+  new Set<string>(),
+  (c) => new Set(c.ids),
+  (value) => ({ ids: [...value] }),
+);
+export const inspectorOpen = writable(false);
+
 /** Пути файлов дерева, отмеченных для экспорта. */
-export const selectedProjectFiles = writable<string[]>([]);
+export const selectedProjectFiles = scoped<string[]>(
+  [],
+  (c) => c.paths,
+  (paths) => {
+    const ctx = get(promptContext),
+      rules = { ...ctx.rules };
+    for (const p of paths) if (rules[p]?.mode === "exclude") delete rules[p];
+    return { paths, rules };
+  },
+);
 export const selectedProjectFilePaths = derived(
-  selectedProjectFiles,
-  (paths): ReadonlySet<string> => new Set(paths),
+  [selectedProjectFiles, promptContext, treeOrigin],
+  ([paths, ctx, origin]): ReadonlySet<string> =>
+    new Set(
+      paths.filter((p) =>
+        !origin ? !ctx.origins?.[p] : (ctx.origins?.[p] ?? "legacy") === origin,
+      ),
+    ),
 );
 /** Файл дерева, открытый в превью. */
 export const previewFileFromTree = writable<AttachedFile | null>(null);
 
+export const treeScope = scoped<"all" | "filtered" | "selected">(
+  "all",
+  (c) => c.treeScope ?? "all",
+  (treeScope) => ({ treeScope }),
+);
+export const projectTreeString = derived(
+  [projectTreeSource, treeScope, filteredTreePathSet, selectedProjectFilePaths],
+  ([source, scope, filtered, selected]) => {
+    if (!source) return "";
+    function prune(nodes: TreeNode[]): TreeNode[] {
+      return nodes.flatMap((n): TreeNode[] => {
+        if (n.type === "file")
+          return filtered.has(n.path) ||
+            (scope === "selected" && !selected.has(n.path))
+            ? []
+            : [n];
+        const children = prune(n.children);
+        return children.length ? [{ ...n, children }] : [];
+      });
+    }
+    return buildTreeString(
+      source.rootName,
+      scope === "all" ? source.nodes : prune(source.nodes),
+    );
+  },
+);
 export const totalFilesCount = derived(
   attachedFiles,
   ($files) => $files.length,
@@ -162,3 +265,7 @@ export const contentRestore = writable<{
 
 /** Счётчик изменений тегов: теги лежат в localStorage, панели перечитывают их по смене версии. */
 export const tagsVersion = writable<number>(0);
+
+export const markdownMode = writable<"visual" | "md" | "split">("visual");
+
+export const promptSearch = writable<{ id: string; term: string } | null>(null);

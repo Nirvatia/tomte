@@ -136,7 +136,9 @@
                   <span
                     class="block text-ui font-medium text-[var(--text-primary)]"
                   >
-                    {$t("history.version", { n: number })}
+                    {$t("history.version", { n: number })}{version.auto
+                      ? " · Auto"
+                      : ""}
                   </span>
                   <span class="block text-caption text-[var(--text-tertiary)]">
                     {formatRelativeTime(version.createdAt)}

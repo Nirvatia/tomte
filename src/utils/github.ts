@@ -21,13 +21,27 @@ function sameRepo(a: GithubRef, b: GithubRef): boolean {
   );
 }
 
-/** Токен для репозитория берётся из githubConfig активного проекта. */
-export function resolveGithubToken(ref: GithubRef): string | undefined {
-  const config = get(activeProject)?.githubConfig;
-  if (!config?.token || !sameRepo(config, ref)) return undefined;
-  return config.token;
+// Credentials for additional private roots last only until the tab is reloaded.
+const sessions = new Map<string, Map<string, string>>();
+function repoKey(ref: GithubRef) {
+  return (ref.owner + "/" + ref.repo).toLowerCase();
 }
-
+export function keepRepoAccess(id: string, config: GithubRepoConfig) {
+  const tokens = sessions.get(id) ?? new Map<string, string>();
+  if (config.token) tokens.set(repoKey(config), config.token);
+  else tokens.delete(repoKey(config));
+  sessions.set(id, tokens);
+}
+export function clearRepoAccess(id: string) {
+  sessions.delete(id);
+}
+export function resolveGithubToken(ref: GithubRef): string | undefined {
+  const project = get(activeProject);
+  if (!project) return;
+  const config = project.githubConfig;
+  if (config && sameRepo(config, ref)) return config.token;
+  if (config) return sessions.get(project.id)?.get(repoKey(ref));
+}
 export function parseGithubUrl(
   url: string,
 ): { owner: string; repo: string } | null {
@@ -102,6 +116,8 @@ export async function fetchGithubTree(
             type: isFile ? "file" : "directory",
             children: [],
             githubRef: ref,
+            revision: item.sha,
+            ...(typeof item.size === "number" ? { bytes: item.size } : {}),
           };
           map.set(currentPath, newNode);
           const parent = map.get(parentPath);
@@ -132,7 +148,7 @@ export async function fetchGithubFileContent(
 ): Promise<{ content: string; size: number }> {
   if (!node.githubRef) throw new Error("Not a GitHub file");
 
-  const url = `https://raw.githubusercontent.com/${node.githubRef.owner}/${node.githubRef.repo}/${node.githubRef.branch}/${node.path}`;
+  const url = `https://raw.githubusercontent.com/${node.githubRef.owner}/${node.githubRef.repo}/${node.githubRef.branch}/${node.remotePath ?? node.path}`;
   const headers: HeadersInit = {};
 
   const token = resolveGithubToken(node.githubRef);

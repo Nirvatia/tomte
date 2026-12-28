@@ -10,51 +10,65 @@
   } from "@lucide/svelte";
   import { selectedFileIds, isPreviewOpen } from "../../stores";
   import { buildPreviewHtml } from "../../utils/preview";
-  import { markdownParts } from "../../utils/export/md";
-  import { collectExportFiles } from "../../utils/export/selection";
+  import {
+    assemble,
+    excludeIssue,
+    filled,
+    rememberPreview,
+    type Issue,
+  } from "../../utils/export/assembly";
+  import { t as w } from "$lib/i18n";
+  import { promptContext } from "../../stores";
+  let issues = $state.raw<Issue[]>([]);
+  let acknowledged = $state(false);
+  let hidden = $state(false);
+  let reload = $state(0);
+  let editorHtml = $state("");
+  import TemplateFillModal from "../templates/TemplateFillModal.svelte";
+  let variablesOpen = $state(false);
+  import { rememberValues, rememberedValues } from "../../utils/templates";
   import { findVariables } from "../../utils/templates";
   import type { ExportFile } from "../../types";
   import { getErrorMessage } from "../../utils";
   import { notifyError } from "$lib/notify";
-  import { untrack } from "svelte";
 
   interface Props {
     editorHtml?: string;
   }
 
-  let { editorHtml = "" }: Props = $props();
+  let { editorHtml: raw = "" }: Props = $props();
 
   let files = $state.raw<ExportFile[] | null>(null);
   let error = $state("");
   let markdown = $state<string | null>(null);
   let showMarkdown = $state(false);
   let copied = $state(false);
-  const unavailable = $derived(
-    files?.filter((f) =>
-      f.type === "image" ? !f.dataUrl : f.content === undefined,
-    ) ?? [],
-  );
-  function exclude() {
-    const ids = new Set(unavailable.map((f) => f.id));
-    selectedFileIds.update(
-      (current) => new Set([...current].filter((id) => !ids.has(id))),
-    );
-    files = files?.filter((f) => !ids.has(f.id)) ?? null;
-    markdown =
-      showMarkdown && files ? markdownParts(editorHtml, files).join("") : null;
-  }
   const previewData = $derived(files && buildPreviewHtml(editorHtml, files));
   $effect(() => {
     if (!$isPreviewOpen) return;
+    void reload;
+    acknowledged = false;
+    issues = [];
     files = null;
     error = "";
     markdown = null;
     showMarkdown = false;
     copied = false;
     let cancelled = false;
-    untrack(() => collectExportFiles("md"))
+    assemble(
+      filled(raw),
+      "md",
+      { ...$promptContext, ids: [...$selectedFileIds] },
+      hidden,
+    )
       .then((result) => {
-        if (!cancelled) files = result;
+        if (!cancelled) {
+          files = result.files;
+          issues = result.issues;
+          editorHtml = result.html;
+          markdown = result.markdown;
+          rememberPreview(result);
+        }
       })
       .catch((reason) => {
         if (!cancelled) error = getErrorMessage(reason, $t("common.retry"));
@@ -67,15 +81,15 @@
   });
   function toggleMarkdown() {
     if (!files) return;
-    try {
-      markdown ??= markdownParts(editorHtml, files).join("");
-      showMarkdown = !showMarkdown;
-    } catch {
-      notifyError($t("common.copyFailed"));
-    }
+    showMarkdown = !showMarkdown;
   }
   async function copyMarkdown() {
-    if (markdown === null) return;
+    if (
+      markdown === null ||
+      issues.some((i) => i.fatal) ||
+      (issues.length && !acknowledged)
+    )
+      return;
     try {
       await navigator.clipboard.writeText(markdown);
       copied = true;
@@ -85,6 +99,7 @@
   }
 
   function close() {
+    hidden = false;
     isPreviewOpen.set(false);
   }
 </script>
@@ -124,21 +139,31 @@
     {:else if !previewData}
       <p class="p-6" role="status">{$t("common.loading")}</p>
     {:else}
-      {#if unavailable.length}
-        <div
-          class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-label text-[var(--warning)]"
-          role="alert"
-        >
-          <span
-            >{$t("export.fileUnavailable", {
-              path: unavailable.map((f) => f.name).join(", "),
-            })}</span
-          >
-          <button type="button" class="underline" onclick={exclude}
-            >{$t("editing.exclude")}</button
-          >
+      {#if issues.length}
+        <div class="studio shrink-0" style="max-height:24vh">
+          {#each issues as issue, idx (idx)}<div class="row">
+              <span>{issue.text}</span
+              >{#if !issue.excludedRef && (issue.path || issue.id)}<button
+                  onclick={() => {
+                    excludeIssue(issue);
+                    reload++;
+                  }}>{$t("editing.exclude")}</button
+                >{/if}
+            </div>{/each}
+          {#if issues.some((i) => i.secret) && !hidden}<button
+              onclick={() => (hidden = true)}
+              >{$w("studio.redactOutput")}</button
+            >{/if}
+          {#if !issues.some((i) => i.fatal)}<label
+              ><input type="checkbox" bind:checked={acknowledged} />
+              {$w("studio.copyDespiteWarnings")}</label
+            >{/if}
         </div>
       {/if}
+      {#if findVariables(raw).length}<button
+          class="btn btn-outline"
+          onclick={() => (variablesOpen = true)}>{$t("templates.title")}</button
+        >{/if}
       {#if findVariables(editorHtml).length}
         <p class="px-6 pt-3 text-label text-[var(--warning)]">
           {$t("workspace.variables")}
@@ -237,6 +262,8 @@
             type="button"
             class="btn btn-outline btn-md"
             onclick={copyMarkdown}
+            disabled={issues.some((i) => i.fatal) ||
+              (issues.length > 0 && !acknowledged)}
             ><Copy size={15} />{$t(
               copied ? "common.copied" : "common.copy",
             )}</button
@@ -250,4 +277,17 @@
       </div>
     {/if}
   </ModalShell>
+{/if}
+
+{#if variablesOpen}
+  <TemplateFillModal
+    variables={findVariables(raw)}
+    initial={rememberedValues(findVariables(raw))}
+    onSubmit={(values) => {
+      rememberValues(values);
+      variablesOpen = false;
+      reload++;
+    }}
+    onCancel={() => (variablesOpen = false)}
+  />
 {/if}

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 /**
  * Длинный контент не должен раздувать раскладку: строка состояния остаётся

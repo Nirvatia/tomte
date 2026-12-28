@@ -1,3 +1,5 @@
+import { previousSources } from "../rules";
+import { requestConfirm } from "../../stores/confirm";
 /**
  * Дерево проекта, GitHub и фильтры выбора файлов.
  * Часть projectActions (этап 15.1); снаружи импортируется через него.
@@ -19,8 +21,13 @@ import {
   type GithubRepoConfig,
   fetchGithubTree,
   resolveGithubToken,
+  clearRepoAccess,
 } from "../github";
-import { activeProject, projectTreeNodes } from "../../stores";
+import {
+  activeProject,
+  projectTreeNodes,
+  previewFileFromTree,
+} from "../../stores";
 import { decide } from "./decisions";
 import {
   checkProjectSize,
@@ -31,7 +38,6 @@ import {
   flushPendingEditorSave,
   megabytes,
   nowIso,
-  resetTreeSelection,
   updateProject,
 } from "./core";
 
@@ -114,12 +120,136 @@ function stripFileRefs(nodes: TreeNode[]): TreeNode[] {
   );
 }
 
+function sourceKey(source: ProjectTreeSource) {
+  const config = getTreeGithubConfig(source.nodes.filter((n) => !n.sourceKey));
+  return config
+    ? config.owner + "/" + config.repo + "@" + config.branch
+    : source.rootName;
+}
+function leaves(nodes: TreeNode[]): TreeNode[] {
+  return nodes.flatMap((n) => (n.type === "file" ? [n] : leaves(n.children)));
+}
+
+async function compareSourceFile(previous: TreeNode, current: TreeNode) {
+  const a = previous.fileRef,
+    b = current.fileRef;
+  if (a instanceof File && b instanceof File) {
+    if (a.size !== b.size) return "~";
+    try {
+      const [oldBytes, newBytes] = await Promise.all([
+        a.arrayBuffer(),
+        b.arrayBuffer(),
+      ]);
+      const incoming = new Uint8Array(newBytes);
+      return new Uint8Array(oldBytes).every((byte, i) => incoming[i] === byte)
+        ? ""
+        : "~";
+    } catch {
+      return "?";
+    }
+  }
+  if (
+    previous.githubRef &&
+    current.githubRef &&
+    previous.revision &&
+    current.revision
+  )
+    return previous.revision === current.revision ? "" : "~";
+  return "?";
+}
+
+function sourceNodes(nodes: TreeNode[], key: string, base: boolean) {
+  return base
+    ? nodes.filter((n) => !n.sourceKey)
+    : (nodes.find((n) => n.sourceKey === key)?.children ?? []);
+}
+
+async function confirmSourceUpdate(
+  previous: ProjectTreeSource,
+  nodes: TreeNode[],
+  key: string,
+) {
+  const base = sourceKey(previous) === key;
+  const old = sourceNodes(previous.nodes, key, base);
+  const before = new Map(leaves(old).map((n) => [n.path, n]));
+  const changes: string[] = [];
+  const unknown: string[] = [];
+  for (const n of leaves(sourceNodes(nodes, key, base))) {
+    const prior = before.get(n.path);
+    before.delete(n.path);
+    const marker = prior
+      ? await compareSourceFile(prior, n)
+      : n.fileRef || n.githubRef
+        ? "+"
+        : "?";
+    if (marker === "?") unknown.push("? " + n.path);
+    else if (marker) changes.push(marker + " " + n.path);
+  }
+  for (const path of before.keys()) changes.push("− " + path);
+  return requestConfirm({
+    title: old.length
+      ? translate("studio.refreshSource")
+      : translate("studio.addSource"),
+    message: [
+      key + " · " + changes.length,
+      ...changes,
+      ...(unknown.length
+        ? [
+            "",
+            translate("studio.unverifiedFiles", { count: unknown.length }),
+            ...unknown,
+          ]
+        : []),
+    ].join("\n"),
+  });
+}
+
+function combine(previous: ProjectTreeSource, next: ProjectTreeSource) {
+  const key = sourceKey(next);
+  const base = sourceKey(previous) === key;
+  const group = previous.nodes.find((n) => n.sourceKey === key);
+  let prefix = group?.path ?? "@" + key.replaceAll("/", "~");
+  if (!base && !group)
+    while (previous.nodes.some((n) => n.path === prefix)) prefix += "_";
+  function wrap(nodes: TreeNode[]): TreeNode[] {
+    return nodes.map((n) => ({
+      ...n,
+      path: prefix + "/" + n.path,
+      remotePath: n.path,
+      children: wrap(n.children),
+    }));
+  }
+  const incoming = base ? next.nodes : wrap(next.nodes);
+  const nodes: TreeNode[] = base
+    ? [...incoming, ...previous.nodes.filter((n) => n.sourceKey)]
+    : [
+        ...previous.nodes.filter((n) => n !== group),
+        {
+          sourceKey: key,
+          name: key,
+          type: "directory",
+          path: prefix,
+          children: incoming,
+        },
+      ];
+  return {
+    sourceId: previous.sourceId ?? "legacy",
+    rootName: previous.rootName,
+    nodes,
+    fileCount: calculateStats(nodes).totalFiles,
+  };
+}
 export async function setProjectTreeSource(
   source: ProjectTreeSource,
   {
     projectId = get(activeProject)?.id,
     githubConfig,
-  }: { projectId?: string; githubConfig?: GithubRepoConfig | null } = {},
+    interactive = false,
+  }: {
+    interactive?: boolean;
+    projectId?: string;
+    githubConfig?: GithubRepoConfig | null;
+  } = {},
 ): Promise<boolean> {
   if (!projectId) return false;
   const getTargetProject = () => {
@@ -132,6 +262,12 @@ export async function setProjectTreeSource(
   await flushPendingEditorSave();
   const project = getTargetProject();
 
+  const previous = interactive ? project.projectTreeSource : undefined;
+  const incomingKey = sourceKey(source);
+  if (previous) {
+    source = combine(previous, source);
+    if (!githubConfig) githubConfig = undefined;
+  }
   // Бюджет на содержимое дерева: что осталось от лимита проекта без старого дерева.
   const sizeWithoutTree = calculateProjectSize({
     ...project,
@@ -142,12 +278,27 @@ export async function setProjectTreeSource(
     PROJECT_SIZE_LIMIT - sizeWithoutTree,
   );
 
+  // Сравниваем именно снимок, который попадёт в проект, включая файлы
+  // из FileSystemFileHandle. Дата и размер не гарантируют равенства.
+  if (
+    previous &&
+    (getTargetProject().projectTreeSource !== previous ||
+      !(await confirmSourceUpdate(
+        previous,
+        materializedNodes ?? stripFileRefs(source.nodes),
+        incomingKey,
+      )) ||
+      getTargetProject().projectTreeSource !== previous)
+  )
+    return false;
+
   const withTree = (project: Project, nodes: TreeNode[]): Project => ({
     ...project,
     ...(githubConfig !== undefined
       ? { githubConfig: githubConfig ?? undefined }
       : {}),
     projectTreeSource: {
+      sourceId: source.sourceId ?? crypto.randomUUID(),
       rootName: source.rootName,
       nodes,
       fileCount: source.fileCount,
@@ -177,21 +328,50 @@ export async function setProjectTreeSource(
     }
   }
 
+  if (previous && getTargetProject().projectTreeSource !== previous)
+    return false;
   updated.totalSize = sizeCheck.size;
   await saveProject(updated, { tree: true });
   if (get(activeProject)?.id === projectId) {
+    if (interactive && project.projectTreeSource) {
+      const old = new Map(
+        leaves(project.projectTreeSource.nodes).map((n) => [n.path, n.fileRef]),
+      );
+      for (const file of updated.files)
+        for (const [path, rule] of Object.entries(file.context?.rules ?? {})) {
+          const ref = old.get(path);
+          if (
+            rule.mode === "range" &&
+            ref instanceof File &&
+            !previousSources.has(rule)
+          )
+            previousSources.set(rule, ref);
+        }
+    }
     activeProject.set(updated);
-    resetTreeSelection();
+    previewFileFromTree.set(null);
   }
   return true;
 }
 
 export async function clearProjectTreeSource(): Promise<void> {
   const updated = await updateProject(
-    (project) => ({ ...project, projectTreeSource: undefined }),
+    (project) => ({
+      ...project,
+      favorites: [],
+      projectTreeSource: undefined,
+      files: project.files.map((file) =>
+        file.context?.map
+          ? { ...file, context: { ...file.context, map: undefined } }
+          : file,
+      ),
+    }),
     { tree: true },
   );
-  if (updated) resetTreeSelection();
+  if (updated) {
+    clearRepoAccess(updated.id);
+    previewFileFromTree.set(null);
+  }
 }
 
 export async function restoreGithubTree(): Promise<boolean> {
@@ -221,21 +401,31 @@ export async function refreshProjectTree(): Promise<boolean> {
   const project = get(activeProject);
   if (!project) return false;
 
-  const config = getTreeGithubConfig(get(projectTreeNodes));
-  if (!config) return false; // дерево не из GitHub — обновлять нечего
-
-  const freshNodes = await fetchGithubTree({
-    ...config,
-    token: resolveGithubToken(config),
-  });
-  return setProjectTreeSource(
-    {
-      rootName: config.repo,
-      nodes: freshNodes,
-      fileCount: calculateStats(freshNodes).totalFiles,
-    },
-    { projectId: project.id },
-  );
+  const nodes = get(projectTreeNodes);
+  const groups = [
+    nodes.filter((n) => !n.sourceKey),
+    ...nodes.filter((n) => n.sourceKey).map((n) => n.children),
+  ];
+  let refreshed = false;
+  for (const group of groups) {
+    const config = getTreeGithubConfig(group);
+    if (!config) continue;
+    if (get(activeProject)?.id !== project.id) break;
+    const freshNodes = await fetchGithubTree({
+      ...config,
+      token: resolveGithubToken(config),
+    });
+    const saved = await setProjectTreeSource(
+      {
+        rootName: config.repo,
+        nodes: freshNodes,
+        fileCount: calculateStats(freshNodes).totalFiles,
+      },
+      { projectId: project.id, interactive: true },
+    );
+    refreshed ||= saved;
+  }
+  return refreshed;
 }
 
 export async function setGithubConfig(config: GithubRepoConfig): Promise<void> {
@@ -243,6 +433,8 @@ export async function setGithubConfig(config: GithubRepoConfig): Promise<void> {
 }
 
 export async function clearGithubConfig(): Promise<void> {
+  const id = get(activeProject)?.id;
+  if (id) clearRepoAccess(id);
   await updateProject((project) => ({ ...project, githubConfig: undefined }));
 }
 

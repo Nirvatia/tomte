@@ -44,7 +44,15 @@
   import { exportPromptsToZip } from "../../utils/export/prompts";
   import { getErrorMessage } from "../../utils";
 
-  let isPromptsSectionOpen = $state(true);
+  let isPromptsSectionOpen = $state(
+    globalThis.localStorage?.getItem("tomte:isPromptsSectionOpen") !== "false",
+  );
+  $effect(() =>
+    globalThis.localStorage?.setItem(
+      "tomte:isPromptsSectionOpen",
+      String(isPromptsSectionOpen),
+    ),
+  );
   let editingFileId = $state<string | null>(null);
   let editingFileName = $state("");
   let newFileName = $state("");
@@ -100,7 +108,7 @@
       await flushPendingEditorSave();
       const ids = new Set(selectedFiles.map((f) => f.id));
       const files = ($activeProject?.files ?? []).filter((f) => ids.has(f.id));
-      exportPromptsToZip(files, $activeProject?.name || "prompts");
+      await exportPromptsToZip(files, $activeProject?.name || "prompts");
     } catch (error) {
       bulkError = getErrorMessage(error, $t("prompts.errors.export"));
     } finally {
@@ -373,7 +381,7 @@
                 <span
                   class="truncate {isFileInPreview(file.id) ? 'italic' : ''}"
                 >
-                  {file.name}
+                  {file.folder ? file.folder + "/" : ""}{file.name}
                 </span>
               </button>
             </div>
@@ -411,7 +419,7 @@
             >
               <FileText size={14} class="shrink-0" />
               <span class="truncate {isFileInPreview(file.id) ? 'italic' : ''}">
-                {file.name}
+                {file.folder ? file.folder + "/" : ""}{file.name}
               </span>
             </button>
 

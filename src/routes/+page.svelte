@@ -1,4 +1,8 @@
 <script lang="ts">
+  import DocumentTools from "../components/editor/DocumentTools.svelte";
+  import SourceView from "../components/project-tree/SourceView.svelte";
+  import Commands from "../components/editor/Commands.svelte";
+  import Inspector from "../components/layout/Inspector.svelte";
   import { Maximize, Minimize, PanelRight } from "@lucide/svelte";
   import type { EditorInfo } from "../components/editor/PromptEditor.svelte";
   import { t } from "$lib/i18n";
@@ -139,7 +143,8 @@
         class="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-darkest)]"
       >
         <div class="tab-row">
-          <TabsBar />
+          <TabsBar /><DocumentTools {editor} /><Commands {editor} /><Inspector
+          />
           <button
             type="button"
             class="icon-btn"
@@ -177,6 +182,7 @@
   <ProjectManagerModal />
   <TagManagerModal {editor} />
   <CodeMapModal
+    {editor}
     isOpen={$isCodeMapOpen}
     onClose={() => isCodeMapOpen.set(false)}
   />
@@ -193,7 +199,7 @@
       if (!$isTourOpen) toggleFocus();
     }}
   />
-  <ContextMenuHost />
+  <ContextMenuHost /><SourceView />
 {:else}
   <div
     class="flex flex-1 items-center justify-center text-sm text-[var(--text-tertiary)]"

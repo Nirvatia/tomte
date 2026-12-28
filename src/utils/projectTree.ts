@@ -9,6 +9,10 @@ import { logWarn } from "$lib/log";
 import { translate } from "$lib/i18n";
 
 export interface TreeNode {
+  sourceKey?: string;
+  remotePath?: string;
+  revision?: string;
+  bytes?: number;
   name: string;
   path: string;
   type: "file" | "directory";

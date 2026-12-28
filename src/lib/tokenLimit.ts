@@ -1,4 +1,5 @@
-import { derived, writable } from "svelte/store";
+import { activeFile, scoped } from "../stores";
+import { get, derived } from "svelte/store";
 
 import { CUSTOM_MODEL_ID, MODEL_PRESETS } from "./models";
 import { translate } from "./i18n";
@@ -39,11 +40,15 @@ function load(): TokenLimitSetting {
   }
 }
 
-export const tokenLimitSetting = writable<TokenLimitSetting>(
-  typeof localStorage === "undefined" ? DEFAULT : load(),
+const initial = typeof localStorage === "undefined" ? DEFAULT : load();
+export const tokenLimitSetting = scoped(
+  initial,
+  (c) => c.model ?? initial,
+  (model) => ({ model }),
 );
 
 tokenLimitSetting.subscribe((value) => {
+  if (get(activeFile)) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(value));
   } catch {

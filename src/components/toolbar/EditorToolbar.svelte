@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { watchTransactions } from "$lib/tiptap/transactions";
   import { listContext, setNumber, toggleListKind } from "$lib/tiptap/lists";
   import { tableContext, addAt, selectAxis } from "$lib/tiptap/tables";
   import { Rows3, Columns3, Plus, ArrowRight } from "@lucide/svelte";
@@ -67,9 +68,9 @@
       number = next?.start;
     };
     update();
-    current.on("transaction", update);
+    const stop = watchTransactions(current, update);
     return () => {
-      current.off("transaction", update);
+      stop();
     };
   });
 

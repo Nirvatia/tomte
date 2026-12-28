@@ -5,7 +5,11 @@
   import { X, FolderGit, LoaderCircle } from "@lucide/svelte";
 
   import type { GithubRepoConfig } from "../../utils/github";
-  import { fetchGithubTree, parseGithubUrl } from "../../utils/github";
+  import {
+    fetchGithubTree,
+    parseGithubUrl,
+    keepRepoAccess,
+  } from "../../utils/github";
 
   import { activeProject } from "../../stores";
 
@@ -44,6 +48,7 @@
 
   async function handleConnect() {
     const projectId = $activeProject?.id;
+    const prior = $activeProject?.githubConfig;
     const parsed = parseGithubUrl(githubUrl);
     if (!parsed) {
       error = $t("github.badUrl");
@@ -65,7 +70,11 @@
       const fileCount = calculateStats(nodes).totalFiles;
       const saved = await setProjectTreeSource(
         { rootName: parsed.repo, nodes, fileCount },
-        { projectId, githubConfig: config },
+        {
+          projectId,
+          ...($activeProject?.projectTreeSource ? { interactive: true } : {}),
+          githubConfig: config,
+        },
       );
 
       if (!saved) {
@@ -73,6 +82,8 @@
         return;
       }
 
+      if (prior && projectId && $activeProject?.id === projectId)
+        keepRepoAccess(projectId, prior);
       onClose();
     } catch (err) {
       error = getErrorMessage(err, $t("tree.errors.loadRepo"));
@@ -124,6 +135,9 @@
         >
         <input
           id="github-url"
+          oninput={() => {
+            githubToken = "";
+          }}
           bind:value={githubUrl}
           placeholder="https://github.com/owner/repo"
           class="input w-full"

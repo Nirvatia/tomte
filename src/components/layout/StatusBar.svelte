@@ -13,18 +13,17 @@
     Check,
     LoaderCircle,
   } from "@lucide/svelte";
-  import type { AttachedFile } from "../../types";
-  import type { TreeNode } from "../../utils/projectTree";
   import Dropdown from "../ui/Dropdown.svelte";
   import {
     activeFile,
+    pendingContextWrites,
+    selectedFileIds,
+    selectedProjectFiles,
     attachedFiles,
     editorHtml,
     filteredTreePathSet,
     promptFiles,
     projectTreeNodes,
-    selectedFileIds,
-    selectedProjectFiles,
   } from "../../stores";
   import { menu } from "$lib/actions/menu";
   import {
@@ -38,15 +37,6 @@
     tokenLimitSetting,
     usageLevel,
   } from "$lib/tokenLimit";
-  import { excludeFilteredPaths } from "../../utils/treeFilter";
-  import {
-    estimateAttachmentTokens,
-    estimateHtmlTokens,
-    getCachedTreeTokens,
-    loadTreeFileTokens,
-    resetTreeTokenCache,
-  } from "../../utils/tokens";
-
   let {
     editor = null,
     info,
@@ -57,7 +47,6 @@
     onHide?: () => void;
   } = $props();
   const RECOMPUTE_DEBOUNCE_MS = 400;
-  const TREE_LOAD_CONCURRENCY = 3;
 
   interface TokenBreakdown {
     prompt: number;
@@ -119,8 +108,6 @@
       tokenLimitSetting.update((s) => ({ ...s, customTokens: tokens }));
     }
   }
-  let isTreeLoading = $state(false);
-  let computationId = 0;
 
   // Подпись выбранной модели для триггера кастомного dropdown.
   const currentModelLabel = $derived.by(() => {
@@ -133,142 +120,118 @@
     return model ? (model.labelKey ? $t(model.labelKey) : model.label) : "";
   });
 
-  // Любая замена дерева (подключение папки, обновление/восстановление
-  // GitHub, смена проекта, очистка) инвалидирует кэш токенов:
-  // содержимое файлов могло измениться.
+  import { promptContext, inspectorOpen } from "../../stores";
+  import { codeIndex } from "../../utils/symbols";
   $effect(() => {
     void $projectTreeNodes;
-    resetTreeTokenCache();
+    codeIndex.set([]);
   });
-
-  // Пересчёт с дебаунсом: не на каждый клик/нажатие клавиши,
-  // а когда пользователь «успокоился». Отсеянные фильтром (10.6) не считаем.
+  import { notifyError } from "$lib/notify";
+  import { valuesRevision } from "../../utils/templates";
+  import { summary, counting } from "../../utils/budget";
+  import { assemble, filled } from "../../utils/export/assembly";
+  import { estimateTokens } from "../../utils/tokens";
+  import { t as w } from "$lib/i18n";
+  let exact = $state(false);
+  let reserve = $state(0),
+    framing = $state(0);
   $effect(() => {
-    const html = $editorHtml;
-    const files = $attachedFiles;
-    const selectedIds = $selectedFileIds;
-    const treeNodes = $projectTreeNodes;
-    const selectedPaths = $selectedProjectFiles;
-    const filteredPaths = $filteredTreePathSet;
-    const effectivePaths = excludeFilteredPaths(selectedPaths, filteredPaths);
-
-    const timer = setTimeout(() => {
-      void recompute(html, files, selectedIds, treeNodes, effectivePaths);
-    }, RECOMPUTE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  });
-
-  function collectSelectedTreeFiles(
-    nodes: TreeNode[],
-    selectedPaths: string[],
-  ): TreeNode[] {
-    const selectedSet = new Set(selectedPaths);
-    const result: TreeNode[] = [];
-    function walk(items: TreeNode[]): void {
-      for (const item of items) {
-        if (item.type === "file") {
-          if (selectedSet.has(item.path)) {
-            result.push(item);
-          }
-        } else {
-          walk(item.children);
-        }
-      }
-    }
-    walk(nodes);
-    return result;
-  }
-
-  // Мгновенная оценка по уже известным данным, по частям:
-  // промпт, выделенные вложения, закэшированные файлы дерева.
-  function computeKnownTotal(
-    html: string,
-    files: AttachedFile[],
-    selectedIds: Set<string>,
-    treeNodes: TreeNode[],
-    selectedPaths: string[],
-  ): TokenBreakdown {
-    const prompt = estimateHtmlTokens(html);
-    let attachments = 0;
-    for (const file of files) {
-      if (selectedIds.has(file.id)) {
-        attachments += estimateAttachmentTokens(file);
-      }
-    }
-    let tree = 0;
-    for (const node of collectSelectedTreeFiles(treeNodes, selectedPaths)) {
-      tree += getCachedTreeTokens(node.path) ?? 0;
-    }
-    return { prompt, attachments, tree, total: prompt + attachments + tree };
-  }
-
-  async function recompute(
-    html: string,
-    files: AttachedFile[],
-    selectedIds: Set<string>,
-    treeNodes: TreeNode[],
-    selectedPaths: string[],
-  ): Promise<void> {
-    const myId = ++computationId;
-
-    // Фаза 1: мгновенная оценка из того, что уже известно
-    breakdown = computeKnownTotal(
-      html,
-      files,
-      selectedIds,
-      treeNodes,
-      selectedPaths,
-    );
-
-    const uncached = collectSelectedTreeFiles(treeNodes, selectedPaths).filter(
-      (node) => getCachedTreeTokens(node.path) === undefined,
-    );
-    if (uncached.length === 0) {
-      isTreeLoading = false;
-      return;
-    }
-
-    // Фаза 2: фоновая догрузка незакэшированных файлов дерева.
-    // Ограниченная параллельность, чтобы не спамить GitHub API.
-    isTreeLoading = true;
-    let index = 0;
-    const worker = async (): Promise<void> => {
-      while (index < uncached.length) {
-        if (myId !== computationId) return;
-        const node = uncached[index];
-        index += 1;
-        await loadTreeFileTokens(node);
-        if (myId !== computationId) return;
-        breakdown = computeKnownTotal(
-          html,
-          files,
-          selectedIds,
-          treeNodes,
-          selectedPaths,
+    const ctx = {
+        ...$promptContext,
+        ids: [...$selectedFileIds],
+        paths: $selectedProjectFiles,
+      },
+      html = $editorHtml;
+    void $projectTreeNodes;
+    void $filteredTreePathSet;
+    void $attachedFiles;
+    void $tokenLimitSetting;
+    void $valuesRevision;
+    const controller = new AbortController();
+    let cancelled = false;
+    counting.set(true);
+    summary.set(null);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await assemble(
+          filled(html),
+          "md",
+          ctx,
+          false,
+          true,
+          controller.signal,
         );
+        if (cancelled) return;
+        summary.set(result);
+        exact = result.exact;
+        reserve = result.reserve;
+        framing = result.framingTokens;
+        const attachments = result.files
+          .filter((f) => f.label !== null)
+          .reduce(
+            (a, f) => a + estimateTokens(f.content ?? f.dataUrl ?? ""),
+            0,
+          );
+        const tree = result.files
+          .filter((f) => f.label === null)
+          .reduce((a, f) => a + estimateTokens(f.content ?? ""), 0);
+        breakdown = {
+          prompt: result.promptTokens,
+          tree,
+          attachments,
+          total: result.used + result.reserve,
+        };
+      } catch (error) {
+        if (!cancelled) notifyError(String(error));
+      } finally {
+        if (!cancelled) counting.set(false);
       }
+    }, RECOMPUTE_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      clearTimeout(timer);
     };
-    const workers = Array.from(
-      { length: Math.min(TREE_LOAD_CONCURRENCY, uncached.length) },
-      () => worker(),
-    );
-    await Promise.all(workers);
-
-    if (myId !== computationId) return;
-    isTreeLoading = false;
-    breakdown = computeKnownTotal(
-      html,
-      files,
-      selectedIds,
-      treeNodes,
-      selectedPaths,
-    );
+  });
+  let size = $state(
+    Number(globalThis.localStorage?.getItem("tomte:right")) || 0,
+  );
+  function resize(width: number) {
+    size = width ? Math.min(460, Math.max(230, width)) : 0;
+    localStorage.setItem("tomte:right", String(size));
   }
+  $effect(() => {
+    document.documentElement.style.setProperty(
+      "--side-width",
+      size ? size + "px" : "clamp(254px,20vw,320px)",
+    );
+  });
 </script>
 
 <svelte:window onpointerdown={handlePointerDown} />
 
 <section class="context" aria-label={$t("workspace.context")}>
+  <button
+    class="resize-right"
+    aria-label={$t("workspace.context") + " ↔"}
+    onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+    onpointermove={(e) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        resize(window.innerWidth - e.clientX);
+    }}
+    ondblclick={() => resize(0)}
+    onkeydown={(e) => {
+      if (["ArrowLeft", "ArrowRight", "Home"].includes(e.key)) {
+        e.preventDefault();
+        resize(
+          e.key === "Home"
+            ? 0
+            : (size || e.currentTarget.parentElement!.clientWidth) +
+                (e.key === "ArrowLeft" ? 16 : -16),
+        );
+      }
+    }}
+  ></button>
   <div class="context-head">
     {$t("workspace.context")}
     <button
@@ -304,8 +267,25 @@
         <ChevronDown size={13} />
       </button>
     </div>
-    <div class="model-caption">{currentModelLabel}</div>
+    <button
+      title={$summary?.workerUnavailable
+        ? $t("studio.workerUnavailable")
+        : undefined}
+      class="model-caption"
+      onclick={() => inspectorOpen.set(true)}
+      >{currentModelLabel} · {exact ? "o200k_base" : $w("studio.estimate")} ↗</button
+    >
+    {#if $summary?.workerUnavailable}<p
+        class="text-xs text-[var(--text-secondary)]"
+      >
+        {$t("studio.workerUnavailable")}
+      </p>{/if}
     <div class="dial" title={$t("tokens.buttonHint")}>
+      <button
+        class="open-budget"
+        aria-label={$t("studio.remaining")}
+        onclick={() => inspectorOpen.set(true)}
+      ></button>
       <svg viewBox="0 0 220 119" aria-hidden="true">
         {#each Array(64) as _, i (i)}
           {@const value =
@@ -317,11 +297,13 @@
               ? "--bg-lighter"
               : value > $tokenLimit.tokens
                 ? "--error"
-                : value < breakdown.tree
-                  ? "--accent"
-                  : value < breakdown.tree + breakdown.attachments
-                    ? "--violet"
-                    : "--apricot"}
+                : value >= tokenEstimate - reserve
+                  ? "--text-tertiary"
+                  : value < breakdown.tree
+                    ? "--accent"
+                    : value < breakdown.tree + breakdown.attachments
+                      ? "--violet"
+                      : "--apricot"}
           <path
             d="M4 110H23"
             transform={"rotate(" + (180 * i) / 63 + " 110 110)"}
@@ -339,18 +321,30 @@
           >{percent > 999 ? "999+" : displayPercent}%</strong
         >
         <span
-          >≈ {tokenEstimate.toLocaleString($locale)}
-          {$t("tokens.unit", { count: tokenEstimate })}</span
+          >Markdown {exact ? "" : "≈ "}{(
+            tokenEstimate - reserve
+          ).toLocaleString($locale)}</span
         >
       </div>
+    </div>
+    <div
+      class="flex flex-wrap justify-between gap-1 text-xs text-[var(--text-secondary)]"
+    >
+      <span>{$t("studio.reserve")} {reserve.toLocaleString($locale)}</span><span
+        >{$t("studio.remaining")}
+        {($tokenLimit.tokens - tokenEstimate).toLocaleString($locale)}</span
+      >
     </div>
     {#each [{ label: $t("tokens.tree"), value: breakdown.tree, color: "--accent" }, { label: $t("tokens.attachments"), value: breakdown.attachments, color: "--violet" }, { label: $t("tokens.prompt"), value: breakdown.prompt, color: "--apricot" }] as item (item.color)}
       <div class="token-row">
         <i style:background={"var(" + item.color + ")"}></i>{item.label}<span
-          >{item.value.toLocaleString($locale)}</span
+          >≈ {item.value.toLocaleString($locale)}</span
         >
       </div>
     {/each}
+    {#if framing}<p class="text-xs text-[var(--text-secondary)]">
+        {$t("studio.framing")} ≈ {framing.toLocaleString($locale)}
+      </p>{/if}
   </div>
   <TagPanel {editor} />
   <Forest />
@@ -362,7 +356,7 @@
       role="status"
       aria-label={$t("editor.saveStatus")}
     >
-      {#if info.status === "saving"}
+      {#if info.status === "saving" || $pendingContextWrites > 0}
         <Save size={13} class="animate-pulse text-[var(--warning)]" />
         <span class="text-[var(--accent-hover)]">{$t("editor.saving")}</span>
       {:else if info.status === "error"}
@@ -414,13 +408,13 @@
         ]}"
         title={$t("tokens.buttonHint")}
       >
-        {#if isTreeLoading}
+        {#if $counting}
           <LoaderCircle
             size={11}
             class="animate-spin text-[var(--text-tertiary)]"
           />
         {/if}
-        ≈ {tokenEstimate.toLocaleString($locale)} / {formatTokensShort(
+        {exact ? "" : "≈ "}{tokenEstimate.toLocaleString($locale)} / {formatTokensShort(
           $tokenLimit.tokens,
         )}
         {$t("tokens.unit", { count: tokenEstimate })}
@@ -440,25 +434,55 @@
           tabindex="-1"
           class="menu-panel absolute right-0 bottom-full z-[var(--layer-dropdown)] mb-2 w-72 max-h-[calc(100dvh-60px)] overflow-y-auto animate-fade-in p-3 text-label"
         >
+          <button
+            class="btn btn-outline mb-2"
+            onclick={() => {
+              isPanelOpen = false;
+              inspectorOpen.set(true);
+            }}>{$t("workspace.context")} ↗</button
+          >
           <dl class="space-y-1 font-mono tabular-nums">
-            {#each [{ label: $t("tokens.prompt"), value: breakdown.prompt }, { label: $t("tokens.attachments"), value: breakdown.attachments }, { label: $t("tokens.tree"), value: breakdown.tree }] as row (row.label)}
+            {#each [{ label: $t("tokens.prompt"), value: breakdown.prompt }, { label: $t("tokens.attachments"), value: breakdown.attachments }, { label: $t("tokens.tree"), value: breakdown.tree }, { label: $w("studio.framing"), value: framing }] as row (row.label)}
               <div class="flex justify-between gap-3">
                 <dt class="font-sans text-[var(--text-secondary)]">
                   {row.label}
                 </dt>
-                <dd>{row.value.toLocaleString($locale)}</dd>
+                <dd>≈ {row.value.toLocaleString($locale)}</dd>
               </div>
             {/each}
+            <div class="flex justify-between">
+              <dt>Markdown</dt>
+              <dd>
+                {exact ? "" : "≈ "}{(tokenEstimate - reserve).toLocaleString(
+                  $locale,
+                )}
+              </dd>
+            </div>
+            <div class="flex justify-between">
+              <dt>{$t("studio.reserve")}</dt>
+              <dd>{reserve.toLocaleString($locale)}</dd>
+            </div>
             <div
               class="flex justify-between gap-3 border-t border-[var(--border)] pt-1 font-semibold"
             >
               <dt class="font-sans">{$t("tokens.total")}</dt>
               <dd class={LEVEL_COLOR[level]}>
-                {tokenEstimate.toLocaleString($locale)}
+                {exact ? "" : "≈ "}{tokenEstimate.toLocaleString($locale)}
+              </dd>
+            </div>
+            <div class="flex justify-between">
+              <dt>{$t("studio.remaining")}</dt>
+              <dd>
+                {($tokenLimit.tokens - tokenEstimate).toLocaleString($locale)}
               </dd>
             </div>
           </dl>
-
+          <p class="mt-2 text-xs text-[var(--text-secondary)]">
+            {$t("studio.approxParts")}
+          </p>
+          {#if $summary?.workerUnavailable}<p>
+              {$t("studio.workerUnavailable")}
+            </p>{/if}
           <div
             class="mt-2 h-1.5 overflow-hidden rounded bg-[var(--bg-lighter)]"
             role="meter"
@@ -546,7 +570,10 @@
           {/if}
 
           <p class="mt-2 text-caption leading-snug text-[var(--text-tertiary)]">
-            {$t("tokens.note", { date: MODELS_CHECKED_AT })}
+            {exact ? "o200k_base" : $t("studio.estimate")} · {$t(
+              "tokens.note",
+              { date: MODELS_CHECKED_AT },
+            )}
           </p>
         </div>
       {/if}

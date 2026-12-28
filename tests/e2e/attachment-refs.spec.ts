@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 /**
  * Этап 5.9. Метки вложений в тексте: подсветка, клик открывает превью,

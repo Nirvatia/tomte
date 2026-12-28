@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 const TREE_BUTTON_NAME = "Открыть панель структуры проекта";
 const RESIZER_NAME = "Изменить ширину панели";

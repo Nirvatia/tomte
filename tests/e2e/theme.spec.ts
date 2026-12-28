@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { checkBrowserErrors, test, expect } from "./test";
 
 const themeOf = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.documentElement.dataset.theme);
@@ -8,6 +8,7 @@ test("по умолчанию тема как в системе — и став�
 }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     const context = await browser.newContext({ locale: "ru-RU", colorScheme });
+    checkBrowserErrors(context);
     const page = await context.newPage();
     // Тему ставит скрипт в <head>: проверяем на DOMContentLoaded,
     // до того как запустилось приложение.
@@ -22,6 +23,7 @@ test("переключатель меняет тему и запоминает �
     locale: "ru-RU",
     colorScheme: "dark",
   });
+  checkBrowserErrors(context);
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.locator(".tiptap-prose")).toBeEditable({

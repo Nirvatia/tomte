@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test.describe("Приложение", () => {
   test("открывается без ошибок и рендерит основные зоны", async ({ page }) => {

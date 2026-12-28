@@ -1,3 +1,4 @@
+import { copyText } from "../../utils/copyText";
 import { plainText } from "$lib/tiptap/lists";
 import type { Editor } from "@tiptap/core";
 
@@ -59,9 +60,11 @@ export function readToolbarState(editor: Editor): ToolbarState {
 
 export function copyEditorText(editor: Editor | null): void {
   if (!editor) return;
-  void navigator.clipboard.writeText(
-    plainText(editor.state.doc).replace(/\n+$/, ""),
-  );
+  const doc = editor.state.doc;
+  void copyText(plainText(doc).replace(/\n+$/, ""), {
+    fill: true,
+    current: () => !editor.isDestroyed && editor.state.doc === doc,
+  });
 }
 
 export async function confirmClearText(editor: Editor | null): Promise<void> {

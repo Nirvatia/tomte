@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 /**
  * Этап 10.6. Фильтры выбора файлов: .gitignore по умолчанию, пресеты

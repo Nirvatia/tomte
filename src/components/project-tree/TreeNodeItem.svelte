@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sourceView } from "../../utils/rules";
   import { logError } from "$lib/log";
   import { t } from "$lib/i18n";
   import {
@@ -18,6 +19,7 @@
   import TreeNodeItem from "./TreeNodeItem.svelte";
 
   import {
+    activeProject,
     previewFileFromTree,
     selectedProjectFilePaths,
     selectedProjectFiles,
@@ -29,6 +31,7 @@
 
   interface Props {
     node: TreeNode;
+    rangeFor?: (path: string, shift: boolean) => string[];
     depth?: number;
     editor?: Editor | null;
     /** Раскрыть папку независимо от того, что выбрал пользователь (при поиске). */
@@ -40,6 +43,7 @@
 
   let {
     node,
+    rangeFor,
     depth = 0,
     editor = null,
     forceOpen = false,
@@ -48,7 +52,14 @@
   }: Props = $props();
 
   let userOpen = $state<boolean | null>(null);
-  const isOpen = $derived(forceOpen || (userOpen ?? initiallyOpen));
+  const storageKey = $derived(
+    "tomte:tree:" + $activeProject?.id + ":" + node.path,
+  );
+  const isOpen = $derived.by(() => {
+    if (forceOpen) return true;
+    const stored = globalThis.localStorage?.getItem(storageKey);
+    return userOpen ?? (stored ? stored === "1" : initiallyOpen);
+  });
   let visibleLimit = $state(TREE_PAGE_SIZE);
   $effect(() => {
     if (node.children) visibleLimit = TREE_PAGE_SIZE;
@@ -94,6 +105,25 @@
   function toggleSelect(event: Event) {
     event.stopPropagation();
     if (!isSelectable) return;
+    if (node.type === "file") {
+      if (
+        $selectedProjectFiles.includes(node.path) &&
+        !$selectedProjectFilePaths.has(node.path)
+      ) {
+        sourceView.set({ path: node.path });
+        return;
+      }
+      const paths = rangeFor?.(
+        node.path,
+        "shiftKey" in event && !!event.shiftKey,
+      );
+      if (paths?.length) {
+        selectedProjectFiles.update((current) => [
+          ...new Set([...current, ...paths]),
+        ]);
+        return;
+      }
+    }
     if (isSelected) {
       const paths = new Set(selectablePaths);
       selectedProjectFiles.update((current) =>
@@ -183,11 +213,15 @@
     event.stopPropagation();
     if (node.type === "directory") {
       userOpen = !isOpen;
+      globalThis.localStorage?.setItem(storageKey, userOpen ? "1" : "0");
     }
   }
 </script>
 
 <div
+  data-selectable-path={node.type === "file" && isSelectable
+    ? node.path
+    : undefined}
   class="node-row group flex items-center gap-1.5 border-l-2 border-transparent py-0.5 pr-2 text-ui text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] {isSelected
     ? 'border-l-[var(--accent)] bg-[var(--accent-dim)] font-medium text-[var(--accent)]'
     : ''} {isFilteredFile ? 'text-[var(--text-dim)] line-through' : ''}"
@@ -235,6 +269,15 @@
     >{node.name}</span
   >
 
+  <button
+    class="icon-btn"
+    title={$t("workspace.context")}
+    onclick={() =>
+      sourceView.set({
+        path: node.path,
+        paths: node.type === "directory" ? selectablePaths : undefined,
+      })}>⋯</button
+  >
   {#if node.type === "file"}
     <button
       type="button"
@@ -273,6 +316,7 @@
         {forceOpen}
         {initiallyOpen}
         {filteredPaths}
+        {rangeFor}
       />
     {/each}
     {#if node.children.length > visibleLimit}

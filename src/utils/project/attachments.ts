@@ -8,9 +8,12 @@ import type { AttachedFile, Project } from "../../types";
 import { activeProject, selectedFileIds } from "../../stores";
 import { getPlaceholderPrefix, getPlaceholderIndex } from "../files";
 import { decide } from "./decisions";
-import { checkProjectSize } from "../projectDb";
 import {
-  commitProject,
+  checkProjectSize,
+  saveProject,
+  calculateProjectSize,
+} from "../projectDb";
+import {
   flushPendingEditorSave,
   insertAt,
   megabytes,
@@ -42,6 +45,33 @@ function counters(project: Project) {
   return max;
 }
 
+// Do not expose provisional numbers to the editor or attachment picker.
+// Preserve any unrelated edits made while IndexedDB was committing.
+async function commitAdded(
+  before: Project,
+  next: Project,
+  put: AttachedFile[],
+) {
+  await saveProject(next, { attachments: { put } });
+  const current = get(activeProject);
+  if (!current || current.id !== before.id) return;
+  if (current === before) {
+    activeProject.set(next);
+    return;
+  }
+  const ids = new Set(put.map((f) => f.id));
+  const merged = {
+    ...current,
+    attachmentCounters: next.attachmentCounters,
+    attachments: [
+      ...current.attachments,
+      ...next.attachments.filter((f) => ids.has(f.id)),
+    ],
+  };
+  merged.totalSize = calculateProjectSize(merged);
+  activeProject.set(merged);
+}
+
 export async function addAttachmentsToProject(
   files: AttachedFile[],
 ): Promise<void> {
@@ -65,7 +95,7 @@ export async function addAttachmentsToProject(
   const sizeCheck = checkProjectSize(full);
   if (sizeCheck.ok) {
     full.totalSize = sizeCheck.size;
-    await commitProject(full, { attachments: { put: files } });
+    await commitAdded(project, full, files);
     return;
   }
 
@@ -94,7 +124,7 @@ export async function addAttachmentsToProject(
   }
 
   lite.totalSize = liteSizeCheck.size;
-  await commitProject(lite, { attachments: { put: liteNewFiles } });
+  await commitAdded(project, lite, liteNewFiles);
 }
 
 /** Удаляет вложения по id и снимает с них выбор. Возвращает, сколько удалено. */
@@ -115,7 +145,22 @@ async function removeAttachments(ids: Set<string>): Promise<number> {
           return upgraded;
         });
       result.removed = project.attachments.length - attachments.length;
-      return { ...project, attachmentCounters: counters(project), attachments };
+      return {
+        ...project,
+        files: project.files.map((f) =>
+          f.context
+            ? {
+                ...f,
+                context: {
+                  ...f.context,
+                  ids: f.context.ids.filter((i) => !ids.has(i)),
+                },
+              }
+            : f,
+        ),
+        attachmentCounters: counters(project),
+        attachments,
+      };
     },
     { attachments: { delete: ids, put } },
   );
@@ -148,6 +193,11 @@ export async function removeAttachmentWithUndo(
     ...original,
     refNumber: getPlaceholderIndex(original, project.attachments),
   };
+  const selectedIn = new Set(
+    project.files
+      .filter((f) => f.context?.ids.includes(fileId))
+      .map((f) => f.id),
+  );
   const wasSelected = get(selectedFileIds).has(fileId);
   await removeAttachments(new Set([fileId]));
 
@@ -159,11 +209,22 @@ export async function removeAttachmentWithUndo(
           ? null
           : {
               ...current,
+              files: current.files.map((f) =>
+                f.context && selectedIn.has(f.id)
+                  ? {
+                      ...f,
+                      context: {
+                        ...f.context,
+                        ids: [...new Set([...f.context.ids, fileId])],
+                      },
+                    }
+                  : f,
+              ),
               attachments: insertAt(current.attachments, index, file),
             },
       { attachments: { put: [file] } },
     );
-    if (isActive && wasSelected) {
+    if (isActive && wasSelected && !selectedIn.size) {
       selectedFileIds.update((ids) => new Set([...ids, file.id]));
     }
   };
@@ -198,6 +259,9 @@ export async function clearAttachmentsFromProject(): Promise<void> {
     (project) => ({
       ...project,
       attachmentCounters: counters(project),
+      files: project.files.map((f) =>
+        f.context ? { ...f, context: { ...f.context, ids: [] } } : f,
+      ),
       attachments: [],
     }),
     { attachments: "all" },

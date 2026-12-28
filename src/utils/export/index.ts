@@ -10,6 +10,7 @@ import { logError } from "$lib/log";
 
 export interface ExportOptions {
   openInNewTab?: boolean;
+  markdown?: string;
 }
 
 export async function exportFile(
@@ -35,7 +36,9 @@ export async function exportFile(
 
     switch (format) {
       case "md":
-        await exportToMD(editorHtml, files, fileName);
+        if (options.markdown !== undefined)
+          await exportToMD(editorHtml, files, fileName, options.markdown);
+        else await exportToMD(editorHtml, files, fileName);
         break;
       case "pdf":
         await exportToPDF(editorHtml, files, fileName, options);

@@ -45,7 +45,16 @@
 
   let { onInsertPlaceholder = () => {} }: Props = $props();
 
-  let isAttachmentsSectionOpen = $state(true);
+  let isAttachmentsSectionOpen = $state(
+    globalThis.localStorage?.getItem("tomte:isAttachmentsSectionOpen") !==
+      "false",
+  );
+  $effect(() =>
+    globalThis.localStorage?.setItem(
+      "tomte:isAttachmentsSectionOpen",
+      String(isAttachmentsSectionOpen),
+    ),
+  );
   let attachmentPreviewFile = $state<AttachedFile | null>(null);
   let attachmentFileInput = $state<HTMLInputElement | null>(null);
   let actionInProgress = $state(false);

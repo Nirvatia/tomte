@@ -1,3 +1,4 @@
+import { remap } from "../types";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 import { translate } from "$lib/i18n";
@@ -46,6 +47,7 @@ interface BackupManifest {
 
 /** Вложение в project.json: метаданные + ссылка на entry с содержимым. */
 interface BackupAttachmentMeta {
+  id?: string;
   refNumber?: number;
   name: string;
   type: AttachedFile["type"];
@@ -58,6 +60,8 @@ interface BackupAttachmentMeta {
 }
 
 interface BackupPromptFile {
+  context?: PromptFile["context"];
+  folder?: string;
   id?: string;
   name: string;
   content: string;
@@ -71,6 +75,10 @@ interface BackupPromptFile {
  * без содержимого, папку нужно открыть заново (содержимое подтянется само).
  */
 interface BackupTreeNode {
+  sourceKey?: string;
+  remotePath?: string;
+  revision?: string;
+  bytes?: number;
   name: string;
   path: string;
   type: "file" | "directory";
@@ -79,6 +87,7 @@ interface BackupTreeNode {
 }
 
 interface BackupProject {
+  favorites?: string[];
   attachmentCounters?: Project["attachmentCounters"];
   name: string;
   createdAt: string;
@@ -91,6 +100,7 @@ interface BackupProject {
   treeFilter?: Project["treeFilter"];
   github?: Pick<GithubRepoConfig, "owner" | "repo" | "branch">;
   tree?: {
+    sourceId?: string;
     rootName: string;
     fileCount: number;
     nodes: BackupTreeNode[];
@@ -101,6 +111,10 @@ function serializeTreeNodes(nodes: TreeNode[]): BackupTreeNode[] {
   return nodes.map((node) => ({
     name: node.name,
     path: node.path,
+    sourceKey: node.sourceKey,
+    remotePath: node.remotePath,
+    revision: node.revision,
+    bytes: node.bytes,
     type: node.type,
     ...(node.githubRef
       ? {
@@ -121,6 +135,10 @@ function restoreTreeNodes(nodes: BackupTreeNode[]): TreeNode[] {
   return nodes.map((node) => ({
     name: node.name,
     path: node.path,
+    sourceKey: node.sourceKey,
+    remotePath: node.remotePath,
+    revision: node.revision,
+    bytes: node.bytes,
     type: node.type,
     children: node.children ? restoreTreeNodes(node.children) : [],
     ...(node.githubRef ? { githubRef: node.githubRef } : {}),
@@ -164,6 +182,7 @@ export function buildBackup(project: Project): Uint8Array {
   const attachments: BackupAttachmentMeta[] = project.attachments.map(
     (file, index) => {
       const meta: BackupAttachmentMeta = {
+        id: file.id,
         name: file.name,
         type: file.type,
         size: file.size,
@@ -193,12 +212,15 @@ export function buildBackup(project: Project): Uint8Array {
   // к репозиторию, но доступ запросится заново.
   const backup: BackupProject = {
     name: project.name,
+    favorites: project.favorites,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     promptFiles: project.files.map((file) => ({
       id: file.id,
       name: file.name,
       content: file.content,
+      context: file.context,
+      folder: file.folder,
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
     })),
@@ -218,6 +240,7 @@ export function buildBackup(project: Project): Uint8Array {
     ...(project.projectTreeSource
       ? {
           tree: {
+            sourceId: project.projectTreeSource.sourceId,
             rootName: project.projectTreeSource.rootName,
             fileCount: project.projectTreeSource.fileCount,
             nodes: serializeTreeNodes(project.projectTreeSource.nodes ?? []),
@@ -305,9 +328,20 @@ export function parseBackup(bytes: Uint8Array): Project {
     return file;
   });
 
+  const ids = new Map(
+    (backup.attachments ?? []).map((a, i) => [
+      a.id ?? String(i),
+      attachments[i].id,
+    ]),
+  );
+  for (const [i, f] of files.entries()) {
+    f.context = remap(backup.promptFiles[i].context, ids);
+    f.folder = backup.promptFiles[i].folder;
+  }
   const project: Project = {
     id: crypto.randomUUID(),
     name: backup.name,
+    favorites: backup.favorites,
     files,
     attachments,
     attachmentCounters: backup.attachmentCounters,
@@ -333,6 +367,7 @@ export function parseBackup(bytes: Uint8Array): Project {
   }
   if (backup.tree) {
     project.projectTreeSource = {
+      sourceId: backup.tree.sourceId,
       rootName: backup.tree.rootName,
       fileCount: backup.tree.fileCount,
       nodes: restoreTreeNodes(backup.tree.nodes ?? []),

@@ -47,7 +47,7 @@
           {$confirmState.title || $t("confirm.title")}
         </h3>
         <p
-          class="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
+          class="max-h-[48dvh] overflow-y-auto break-all whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
         >
           {$confirmState.message}
         </p>

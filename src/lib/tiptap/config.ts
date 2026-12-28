@@ -1,3 +1,46 @@
+import { Node } from "@tiptap/core";
+const sourceRef = Node.create({
+  name: "sourceRef",
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes: () => ({
+    path: { default: "" },
+    "data-origin": { default: "legacy" },
+    mode: { default: "full" },
+    lines: { default: "" },
+    label: { default: "" },
+    version: { default: "" },
+  }),
+  parseHTML: () => [{ tag: "span[data-source]" }],
+  renderHTML: ({ HTMLAttributes: a }) => [
+    "span",
+    { ...a, "data-source": "true", class: "attachment-ref" },
+    "@" + a.label,
+  ],
+});
+const codeMapBlock = Node.create({
+  name: "codeMapBlock",
+  addAttributes: () => ({ "data-coverage": { default: null } }),
+  group: "block",
+  content: "text*",
+  marks: "",
+  code: true,
+  defining: true,
+  parseHTML: () => [
+    { tag: "pre[data-map]", priority: 65, preserveWhitespace: "full" },
+  ],
+  renderHTML: ({ HTMLAttributes }) => [
+    "pre",
+    { ...HTMLAttributes, "data-map": "true" },
+    ["code", 0],
+  ],
+});
+import TaskList from "@tiptap/extension-task-list";
+import TaskItem from "@tiptap/extension-task-item";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { common, createLowlight } from "lowlight";
+const lowlight = createLowlight(common);
 import { translate } from "$lib/i18n";
 import { CellFocus } from "./tables";
 import { ListInput } from "./lists";
@@ -24,7 +67,11 @@ export function buildExtensions(
   knownAttachmentLabels?: Set<string>,
 ): Extensions {
   return [
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    CodeBlockLowlight.configure({ lowlight, defaultLanguage: "plaintext" }),
     StarterKit.configure({
+      codeBlock: false,
       heading: { levels: [1, 2, 3] },
       // History включён по умолчанию — даёт Undo/Redo.
       // StarterKit 3 сам включает link и underline; отключаем их,
@@ -64,6 +111,8 @@ export function buildExtensions(
     TableHeader,
     CharacterCount,
     ProjectTreeBlock,
+    codeMapBlock,
+    sourceRef,
     // Этап 5.9: подсветка меток вложений; известные метки нужны,
     // чтобы отличать живые метки от битых.
     createAttachmentRefExtension(knownAttachmentLabels ?? new Set()),

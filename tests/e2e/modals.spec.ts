@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 /**
  * Этап 13.1. Все модалки на общем каркасе ModalShell: Escape закрывает

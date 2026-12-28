@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 
 test.describe("Редактор", () => {
   test("можно ввести текст в редактор", async ({ page }) => {

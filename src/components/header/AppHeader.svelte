@@ -43,8 +43,29 @@
 
   import { exportFile } from "../../utils/export";
   import { ExportLimitError } from "../../utils/export/limits";
-  import { collectExportFiles } from "../../utils/export/selection";
   import {
+    assemble,
+    mask,
+    excludeIssue,
+    type Assembly,
+    type Issue,
+  } from "../../utils/export/assembly";
+  import { t as w } from "$lib/i18n";
+  import { Copy } from "@lucide/svelte";
+  import { notifyInfo } from "$lib/notify";
+  import { sourceView } from "../../utils/rules";
+  import { promptSearch, activeFileId, inspectorOpen } from "../../stores";
+  type Target = ExportFormat | "copy";
+  let review = $state.raw<{ a: Assembly; format: Target } | null>(null);
+  function exclude(issue: Issue) {
+    const r = review;
+    if (!r) return;
+    excludeIssue(issue);
+    review = null;
+    void handleExport(r.format);
+  }
+  import {
+    nonBlank,
     findVariables,
     rememberValues,
     rememberedValues,
@@ -60,7 +81,7 @@
   let exportMenuContainer = $state<HTMLDivElement | null>(null);
 
   // Этап 10.2: формат ждёт заполнения переменных шаблона.
-  let pendingTemplateFormat = $state<ExportFormat | null>(null);
+  let pendingTemplateFormat = $state<Target | null>(null);
   let templateVariables = $state<string[]>([]);
   let templateInitial = $state<Record<string, string>>({});
 
@@ -83,8 +104,8 @@
     exportError = null;
   }
 
-  async function handleExport(format: ExportFormat) {
-    exportFormat.set(format);
+  async function handleExport(format: Target) {
+    if (format !== "copy") exportFormat.set(format);
     isExportMenuOpen.set(false);
     if (isExporting) return;
 
@@ -104,21 +125,40 @@
     pendingTemplateFormat = null;
     if (!format) return;
     rememberValues(values);
-    void doExport(format, substituteVariables($editorHtml, values));
+    void doExport(format, substituteVariables($editorHtml, nonBlank(values)));
   }
 
   function handleTemplateCancel() {
     pendingTemplateFormat = null;
   }
 
-  async function doExport(format: ExportFormat, html: string) {
+  async function doExport(
+    format: Target,
+    html: string,
+    approved?: Assembly,
+    hide = false,
+  ) {
     if (isExporting) return;
 
     isExporting = true;
     exportError = null;
 
     try {
-      const filesToExport = await collectExportFiles(format);
+      const a =
+        approved ??
+        (await assemble(
+          html,
+          format === "copy" ? "md" : format,
+          undefined,
+          hide,
+        ));
+      if (a.id !== $activeFileId) return;
+      if (!approved && a.issues.length) {
+        review = { a, format };
+        return;
+      }
+      html = a.html;
+      const filesToExport = a.files;
       const body = new DOMParser().parseFromString(html, "text/html").body;
       if (
         !body.textContent?.trim() &&
@@ -129,10 +169,17 @@
       }
 
       const rawName = $activeFile?.name ?? "prompt";
-      const exportName = rawName.replace(/\.[^/.]+$/, "");
+      const exportName = mask(rawName).replace(/\.[^/.]+$/, "");
 
+      if (format === "copy") {
+        await navigator.clipboard.writeText(a.markdown);
+        window.dispatchEvent(new Event("tomte:copied"));
+        notifyInfo($t("common.copied"));
+        return;
+      }
       await exportFile(format, html, filesToExport, exportName, {
         openInNewTab,
+        markdown: format === "md" ? a.markdown : undefined,
       });
     } catch (error) {
       const errorMessage =
@@ -191,6 +238,14 @@
       {#if $theme === "dark"}<Sun size={18} />{:else}<Moon size={18} />{/if}
     </button>
     <SettingsMenu />
+    <button
+      type="button"
+      class="icon-btn-lg"
+      disabled={isExporting}
+      aria-label={$w("studio.copyPrompt")}
+      title={$w("studio.copyPrompt")}
+      onclick={() => handleExport("copy")}><Copy size={17} /></button
+    >
     {#if !$isDesktop}
       <button
         type="button"
@@ -385,4 +440,72 @@
     onSubmit={handleTemplateSubmit}
     onCancel={handleTemplateCancel}
   />
+{/if}
+
+{#if review}
+  {@const r = review}
+  <ModalShell label={$t("studio.checkPrompt")} onClose={() => (review = null)}>
+    <div class="studio">
+      <h2>{$w("studio.checkPrompt")}</h2>
+      {#each r.a.issues as issue, idx (idx)}
+        <div class="row">
+          <span class:text-red-500={issue.fatal}>{issue.text}</span>
+          {#if issue.search}
+            <button
+              onclick={() => {
+                if (issue.search && $activeFileId)
+                  promptSearch.set({ id: $activeFileId, term: issue.search });
+                review = null;
+              }}>{$t("studio.findAndReplace")}</button
+            >
+          {:else if issue.variable}
+            <button
+              onclick={() => {
+                review = null;
+                void handleExport(r.format);
+              }}>{$t("studio.variable")}</button
+            >
+          {:else if issue.preview}
+            <button
+              onclick={() => {
+                review = null;
+                isPreviewOpen.set(true);
+              }}>{$t("toolbar.preview")}</button
+            >
+          {:else if issue.path && !issue.detachedRef}
+            <button
+              onclick={() => {
+                review = null;
+                if (issue.path) sourceView.set({ path: issue.path });
+              }}>{$t("studio.sources")}</button
+            >
+          {/if}
+          {#if !issue.excludedRef && (issue.path || issue.id)}<button
+              onclick={() => exclude(issue)}>{$t("editing.exclude")}</button
+            >{/if}
+        </div>{/each}
+      <div class="tools">
+        <button onclick={() => (review = null)}>{$t("common.close")}</button>
+        <button
+          onclick={() => {
+            review = null;
+            inspectorOpen.set(true);
+          }}>{$t("workspace.context")}</button
+        >
+        {#if !r.a.issues.some((i) => i.fatal) && r.a.issues.some((i) => i.secret)}<button
+            onclick={() => {
+              void doExport(r.format, r.a.html, undefined, true);
+              review = null;
+            }}>{$w("studio.redactOutput")}</button
+          >{/if}
+        {#if !r.a.issues.some((i) => i.fatal)}<button
+            class="primary"
+            onclick={() => {
+              void doExport(r.format, r.a.html, r.a);
+              review = null;
+            }}>{$w("studio.continue")}</button
+          >{/if}
+      </div>
+    </div></ModalShell
+  >
 {/if}

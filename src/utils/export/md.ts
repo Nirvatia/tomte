@@ -15,6 +15,13 @@ const turndownService = new TurndownService({
 });
 
 turndownService.use(gfm);
+// Escape HTML syntax only in literal text. Turndown bypasses this hook
+// for code spans, fenced code and the HTML it emits for complex tables.
+const escapeMarkdown = turndownService.escape.bind(turndownService);
+turndownService.escape = (text) =>
+  escapeMarkdown(text)
+    .replace(/&(?=(?:#\d+|#x[\da-f]+|[a-z][\da-z]+);)/gi, "&amp;")
+    .replace(/<(?=[a-z!?/])/gi, "&lt;");
 turndownService.addRule("tablePipes", {
   filter: ["th", "td"],
   replacement: (content, node) =>
@@ -61,6 +68,13 @@ function prepareHtmlForMarkdown(html: string): string {
     "HR",
   ];
 
+  doc.querySelectorAll('li[data-type="taskItem"]').forEach((item) => {
+    const div = item.querySelector(":scope > div");
+    if (div) div.replaceWith(...div.childNodes);
+    const label = item.querySelector(":scope > label");
+    const input = label?.querySelector("input");
+    if (input) label?.replaceWith(input, " ");
+  });
   doc.querySelectorAll("li > p").forEach((p) => {
     const parent = p.parentElement;
     if (!parent) return;
@@ -159,17 +173,29 @@ export function htmlToMarkdown(html: string): string {
   return tightenLists(turndownService.turndown(prepareHtmlForMarkdown(html)));
 }
 
-export function markdownParts(
-  editorHtml: string,
-  files: ExportFile[],
-): string[] {
-  const parts = [htmlToMarkdown(editorHtml)];
+export function markdownParts(editorHtml: string, files: ExportFile[]) {
+  return markdownLayout(editorHtml, files).parts;
+}
+
+export function markdownLayout(editorHtml: string, files: ExportFile[]) {
+  const prompt = htmlToMarkdown(editorHtml);
+  const parts = [prompt];
+  const framing: string[] = [];
+  function frame(text: string) {
+    parts.push(text);
+    framing.push(text);
+  }
+  function body(start: string, content: string, end: string) {
+    frame(start);
+    parts.push(content);
+    frame(end);
+  }
 
   const filesToExport = files.filter(
     (file) => file.content !== undefined || file.dataUrl,
   );
   if (filesToExport.length > 0) {
-    parts.push(`\n\n---\n\n## 📎 ${translate("export.md.attachments")}\n\n`);
+    frame(`\n\n---\n\n## 📎 ${translate("export.md.attachments")}\n\n`);
     for (const file of filesToExport) {
       const ext = file.name.split(".").pop()?.toLowerCase() || "";
       const supportedLangs = [
@@ -201,27 +227,29 @@ export function markdownParts(
       const label = resolveExportLabel(file, files);
       const nameFence = backtickFence(file.name, 1);
       const name = file.name.includes("`") ? ` ${file.name} ` : file.name;
-      parts.push(
+      frame(
         `### 📄 ${label ? `${label}: ` : ""}${nameFence}${name}${nameFence}\n\n`,
       );
       if (file.content !== undefined) {
         const fence = backtickFence(file.content, 3);
-        parts.push(`${fence}${lang}\n`, file.content, `\n${fence}\n\n`);
+        body(`${fence}${lang}\n`, file.content, `\n${fence}\n\n`);
       } else if (file.dataUrl) {
-        parts.push("![](<", file.dataUrl, ">)\n\n");
+        body("![](<", file.dataUrl, ">)\n\n");
       }
     }
   }
 
-  return parts;
+  return { parts, prompt, framing };
 }
 
 export async function exportToMD(
   editorHtml: string,
   files: ExportFile[],
   fileName: string,
+  markdown?: string,
 ): Promise<void> {
-  const parts = markdownParts(editorHtml, files);
+  const parts =
+    markdown === undefined ? markdownParts(editorHtml, files) : [markdown];
   const blob = new Blob(parts, { type: "text/markdown;charset=utf-8" });
   downloadBlob(blob, `${sanitizeFileName(fileName)}.md`);
 }

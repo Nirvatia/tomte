@@ -1,3 +1,4 @@
+import { remap } from "../../types";
 /**
  * Проекты: переключение, создание, переименование, удаление, копия.
  * Часть projectActions (этап 15.1); снаружи импортируется через него.
@@ -116,12 +117,16 @@ export async function duplicateProjectById(projectId: string): Promise<void> {
   const fileIdMap = new Map(
     source.files.map((f) => [f.id, crypto.randomUUID()]),
   );
+  const attachmentMap = new Map(
+    source.attachments.map((a) => [a.id, String(crypto.randomUUID())]),
+  );
   const newProject: Project = {
     ...source,
     id: crypto.randomUUID(),
     name: translate("projects.copySuffix", { name: source.name }),
     files: source.files.map((f) => ({
       ...f,
+      context: remap(f.context, attachmentMap),
       id: fileIdMap.get(f.id) ?? crypto.randomUUID(),
       createdAt: now,
       updatedAt: now,
@@ -136,7 +141,7 @@ export async function duplicateProjectById(projectId: string): Promise<void> {
       : undefined,
     attachments: source.attachments.map((a) => ({
       ...a,
-      id: crypto.randomUUID(),
+      id: attachmentMap.get(a.id)!,
     })),
     projectTreeSource: source.projectTreeSource
       ? { ...source.projectTreeSource }

@@ -2,9 +2,9 @@ import { get } from "svelte/store";
 import {
   attachedFiles,
   projectTreeNodes,
-  filteredTreePathSet,
+  readyTreeFilters,
   selectedFileIds,
-  selectedProjectFiles,
+  selectedProjectFilePaths,
 } from "../../stores";
 import { labelAttachments } from "../files";
 import { excludeFilteredPaths } from "../treeFilter";
@@ -24,16 +24,17 @@ export async function collectExportFiles(
     files.filter((f) => ids.has(f.id)),
     files,
   );
+  const nodes = get(projectTreeNodes);
   const treePaths = excludeFilteredPaths(
-    get(selectedProjectFiles),
-    get(filteredTreePathSet),
+    [...get(selectedProjectFilePaths)],
+    (await readyTreeFilters()).excluded,
   );
   validateExportFileCount(
     format,
     selectedAttachments.length + treePaths.length,
   );
   const rawTreeFiles = await getSelectedTreeFilesAsAttachments(
-    get(projectTreeNodes),
+    nodes,
     treePaths,
   );
   // У файлов дерева нет плейсхолдеров в тексте: подписываем их путём.

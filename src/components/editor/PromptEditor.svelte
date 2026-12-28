@@ -10,7 +10,7 @@
 <script lang="ts">
   import { logError } from "$lib/log";
   import { t } from "$lib/i18n";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { get } from "svelte/store";
   import type { Editor } from "@tiptap/core";
   import { FileText, Upload } from "@lucide/svelte";
@@ -30,6 +30,7 @@
     contentRestore,
     editorHtml,
     pendingSaveController,
+    pendingContextWrites,
     previewFileFromTree,
   } from "../../stores";
 
@@ -56,6 +57,9 @@
   let { onStatus, onEditorReady = () => {} }: Props = $props();
 
   let charCount = $state(0);
+  import { withCheckpoint } from "../../utils/versionHistory";
+  import Markdown from "./Markdown.svelte";
+  import { markdownMode } from "../../stores";
   let currentHtml = $state("");
   let dropZoneActive = $state(false);
   let editorInstance: Editor | null = $state(null);
@@ -76,7 +80,11 @@
   );
 
   let loadedFileId: string | null = $state(null);
-  let pendingSave: { fileId: string; content: string } | null = $state(null);
+  let pendingSave: {
+    fileId: string;
+    content: string;
+    checkpoint?: string;
+  } | null = $state(null);
 
   $effect(() => {
     const file = $activeFile;
@@ -152,6 +160,14 @@
     };
     const updatedProject = {
       ...project,
+      fileVersions:
+        saveData.checkpoint === undefined
+          ? project.fileVersions
+          : withCheckpoint(
+              project.fileVersions,
+              saveData.fileId,
+              saveData.checkpoint,
+            ),
       files: project.files.map((f) => (f.id === target.id ? updatedFile : f)),
       updatedAt: now,
       // Пересчитываем размер по разнице, а не по всему проекту.
@@ -183,7 +199,7 @@
   function handleBeforeUnload(event: BeforeUnloadEvent) {
     void debouncedSaveToProject.flush();
     // Дождаться асинхронной записи браузер не даст, поэтому предупреждаем.
-    if (saveStatus !== "saved") {
+    if (saveStatus !== "saved" || $pendingContextWrites > 0) {
       event.preventDefault();
     }
   }
@@ -206,6 +222,7 @@
   });
 
   function handleUpdate(data: {
+    checkpoint?: string;
     html: string;
     text: string;
     charCount: number;
@@ -216,7 +233,12 @@
     const fileId = $activeFileId;
     if (!fileId) return;
 
-    if ($activeFile && data.html === $activeFile.content) {
+    if (
+      data.checkpoint === undefined &&
+      pendingSave?.checkpoint === undefined &&
+      $activeFile &&
+      data.html === $activeFile.content
+    ) {
       if (pendingSave?.fileId === fileId) {
         debouncedSaveToProject.cancel();
         pendingSave = null;
@@ -229,9 +251,14 @@
       void debouncedSaveToProject.flush();
     }
 
-    pendingSave = { fileId, content: data.html };
+    pendingSave = {
+      fileId,
+      content: data.html,
+      checkpoint: pendingSave?.checkpoint ?? data.checkpoint,
+    };
     if (saveStatus !== "error") saveStatus = "dirty";
     debouncedSaveToProject();
+    if (data.checkpoint !== undefined) void debouncedSaveToProject.flush();
   }
 
   function handleReady(editor: Editor) {
@@ -265,7 +292,7 @@
       ]),
     );
     const tr = editorInstance.state.tr.setMeta(attachmentRefKey, { known });
-    editorInstance.view.dispatch(tr);
+    untrack(() => editorInstance?.view.dispatch(tr));
   });
 
   async function handleFilesDropped(files: File[]) {
@@ -330,14 +357,21 @@
   <div class="editor-canvas flex h-full flex-col overflow-hidden">
     <div
       use:dropzone={handleFilesDropped}
-      class="relative min-h-24 flex-1 overflow-hidden bg-[var(--bg-darkest)] transition-all duration-300 {dropZoneActive
+      class="relative flex max-sm:flex-col min-w-0 min-h-24 flex-1 overflow-hidden bg-[var(--bg-darkest)] transition-all duration-300 {dropZoneActive
         ? 'ring-2 ring-inset ring-[var(--warning)]'
         : ''}"
       role="region"
       aria-label={$t("editor.region")}
       data-tour="editor"
     >
-      <div class="document-scroll h-full overflow-y-auto">
+      {#if $markdownMode !== "visual"}<Markdown
+          editor={editorInstance}
+          html={currentHtml}
+        />{/if}
+      <div
+        class="document-scroll h-full min-h-0 min-w-0 flex-1 overflow-y-auto"
+        class:hidden={$markdownMode === "md"}
+      >
         {#key JSON.stringify( [$activeProject?.id, $activeFile.id, appliedRestoreNonce] )}
           <TiptapEditor
             content={loadedFileId === $activeFile.id
@@ -351,7 +385,6 @@
           />
         {/key}
       </div>
-
       {#if dropZoneActive}
         <div
           class="pointer-events-none absolute inset-0 flex animate-fade-in items-center justify-center bg-[var(--overlay)] backdrop-blur-sm"

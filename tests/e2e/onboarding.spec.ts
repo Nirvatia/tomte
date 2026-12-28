@@ -1,4 +1,10 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import {
+  checkBrowserErrors,
+  test,
+  expect,
+  type Browser,
+  type Page,
+} from "./test";
 
 /**
  * Этап 5.8. Обучающий тур: подсказки у реальных элементов, шаги-действия.
@@ -14,6 +20,7 @@ async function freshPage(
     viewport,
     storageState: { cookies: [], origins: [] },
   });
+  checkBrowserErrors(context);
   const page = await context.newPage();
   await page.goto("/");
   return { context, page };
@@ -91,6 +98,7 @@ test("тур ведёт по интерфейсу и ждёт действий �
 
   // Набор текста: фокус уже в редакторе, «Далее» появляется после ввода.
   await expect(page.locator(".tour-badge")).toHaveText("Пишите здесь");
+  await expect(page.locator('[data-tour="editor"] .ProseMirror')).toBeFocused();
   await page.keyboard.type("Привет, модель");
   await expect(tour.getByText("Получилось!")).toBeVisible();
   await expect(page.locator('[data-tour="editor"] .ProseMirror')).toContainText(
@@ -253,6 +261,7 @@ test("прошедшим первую версию тура новый пока�
       ],
     },
   });
+  checkBrowserErrors(context);
   const page = await context.newPage();
   await page.goto("/");
   await expect(tourOf(page)).toBeVisible({ timeout: 15_000 });

@@ -12,6 +12,7 @@ import {
 } from "../../../src/stores";
 import { tokenLimitSetting } from "../../../src/lib/tokenLimit";
 import type { Project } from "../../../src/types";
+import { markdownParts } from "../../../src/utils/export/md";
 import { estimateTokens } from "../../../src/utils/tokens";
 
 function project(attachmentContent = ""): Project {
@@ -59,13 +60,21 @@ describe("StatusBar: токены", () => {
     editorHtml.set(`<p>${textOfTokens(20)}</p>`);
     render(StatusBar);
 
-    await waitFor(() => expect(tokenButton()).toHaveTextContent("≈ 30 / 100"));
+    const markdown = markdownParts("<p>" + textOfTokens(20) + "</p>", [
+      { ...project(textOfTokens(10)).attachments[0], label: "FILE_1" },
+    ]).join("");
+    const total = estimateTokens(markdown);
+    expect(total).toBeGreaterThan(30);
+    await waitFor(() =>
+      expect(tokenButton()).toHaveTextContent("≈ " + total + " / 100"),
+    );
     await fireEvent.click(tokenButton());
 
     const panel = screen.getByRole("dialog", { name: "Токены и лимит модели" });
-    expect(panel).toHaveTextContent(/Промпт\s*20/);
-    expect(panel).toHaveTextContent(/Вложения\s*10/);
-    expect(panel).toHaveTextContent(/Всего\s*30/);
+    expect(panel).toHaveTextContent(/Промпт\s*≈\s*20/);
+    expect(panel).toHaveTextContent(/Вложения\s*≈\s*10/);
+    expect(panel).toHaveTextContent(/Оформление Markdown\s*≈\s*[1-9]/);
+    expect(panel).toHaveTextContent("Всего ≈ " + total);
   });
 
   it("жёлтый с 80% и красный при превышении", async () => {

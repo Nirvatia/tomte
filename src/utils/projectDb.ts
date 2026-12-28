@@ -2,6 +2,8 @@ import { translate } from "$lib/i18n";
 import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 
 import type { Project, AttachedFile, ProjectTreeSource } from "../types";
+import { mergeVersions } from "./versionHistory";
+import { getPlaceholderPrefix } from "./files";
 import { PROJECT_SIZE_LIMIT } from "../types";
 import type { TreeNode } from "./projectTree";
 import { notifyInfo } from "$lib/notify";
@@ -50,6 +52,60 @@ interface StoredAttachment extends AttachedFile {
 interface StoredTree {
   projectId: string;
   source: ProjectTreeSource;
+  snapshots?: Map<
+    string,
+    { bytes: ArrayBuffer; name: string; type: string; lastModified: number }
+  >;
+}
+
+// WebKit в приватном режиме может отклонить File и заблокировать
+// следующие транзакции. Сохраняем снимки до открытия транзакции,
+// а при чтении поддерживаем и старые записи с File в самом узле.
+async function snapshotTree(record: StoredTree) {
+  const snapshots: NonNullable<StoredTree["snapshots"]> = new Map();
+  const files: { path: string; file: File }[] = [];
+  function copy(nodes: TreeNode[]): TreeNode[] {
+    return nodes.map((node) => {
+      if (typeof File !== "undefined" && node.fileRef instanceof File) {
+        files.push({ path: node.path, file: node.fileRef });
+        return { ...node, fileRef: undefined };
+      }
+      return node.children.length
+        ? { ...node, children: copy(node.children) }
+        : node;
+    });
+  }
+  record.source.nodes = copy(record.source.nodes);
+  for (let i = 0; i < files.length; i += 16) {
+    await Promise.all(
+      files.slice(i, i + 16).map(async ({ path, file }) => {
+        const { name, type, lastModified } = file;
+        snapshots.set(path, {
+          name,
+          type,
+          lastModified,
+          bytes: await file.arrayBuffer(),
+        });
+      }),
+    );
+  }
+  if (snapshots.size) record.snapshots = snapshots;
+}
+function restoreSnapshots(record: StoredTree) {
+  const { snapshots } = record;
+  if (!snapshots) return;
+  function restore(nodes: TreeNode[]) {
+    for (const node of nodes) {
+      const data = snapshots?.get(node.path);
+      if (data)
+        node.fileRef = new File([data.bytes], data.name, {
+          type: data.type,
+          lastModified: data.lastModified,
+        });
+      restore(node.children);
+    }
+  }
+  restore(record.source.nodes);
 }
 
 /** Лёгкое описание проекта для списков: без вложений и дерева. */
@@ -233,26 +289,37 @@ function mergeProject(
       files.push(f);
       continue;
     }
+    const same =
+      JSON.stringify(old.context) === JSON.stringify(f.context) &&
+      old.folder === f.folder;
     if (!current) {
-      if (old.content !== f.content || old.name !== f.name) {
+      if (!same || old.content !== f.content || old.name !== f.name) {
         files.push(f);
         conflict = true;
       }
       continue;
     }
-    if (old.content === f.content && old.name === f.name) {
+    if (same && old.content === f.content && old.name === f.name) {
       files.push(current);
       continue;
     }
     files.push({
       ...f,
+      context:
+        JSON.stringify(old.context) === JSON.stringify(f.context)
+          ? current.context
+          : f.context,
+      folder: old.folder === f.folder ? current.folder : f.folder,
       content: old.content === f.content ? current.content : f.content,
       name: old.name === f.name ? current.name : f.name,
     });
     if (
-      old.content !== f.content &&
-      current.content !== old.content &&
-      current.content !== f.content
+      (old.content !== f.content &&
+        current.content !== old.content &&
+        current.content !== f.content) ||
+      (JSON.stringify(old.context) !== JSON.stringify(f.context) &&
+        JSON.stringify(old.context) !== JSON.stringify(current.context) &&
+        JSON.stringify(current.context) !== JSON.stringify(f.context))
     ) {
       conflict = true;
       const id = crypto.randomUUID();
@@ -271,7 +338,13 @@ function mergeProject(
   }
   for (const f of other.values()) {
     const old = before.get(f.id);
-    if (!old || f.content !== old.content || f.name !== old.name) files.push(f);
+    if (
+      !old ||
+      JSON.stringify(f.context) !== JSON.stringify(old.context) ||
+      f.content !== old.content ||
+      f.name !== old.name
+    )
+      files.push(f);
   }
   const removed = new Set(
     base.attachmentIds.filter((id) => !local.attachmentIds.includes(id)),
@@ -299,25 +372,95 @@ function mergeProject(
     name: local.name === base.name ? remote.name : local.name,
   };
   for (const key of [
-    "fileVersions",
     "treeFilter",
+    "favorites",
     "githubConfig",
     "hasTree",
-    "attachmentCounters",
   ] as const) {
     if (base[key] === local[key]) {
       if (key in remote) Object.assign(meta, { [key]: remote[key] });
       else delete meta[key];
     }
   }
+  meta.fileVersions = mergeVersions(
+    base.fileVersions,
+    local.fileVersions,
+    remote.fileVersions,
+  );
   return { meta, conflict };
 }
 
+// Reconcile provisional labels against the high-water marks read under the
+// IndexedDB write lock. Restoring a deleted file retains its reserved number.
+function allocateNumbers(
+  base: StoredProjectMeta,
+  current: StoredProjectMeta,
+  local: StoredProjectMeta,
+  added: AttachedFile[],
+) {
+  const high = { FILE: 0, IMAGE: 0, ...current.attachmentCounters };
+  const assigned = new Map<string, number>();
+  const existing = new Set([...base.attachmentIds, ...current.attachmentIds]);
+  for (const file of added) {
+    if (existing.has(file.id) || !file.refNumber) continue;
+    const kind = getPlaceholderPrefix(file);
+    if (file.refNumber <= (base.attachmentCounters?.[kind] ?? 0)) continue;
+    const number = Math.max(file.refNumber, high[kind] + 1);
+    high[kind] = number;
+    assigned.set(file.id, number);
+  }
+  const counters = {
+    FILE: Math.max(high.FILE, local.attachmentCounters?.FILE ?? 0),
+    IMAGE: Math.max(high.IMAGE, local.attachmentCounters?.IMAGE ?? 0),
+  };
+  if (current.attachmentCounters || local.attachmentCounters || assigned.size)
+    local.attachmentCounters = counters;
+  return assigned;
+}
+
+// Spreads created while the previous write is pending still share the same baseline.
+const advancing = new WeakMap<StoredProjectMeta, Promise<StoredProjectMeta>>();
 export async function saveProject(
   project: Project,
   changes: ProjectSaveChanges = SAVE_ALL,
+) {
+  const start = (project as OpenProject)[baseline];
+  const pending = start?.id === project.id ? advancing.get(start) : undefined;
+  const task = (async () => {
+    if (pending && start) {
+      const earlier = await pending;
+      // Attachment additions publish after commit, unlike ordinary editor
+      // updates. If they overlap another write, merge against the snapshot
+      // that supplied the provisional counters and the visible file list.
+      const independent =
+        changes.attachments !== undefined ||
+        earlier.attachmentIds.length !== start.attachmentIds.length ||
+        earlier.attachmentIds.some((id, i) => id !== start.attachmentIds[i]);
+      (project as OpenProject)[baseline] = independent ? start : earlier;
+    }
+    await persistProject(project, changes);
+  })();
+  if (start?.id === project.id) {
+    const next = task.then(
+      () => (project as OpenProject)[baseline] ?? start,
+      () => start,
+    );
+    advancing.set(start, next);
+    try {
+      await task;
+    } finally {
+      if (advancing.get(start) === next) advancing.delete(start);
+    }
+  } else await task;
+}
+async function persistProject(
+  project: Project,
+  changes: ProjectSaveChanges = SAVE_ALL,
 ): Promise<void> {
+  const treeRecord = changes.tree ? toTreeRecord(project) : null;
   try {
+    // File.arrayBuffer() должен завершиться до открытия транзакции.
+    if (treeRecord) await snapshotTree(treeRecord);
     const db = await getDB();
     const tx = db.transaction([PROJECTS, ATTACHMENTS, TREES], "readwrite");
     const store = tx.objectStore(PROJECTS);
@@ -330,6 +473,20 @@ export async function saveProject(
     if (base?.id === project.id && !current)
       throw new DeletedProject(translate("editing.removed"));
     const diverged = base && current && current.revision !== base.revision;
+    const puts =
+      changes.attachments === "all"
+        ? project.attachments
+        : (changes.attachments?.put ?? []);
+    const assigned =
+      base && current
+        ? allocateNumbers(base, current, local, puts)
+        : new Map<string, number>();
+    function numbered(file: AttachedFile) {
+      const refNumber = assigned.get(file.id);
+      return refNumber !== undefined && refNumber !== file.refNumber
+        ? { ...file, refNumber }
+        : file;
+    }
     const { meta, conflict } = diverged
       ? mergeProject(base, local, current)
       : { meta: local, conflict: false };
@@ -345,20 +502,20 @@ export async function saveProject(
       for (const key of oldKeys) {
         if (!keep.has(key as string)) ops.push(attachmentStore.delete(key));
       }
-      for (const file of project.attachments ?? []) {
-        ops.push(attachmentStore.put(toAttachmentRecord(project.id, file)));
-      }
     } else if (changes.attachments) {
       for (const id of changes.attachments.delete ?? []) {
         ops.push(attachmentStore.delete(id));
       }
-      for (const file of changes.attachments.put ?? []) {
-        ops.push(attachmentStore.put(toAttachmentRecord(project.id, file)));
-      }
+    }
+    const retained = new Set(meta.attachmentIds);
+    for (const file of puts) {
+      if (retained.has(file.id))
+        ops.push(
+          attachmentStore.put(toAttachmentRecord(project.id, numbered(file))),
+        );
     }
 
     if (changes.tree) {
-      const treeRecord = toTreeRecord(project);
       const treeStore = tx.objectStore(TREES);
       ops.push(
         treeRecord ? treeStore.put(treeRecord) : treeStore.delete(project.id),
@@ -366,6 +523,9 @@ export async function saveProject(
     }
 
     await Promise.all([...ops, tx.done]);
+    if (assigned.size) project.attachments = project.attachments.map(numbered);
+    if (local.attachmentCounters)
+      project.attachmentCounters = local.attachmentCounters;
     // After a merge the in-memory view can still differ from the database.
     // Reconcile it on subsequent writes until this copy is reloaded.
     if (diverged) local.revision = -1;
@@ -417,6 +577,7 @@ export async function loadProject(id: string): Promise<Project | null> {
     [baseline]: meta,
   };
   if (treeRecord) {
+    restoreSnapshots(treeRecord);
     project.projectTreeSource = treeRecord.source;
   }
   return project;
@@ -486,8 +647,14 @@ function estimateTreeNodesSize(nodes: TreeNode[]): number {
 export function estimatePromptFileSize(file: {
   name?: string;
   content?: string;
+  context?: unknown;
 }): number {
-  return 160 + (file.name?.length ?? 0) + utf8ByteLength(file.content ?? "");
+  return (
+    (file.context ? utf8ByteLength(JSON.stringify(file.context)) : 0) +
+    160 +
+    (file.name?.length ?? 0) +
+    utf8ByteLength(file.content ?? "")
+  );
 }
 
 export function calculateProjectSize(project: Project): number {
@@ -546,6 +713,7 @@ export function createEmptyProject(
   const mainFile = {
     id: crypto.randomUUID(),
     name: "main",
+    context: { paths: [], ids: [] },
     content: "",
     createdAt: now,
     updatedAt: now,

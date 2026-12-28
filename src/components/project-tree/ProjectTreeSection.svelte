@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { copyText } from "../../utils/copyText";
+  import { t as w } from "$lib/i18n";
+  import { promptContext } from "../../stores";
   import { logError } from "$lib/log";
   import TreeFilterPopover from "./TreeFilterPopover.svelte";
   import { t } from "$lib/i18n";
@@ -28,11 +31,13 @@
 
   import {
     activeProject,
+    activeFileId,
     filteredTreePathSet,
-    gitignoreFilterPatterns,
+    treeFilters,
+    treeScope,
+    projectTreeString,
     projectTreeNodes,
     projectTreeRootName,
-    projectTreeString,
     selectedProjectFilePaths,
     selectedProjectFiles,
   } from "../../stores";
@@ -43,15 +48,15 @@
     setProjectTreeSource,
   } from "../../utils/projectActions";
   import {
+    type TreeNode,
+    getTreeGithubConfig,
     calculateStats,
     filterTree,
     hasFileSystemAccess,
     readDirectoryRecursive,
     readDirectoryViaInput,
-    readTreeFileContent,
-    type TreeNode,
   } from "../../utils/projectTree";
-  import { excludeFilteredPaths, parseGitignore } from "../../utils/treeFilter";
+  import { excludeFilteredPaths } from "../../utils/treeFilter";
 
   import { requestConfirm } from "../../stores/confirm";
   import { SECTION_TOOL_BTN, TREE_PAGE_SIZE } from "./constants";
@@ -64,13 +69,33 @@
 
   let { editor = null, onOpenGithubModal = () => {} }: Props = $props();
 
-  let isTreeSectionOpen = $state(true);
+  let isTreeSectionOpen = $state(
+    globalThis.localStorage?.getItem("tomte:isTreeSectionOpen") !== "false",
+  );
+  $effect(() =>
+    globalThis.localStorage?.setItem(
+      "tomte:isTreeSectionOpen",
+      String(isTreeSectionOpen),
+    ),
+  );
   let isLoading = $state(false);
   let error = $state<string | null>(null);
   let copied = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
   let fileInputProjectId: string | undefined;
   let supportsFileSystem = $state(false);
+  const firstRepository = $derived(
+    getTreeGithubConfig($projectTreeNodes.filter((n) => !n.sourceKey)),
+  );
+  const sourceTitle = $derived(
+    firstRepository
+      ? firstRepository.owner +
+          "/" +
+          firstRepository.repo +
+          "@" +
+          firstRepository.branch
+      : $projectTreeRootName,
+  );
   let sourceOpen = $state(false);
   const hasTree = $derived($projectTreeNodes.length > 0);
   $effect(() => {
@@ -110,7 +135,8 @@
 
   const totalFiles = $derived(stats?.totalFiles ?? 0);
   const selectedCount = $derived(
-    excludeFilteredPaths($selectedProjectFiles, $filteredTreePathSet).length,
+    excludeFilteredPaths([...$selectedProjectFilePaths], $filteredTreePathSet)
+      .length,
   );
   const selectedVisible = $derived(
     selectablePaths.filter((p) => $selectedProjectFilePaths.has(p)).length,
@@ -158,26 +184,6 @@
     );
   }
 
-  // Правила .gitignore корня дерева: перечитываем при смене дерева.
-  $effect(() => {
-    const nodes = $projectTreeNodes;
-    const gitignoreNode = nodes.find(
-      (node) => node.type === "file" && node.path === ".gitignore",
-    );
-    let cancelled = false;
-    if (!gitignoreNode) {
-      gitignoreFilterPatterns.set([]);
-      return;
-    }
-    void readTreeFileContent(gitignoreNode).then((content) => {
-      if (cancelled) return;
-      gitignoreFilterPatterns.set(content ? parseGitignore(content) : []);
-    });
-    return () => {
-      cancelled = true;
-    };
-  });
-
   async function handlePickDirectory() {
     const projectId = $activeProject?.id;
     error = null;
@@ -207,6 +213,7 @@
     }
   }
 
+  let alias = $state("");
   async function importDirectory(
     rootName: string,
     nodes: TreeNode[],
@@ -219,11 +226,16 @@
     const fileCount = calculateStats(nodes).totalFiles;
     if (
       await setProjectTreeSource(
-        { rootName, nodes, fileCount },
-        { projectId, githubConfig: null },
+        { rootName: alias.trim() || rootName, nodes, fileCount },
+        {
+          projectId,
+          ...($activeProject?.projectTreeSource ? { interactive: true } : {}),
+          githubConfig: null,
+        },
       )
     ) {
       treeQuery = "";
+      alias = "";
     }
   }
 
@@ -273,9 +285,10 @@
   }
 
   async function handleCopy() {
-    if (!$projectTreeString) return;
+    if (!treeText) return;
     try {
-      await navigator.clipboard.writeText($projectTreeString);
+      const text = treeText;
+      if (!(await copyText(text, { current: () => treeText === text }))) return;
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
@@ -301,11 +314,33 @@
     }
   }
 
+  let rows = $state<HTMLDivElement>();
+  let anchor = "";
+  $effect(() => {
+    void visibleNodes;
+    void $activeFileId;
+    anchor = "";
+  });
+  function rangeFor(path: string, shift: boolean) {
+    const start = anchor;
+    anchor = path;
+    if (!shift || !start || !rows) return [];
+    const paths = Array.from(
+      rows.querySelectorAll<HTMLElement>("[data-selectable-path]"),
+      (row) => row.dataset.selectablePath!,
+    );
+    const a = paths.indexOf(start),
+      b = paths.indexOf(path);
+    return a < 0 || b < 0
+      ? []
+      : paths.slice(Math.min(a, b), Math.max(a, b) + 1);
+  }
+  const treeText = $derived($projectTreeString);
   function handleInsertToEditor() {
-    if (!editor || !$projectTreeString) return;
+    if (!editor || !treeText) return;
     // Отдельным блоком после текущего абзаца: текст вокруг не трогаем,
     // а уже вставленное дерево обновляем на месте.
-    editor.chain().focus().insertProjectTree($projectTreeString).run();
+    editor.chain().focus().insertProjectTree(treeText).run();
   }
 </script>
 
@@ -371,6 +406,19 @@
       </div>
     {/if}
 
+    {#if $promptContext.paths.length}
+      <details class="px-3 text-label">
+        <summary
+          >{$w("studio.selectedPaths")} · {$promptContext.paths.length}</summary
+        >
+        {#each $promptContext.paths as path (path)}<p class="break-all">
+            {path}
+          </p>{/each}
+        <button class="btn btn-outline" onclick={handlePickDirectory}
+          >{$w("studio.reconnect")}</button
+        >
+      </details>
+    {/if}
     {#if !hasTree || sourceOpen}
       <div class="empty-source">
         <p>
@@ -378,6 +426,13 @@
             ? $t("tree.changeSource")
             : $t("tree.empty")}
         </p>
+        {#if hasTree}<input
+            class="input w-full text-label"
+            bind:value={alias}
+            maxlength="80"
+            placeholder={$t("studio.sourceAlias")}
+            aria-label={$t("studio.sourceAlias")}
+          />{/if}
         <div class="flex gap-2">
           <button
             type="button"
@@ -418,6 +473,23 @@
     {/if}
 
     {#if hasTree}
+      {#if $treeFilters.ready}<p role="status" class="px-3 text-label">
+          {$t("common.loading")}
+        </p>{/if}
+      {#each $treeFilters.failures as failed (failed)}
+        <p role="alert" class="px-3 text-label text-[var(--warning)]">
+          {failed} · {$t("studio.filterFailed")}
+        </p>
+      {/each}
+      <select
+        class="input w-full text-label"
+        bind:value={$treeScope}
+        aria-label={$t("tree.insert")}
+      >
+        <option value="all">{$w("studio.wholeProject")}</option><option
+          value="filtered">{$w("studio.filtered")}</option
+        ><option value="selected">{$w("studio.selectionOnly")}</option></select
+      >
       <div class="tree-root flex items-center gap-1">
         <Checkbox
           checked={isAllSelected}
@@ -427,12 +499,13 @@
         />
         <span
           class="ml-1.5 min-w-0 flex-1 truncate text-ui font-semibold text-[var(--text-primary)]"
-          title={$projectTreeRootName}
+          title={sourceTitle}
         >
-          {$projectTreeRootName}
+          {sourceTitle}
         </span>
         <button
           type="button"
+          disabled={!!$treeFilters.ready && $treeScope !== "all"}
           onclick={handleCopy}
           class="{SECTION_TOOL_BTN} {copied ? 'text-[var(--success)]' : ''}"
           title={copied ? $t("common.copiedExclaim") : $t("tree.copy")}
@@ -446,6 +519,7 @@
         </button>
         <button
           type="button"
+          disabled={!!$treeFilters.ready && $treeScope !== "all"}
           onclick={handleInsertToEditor}
           class={SECTION_TOOL_BTN}
           title={$t("tree.insert")}
@@ -496,7 +570,7 @@
           </p>
         {/if}
       </div>
-      <div class="py-1">
+      <div class="py-1" bind:this={rows}>
         {#each visibleNodes.slice(0, visibleLimit) as node (node.path)}
           <TreeNodeItem
             {node}
@@ -504,6 +578,7 @@
             {editor}
             forceOpen={!!filtered}
             initiallyOpen={totalFiles <= 1000}
+            {rangeFor}
             filteredPaths={$filteredTreePathSet}
           />
         {/each}
