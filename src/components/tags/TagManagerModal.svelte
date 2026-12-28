@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { insertTag } from "$lib/tiptap/tag";
   import { t } from "$lib/i18n";
   import { notifyUndo } from "$lib/notify";
   import {
@@ -188,14 +189,7 @@
 
   function handleApply(tag: Tag) {
     if (!editor) return;
-    const currentText = editor.getText();
-    const prefix =
-      currentText.length > 0 && !currentText.endsWith("\n") ? "\n" : "";
-    editor
-      .chain()
-      .focus()
-      .insertContent(prefix + tag.value + "\n")
-      .run();
+    insertTag(editor, tag.value);
     close();
   }
 </script>

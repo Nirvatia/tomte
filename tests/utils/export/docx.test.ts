@@ -121,3 +121,16 @@ describe("DOCX по ГОСТ 7.32", () => {
     expect(footers.join("")).not.toContain("PAGE");
   });
 });
+
+it.each(["default", "gost"] as const)(
+  "номер первого пункта в %s",
+  async (preset) => {
+    const { document } = await render(
+      '<ol start="5"><li>five</li><li>six</li></ol>',
+      [],
+      preset,
+    );
+    expect(document).toMatch(/>5[.)] /);
+    expect(document).toMatch(/>6[.)] /);
+  },
+);

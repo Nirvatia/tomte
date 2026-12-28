@@ -11,14 +11,14 @@ export interface ExtractedFile {
 }
 
 const FILE_PATTERNS = [
-  /FILE:\s*["']?([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)["']?/i,
-  /<file\s+name=["']([^"']+)["']/i,
-  /\/\/\s*FILE:\s*["']?([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)["']?/i,
-  /\*\*([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)\*\*/i,
-  /`([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)`/i,
-  /^([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+):\s*$/m,
-  /File:\s*["']?([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)["']?/i,
-  /^\s*([a-zA-Z0-9_\-./\\]+\.[a-zA-Z0-9]+)\s*$/m,
+  /FILE:\s*["']?([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)["']?/iu,
+  /<file\s+name=["']([^"']+)["']/iu,
+  /\/\/\s*FILE:\s*["']?([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)["']?/iu,
+  /\*\*([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)\*\*/iu,
+  /`([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)`/iu,
+  /^([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+):\s*$/mu,
+  /File:\s*["']?([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)["']?/iu,
+  /^\s*([\p{L}\p{N}_\-./\\]+\.[\p{L}\p{N}]+)\s*$/mu,
 ];
 
 const LANG_EXT_MAP: Record<string, string> = {
@@ -67,33 +67,23 @@ function normalizeMarkdown(text: string): string {
     .replace(/[\u201C\u201D\u201E\u201F]/g, '"');
 }
 
-// ... (остальной код файла)
-
 export function extractFilesFromMarkdown(markdown: string): ExtractedFile[] {
-  const normalizedMarkdown = normalizeMarkdown(markdown);
+  let previousEnd = 0;
   const extracted: ExtractedFile[] = [];
   const usedNames = new Set<string>();
   const blockRegex =
-    /(?:^|\n)\s*```([a-zA-Z0-9_+\-#]+)\s*\r?\n([\s\S]*?)\r?\n\s*```/g;
+    /^[ \t]*(`{3,}|~{3,})[ \t]*([a-zA-Z0-9_+\-#]*)[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1[ \t]*\r?$/gm;
   let match;
   let fileCounter = 1;
 
-  while ((match = blockRegex.exec(normalizedMarkdown)) !== null) {
-    const lang = match[1].trim().toLowerCase();
-    const code = match[2].trim();
-
-    if (code.length < 15 && !code.includes("\n") && !lang) {
-      continue;
-    }
-
+  while ((match = blockRegex.exec(markdown)) !== null) {
+    const lang = match[2].toLowerCase();
+    const code = match[3];
     let fileName: string | null = null;
-
-    // ИСПРАВЛЕНО: Ищем имя файла только в последних строках перед блоком кода,
-    // чтобы не захватывать имена из предыдущих блоков кода
-    const beforeBlock = normalizedMarkdown.substring(
-      Math.max(0, match.index - 300),
-      match.index,
+    const beforeBlock = normalizeMarkdown(
+      markdown.slice(Math.max(previousEnd, match.index - 300), match.index),
     );
+    previousEnd = blockRegex.lastIndex;
     const linesBefore = beforeBlock.split("\n");
 
     for (
@@ -111,6 +101,8 @@ export function extractFilesFromMarkdown(markdown: string): ExtractedFile[] {
       fileName = findFileName(codeLines);
     }
 
+    if (!fileName && !lang && code.trim().length < 15 && !code.includes("\n"))
+      continue;
     if (!fileName) {
       const ext = LANG_EXT_MAP[lang] || "txt";
       fileName = `file_${fileCounter}.${ext}`;

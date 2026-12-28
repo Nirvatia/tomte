@@ -20,7 +20,7 @@ export async function exportFile(
   options: ExportOptions = {},
 ): Promise<void> {
   try {
-    validateExportLimits(format, files);
+    validateExportLimits(format, files, editorHtml);
     for (const file of files) {
       const available =
         file.type === "text"

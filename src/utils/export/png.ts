@@ -26,8 +26,15 @@ export async function exportToPNG(
     await waitForImages(container);
     await new Promise((resolve) => setTimeout(resolve, 150));
 
+    const height = container.scrollHeight;
+    const scale = Math.min(
+      2,
+      16000 / Math.max(height, 1),
+      Math.sqrt(24000000 / (800 * Math.max(height, 1))),
+    );
+    if (scale < 1) throw new Error(translate("editing.largeImage"));
     const dataUrl = await domToPng(container, {
-      scale: 2,
+      scale,
       backgroundColor: "#ffffff",
       width: 800,
     });

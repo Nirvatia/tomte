@@ -9,6 +9,13 @@
 
   /** Сочетания редактора: их обрабатывает Tiptap, здесь только для справки. */
   const EDITOR_KEYS = [
+    { keys: "Mod+Shift+V", description: "editing.literal" as MessageKey },
+    { keys: "Mod+Shift+7", description: "toolbar.orderedList" as MessageKey },
+    { keys: "Mod+Shift+8", description: "toolbar.bulletList" as MessageKey },
+    { keys: "Enter", description: "editing.nextItem" as MessageKey },
+    { keys: "Shift+Enter", description: "editing.newLine" as MessageKey },
+    { keys: "Tab", description: "toolbar.indent" as MessageKey },
+    { keys: "Shift+Tab", description: "toolbar.outdent" as MessageKey },
     { keys: "Mod+B", description: "toolbar.bold" as MessageKey },
     { keys: "Mod+I", description: "toolbar.italic" as MessageKey },
     { keys: "Mod+U", description: "toolbar.underline" as MessageKey },
@@ -52,7 +59,9 @@
         <X size={16} />
       </button>
     </div>
-    <div class="grid gap-5 px-5 py-4 text-ui sm:grid-cols-2">
+    <div
+      class="grid max-h-[72dvh] overflow-y-auto gap-5 px-5 py-4 text-ui sm:grid-cols-2"
+    >
       {#each [{ title: $t("shortcuts.app"), items: HOTKEYS }, { title: $t("shortcuts.editor"), items: EDITOR_KEYS }, { title: $t("shortcuts.lists"), items: LIST_KEYS }] as group (group.title)}
         <section>
           <h3 class="mb-3 text-sm font-semibold text-[var(--text-primary)]">

@@ -97,16 +97,21 @@
     }
   });
 
+  let writing = false;
+  let failed = false;
   /** Пишет метаданные проекта (промпты) и обновляет статус. */
   async function persist(project: Project) {
     const wasError = saveStatus === "error";
+    writing = true;
     saveStatus = "saving";
     try {
       // Пишем только метаданные и промпты: вложения и дерево не трогаем.
       await saveProject(project, SAVE_META);
+      failed = false;
       // Если пока писали, текст снова поменялся, статус остаётся «не сохранено».
       saveStatus = pendingSave ? "dirty" : "saved";
     } catch (error) {
+      failed = true;
       logError("Failed to save project", error);
       saveStatus = "error";
       saveErrorMessage = getErrorMessage(error, $t("editor.saveFailed"));
@@ -117,12 +122,16 @@
           retrySave,
         );
       }
+    } finally {
+      writing = false;
     }
   }
 
   function retrySave() {
     const project = get(activeProject);
-    if (project) void persist(project);
+    if (!project || writing) return;
+    if (pendingSave) void debouncedSaveToProject.flush();
+    else void persist(project);
   }
 
   async function savePendingNow() {
@@ -208,6 +217,11 @@
     if (!fileId) return;
 
     if ($activeFile && data.html === $activeFile.content) {
+      if (pendingSave?.fileId === fileId) {
+        debouncedSaveToProject.cancel();
+        pendingSave = null;
+        saveStatus = writing ? "saving" : failed ? "error" : "saved";
+      }
       return;
     }
 
@@ -243,9 +257,12 @@
   // (битые метки подсвечиваются иначе), сам текст не трогаем.
   $effect(() => {
     const files = $attachedFiles;
-    if (!editorInstance) return;
+    if (!editorInstance || editorInstance.isDestroyed) return;
     const known = new Set(
-      labelAttachments(files, files).map((file) => file.label),
+      labelAttachments(files, files).flatMap((file) => [
+        file.label,
+        file.label + ": " + file.name,
+      ]),
     );
     const tr = editorInstance.state.tr.setMeta(attachmentRefKey, { known });
     editorInstance.view.dispatch(tr);
@@ -274,17 +291,29 @@
    * плейсхолдер [IMAGE_n: имя], как при клике по вложению в панели.
    */
   async function handlePasteImages(files: File[]) {
+    const owner = editorInstance;
+    const projectId = get(activeProject)?.id;
     for (const file of files) {
       try {
         const attached = await processFile(file);
+        if (editorInstance !== owner || get(activeProject)?.id !== projectId)
+          return;
         await addAttachmentsToProject([attached]);
         const all = get(activeProject)?.attachments ?? [];
         const added = all.find((f) => f.id === attached.id);
-        if (added && editorInstance) {
+        if (
+          added &&
+          editorInstance &&
+          editorInstance === owner &&
+          !editorInstance.isDestroyed
+        ) {
           editorInstance
             .chain()
             .focus()
-            .insertContent(getPlaceholder(added, all) + " ")
+            .insertContent({
+              type: "text",
+              text: getPlaceholder(added, all) + " ",
+            })
             .run();
         }
       } catch (error) {
@@ -309,14 +338,18 @@
       data-tour="editor"
     >
       <div class="document-scroll h-full overflow-y-auto">
-        <TiptapEditor
-          content={currentHtml}
-          onReady={handleReady}
-          onUpdate={handleUpdate}
-          onContentLoaded={(count) => (charCount = count)}
-          onPasteImages={handlePasteImages}
-          onAttachmentRefClick={handleAttachmentRefClick}
-        />
+        {#key JSON.stringify( [$activeProject?.id, $activeFile.id, appliedRestoreNonce] )}
+          <TiptapEditor
+            content={loadedFileId === $activeFile.id
+              ? currentHtml
+              : $activeFile.content}
+            onReady={handleReady}
+            onUpdate={handleUpdate}
+            onContentLoaded={(count) => (charCount = count)}
+            onPasteImages={handlePasteImages}
+            onAttachmentRefClick={handleAttachmentRefClick}
+          />
+        {/key}
       </div>
 
       {#if dropZoneActive}

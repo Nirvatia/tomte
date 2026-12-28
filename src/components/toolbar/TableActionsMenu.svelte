@@ -3,6 +3,13 @@
   import { Columns3, Minus, Rows3, Table2, Trash } from "@lucide/svelte";
   import type { Editor } from "@tiptap/core";
 
+  import {
+    addAt,
+    selectAxis,
+    moveAxis,
+    clearCells,
+    type tableContext,
+  } from "$lib/tiptap/tables";
   import Dropdown from "../ui/Dropdown.svelte";
   import { confirmDeleteTable } from "./editorCommands";
 
@@ -11,10 +18,11 @@
    * в ряд переполняли тулбар, и «Инструменты» уезжали за край.
    */
   interface Props {
-    editor: Editor | null;
+    editor: Editor;
+    grid: NonNullable<ReturnType<typeof tableContext>>;
   }
 
-  let { editor }: Props = $props();
+  let { editor, grid }: Props = $props();
 
   const chain = () => editor?.chain().focus();
 
@@ -22,28 +30,88 @@
     {
       label: $t("toolbar.rowAbove"),
       icon: Rows3,
-      run: () => chain()?.addRowBefore().run(),
+      run: () => addAt(editor, "row", false),
     },
     {
       label: $t("toolbar.rowBelow"),
       icon: Rows3,
       iconClass: "rotate-180",
-      run: () => chain()?.addRowAfter().run(),
+      run: () => addAt(editor, "row", true),
     },
     {
       label: $t("toolbar.colLeft"),
       icon: Columns3,
-      run: () => chain()?.addColumnBefore().run(),
+      run: () => addAt(editor, "col", false),
       separatorBefore: true,
     },
     {
       label: $t("toolbar.colRight"),
       icon: Columns3,
       iconClass: "rotate-180",
-      run: () => chain()?.addColumnAfter().run(),
+      run: () => addAt(editor, "col", true),
+    },
+    {
+      label: $t("editing.row"),
+      icon: Rows3,
+      run: () => selectAxis(editor, true),
+      separatorBefore: true,
+    },
+    {
+      label: $t("editing.column"),
+      icon: Columns3,
+      run: () => selectAxis(editor, false),
+    },
+    {
+      label: $t("editing.header"),
+      icon: Rows3,
+      run: () => chain().toggleHeaderRow().run(),
+    },
+    {
+      label: $t("editing.merge"),
+      icon: Table2,
+      run: () => chain().mergeCells().run(),
+      disabled: !grid.cell || !editor.can().mergeCells(),
+    },
+    {
+      label: $t("editing.split"),
+      icon: Table2,
+      run: () => chain().splitCell().run(),
+      disabled: !editor.can().splitCell(),
+    },
+    {
+      label: $t("editing.moveUp"),
+      icon: Rows3,
+      run: () => moveAxis(editor, true, -1),
+      disabled: !grid.top,
+      separatorBefore: true,
+    },
+    {
+      label: $t("editing.moveDown"),
+      icon: Rows3,
+      run: () => moveAxis(editor, true, 1),
+      disabled: grid.bottom === grid.height,
+    },
+    {
+      label: $t("editing.moveLeft"),
+      icon: Columns3,
+      run: () => moveAxis(editor, false, -1),
+      disabled: !grid.left,
+    },
+    {
+      label: $t("editing.moveRight"),
+      icon: Columns3,
+      run: () => moveAxis(editor, false, 1),
+      disabled: grid.right === grid.width,
+    },
+    {
+      label: $t("editing.clear"),
+      icon: Minus,
+      run: () => clearCells(editor),
+      separatorBefore: true,
     },
     {
       label: $t("toolbar.deleteRow"),
+      disabled: grid.bottom - grid.top === grid.height,
       icon: Minus,
       run: () => chain()?.deleteRow().run(),
       danger: true,
@@ -51,6 +119,7 @@
     },
     {
       label: $t("toolbar.deleteCol"),
+      disabled: grid.right - grid.left === grid.width,
       icon: Minus,
       iconClass: "rotate-90",
       run: () => chain()?.deleteColumn().run(),
@@ -67,9 +136,9 @@
 
 <Dropdown
   label={$t("toolbar.tableActions")}
-  align="right"
-  widthClass="w-60"
-  triggerClass="h-8 text-[var(--warning)]"
+  align="left"
+  widthClass="w-60 max-h-[60dvh] overflow-y-auto"
+  triggerClass="table-tools"
 >
   {#snippet trigger()}
     <Table2 size={16} aria-hidden="true" />
@@ -83,6 +152,7 @@
       type="button"
       role="menuitem"
       class="menu-item {item.danger ? 'danger' : ''}"
+      disabled={item.disabled ?? false}
       onclick={item.run}
     >
       <item.icon size={14} class="shrink-0 {item.iconClass ?? ''}" />

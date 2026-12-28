@@ -6,6 +6,7 @@ import { translate } from "$lib/i18n";
 import { get } from "svelte/store";
 import type { AttachedFile, Project } from "../../types";
 import { activeProject, selectedFileIds } from "../../stores";
+import { getPlaceholderPrefix, getPlaceholderIndex } from "../files";
 import { decide } from "./decisions";
 import { checkProjectSize } from "../projectDb";
 import {
@@ -24,8 +25,21 @@ import {
 
 /** Вложение без содержимого: только имя, размер и тип. */
 function toMetadataOnly(file: AttachedFile): AttachedFile {
-  const { id, name, size, type, ext, width, height } = file;
-  return { id, name, size, type, ext, width, height };
+  const { content: _content, dataUrl: _url, ...meta } = file;
+  return meta;
+}
+
+// Assign permanent numbers. Older projects use their original positions
+// until the first removal. Never reuse the number of a removed attachment.
+function counters(project: Project) {
+  const max = { FILE: 0, IMAGE: 0, ...project.attachmentCounters };
+  const counts = { FILE: 0, IMAGE: 0 };
+  for (const file of project.attachments) {
+    const key = getPlaceholderPrefix(file);
+    counts[key]++;
+    max[key] = Math.max(max[key], file.refNumber ?? counts[key]);
+  }
+  return max;
 }
 
 export async function addAttachmentsToProject(
@@ -35,9 +49,15 @@ export async function addAttachmentsToProject(
   const project = get(activeProject);
   if (!project || files.length === 0) return;
 
+  const attachmentCounters = counters(project);
+  files = files.map((file) => ({
+    ...file,
+    refNumber: ++attachmentCounters[getPlaceholderPrefix(file)],
+  }));
   const updatedAt = nowIso();
   const full: Project = {
     ...project,
+    attachmentCounters,
     attachments: [...project.attachments, ...files],
     updatedAt,
   };
@@ -53,6 +73,7 @@ export async function addAttachmentsToProject(
   const liteNewFiles = files.map(toMetadataOnly);
   const lite: Project = {
     ...project,
+    attachmentCounters,
     attachments: [...project.attachments, ...liteNewFiles],
     updatedAt,
   };
@@ -63,6 +84,8 @@ export async function addAttachmentsToProject(
     limit: megabytes(liteSizeCheck.limit),
   });
 
+  if (get(activeProject) !== project)
+    throw new Error(translate("editing.changed"));
   if (!confirmed) {
     throw new Error(translate("limits.notAdded"));
   }
@@ -77,13 +100,24 @@ export async function addAttachmentsToProject(
 /** Удаляет вложения по id и снимает с них выбор. Возвращает, сколько удалено. */
 async function removeAttachments(ids: Set<string>): Promise<number> {
   const result = { removed: 0 };
+  const put: AttachedFile[] = [];
   await updateProject(
     (project) => {
-      const attachments = project.attachments.filter((f) => !ids.has(f.id));
+      const attachments = project.attachments
+        .filter((f) => !ids.has(f.id))
+        .map((f) => {
+          if (f.refNumber) return f;
+          const upgraded = {
+            ...f,
+            refNumber: getPlaceholderIndex(f, project.attachments),
+          };
+          put.push(upgraded);
+          return upgraded;
+        });
       result.removed = project.attachments.length - attachments.length;
-      return { ...project, attachments };
+      return { ...project, attachmentCounters: counters(project), attachments };
     },
-    { attachments: { delete: ids } },
+    { attachments: { delete: ids, put } },
   );
 
   selectedFileIds.update((current) => {
@@ -109,7 +143,11 @@ export async function removeAttachmentWithUndo(
   const index = project?.attachments.findIndex((f) => f.id === fileId) ?? -1;
   if (!project || index < 0) return null;
 
-  const file = project.attachments[index];
+  const original = project.attachments[index];
+  const file = {
+    ...original,
+    refNumber: getPlaceholderIndex(original, project.attachments),
+  };
   const wasSelected = get(selectedFileIds).has(fileId);
   await removeAttachments(new Set([fileId]));
 
@@ -157,7 +195,11 @@ export async function removeSelectedAttachmentsFromProject(): Promise<number> {
 
 export async function clearAttachmentsFromProject(): Promise<void> {
   const updated = await updateProject(
-    (project) => ({ ...project, attachments: [] }),
+    (project) => ({
+      ...project,
+      attachmentCounters: counters(project),
+      attachments: [],
+    }),
     { attachments: "all" },
   );
   if (updated) selectedFileIds.set(new Set());

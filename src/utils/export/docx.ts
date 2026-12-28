@@ -24,7 +24,7 @@ import type { ExportFile } from "../../types";
 import { locale, translate, translateIn, type Locale } from "$lib/i18n";
 import type { MessageKey } from "$lib/i18n/types";
 import { sanitizeFileName } from "../index";
-import { downloadBlob, exportTitle } from "./common";
+import { downloadBlob, exportTitle, tableGrid } from "./common";
 import { logError } from "$lib/log";
 
 // ════════════════════════════════════════════
@@ -475,9 +475,10 @@ class DocxBuilder {
     const items = Array.from(listEl.children).filter(
       (c) => c.tagName.toLowerCase() === "li",
     );
+    const start = Number(listEl.getAttribute("start") ?? 1);
     items.forEach((li, index) => {
       const marker = ordered
-        ? `${index + 1}${this.style.orderedSuffix} `
+        ? `${index + start}${this.style.orderedSuffix} `
         : `${this.style.bullet} `;
       const runs: ParagraphChild[] = [textRun(marker, {}, this.style)];
       const nested: HTMLElement[] = [];
@@ -510,31 +511,44 @@ class DocxBuilder {
   }
 
   private table(tableEl: HTMLElement): void {
-    const rows = Array.from(tableEl.querySelectorAll("tr"));
-    if (rows.length === 0) return;
-
-    const tableRows = rows.map((row) => {
-      const cells = Array.from(row.querySelectorAll("th, td"));
+    const { grid, widths } = tableGrid(tableEl as HTMLTableElement);
+    if (!widths.length) return;
+    const tableRows = grid.map((row) => {
       return new TableRow({
-        tableHeader: cells.every((c) => c.tagName.toLowerCase() === "th"),
-        children: cells.map((cell) => {
-          const isHeader = cell.tagName.toLowerCase() === "th";
-          const runs = inlineRuns(
-            cell,
-            this.style,
-            { bold: isHeader },
-            this.style.tableSize,
-          );
-          return new TableCell({
-            children: [
-              new Paragraph({
-                spacing: { line: lineSpacing(1), after: 0 },
-                children: runs.length ? runs : [new TextRun("")],
-              }),
-            ],
-            width: { size: 100 / cells.length, type: WidthType.PERCENTAGE },
-            margins: { top: 80, bottom: 80, left: 120, right: 120 },
-          });
+        tableHeader: row.every((cell) => !cell || cell.tagName === "TH"),
+        children: row.flatMap((cell, x) => {
+          if (!cell) return [];
+          const isHeader = cell.tagName === "TH";
+          const blocks =
+            cell.children.length &&
+            Array.from(cell.children).every((c) => c.tagName === "P")
+              ? Array.from(cell.children)
+              : [cell];
+          return [
+            new TableCell({
+              children: blocks.map(
+                (block) =>
+                  new Paragraph({
+                    spacing: { line: lineSpacing(1), after: 0 },
+                    children: inlineRuns(
+                      block,
+                      this.style,
+                      { bold: isHeader },
+                      this.style.tableSize,
+                    ),
+                  }),
+              ),
+              columnSpan: cell.colSpan,
+              rowSpan: cell.rowSpan,
+              width: {
+                size: widths
+                  .slice(x, x + cell.colSpan)
+                  .reduce((a, b) => a + b, 0),
+                type: WidthType.PERCENTAGE,
+              },
+              margins: { top: 80, bottom: 80, left: 120, right: 120 },
+            }),
+          ];
         }),
       });
     });

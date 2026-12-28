@@ -66,3 +66,33 @@ export function exportTitle(file: ExportFile, files: ExportFile[]): string {
   const label = resolveExportLabel(file, files);
   return label ? `${label}: ${file.name}` : file.name;
 }
+
+// Both Word and PDF need the logical grid (covered slots included) and
+// relative column widths, even when the first row contains merged cells.
+export function tableGrid(table: HTMLTableElement) {
+  const rows = Array.from(table.rows);
+  const grid: (HTMLTableCellElement | null)[][] = rows.map(() => []);
+  rows.forEach((row, y) => {
+    let x = 0;
+    for (const cell of Array.from(row.cells)) {
+      while (grid[y][x] !== undefined) x++;
+      for (let i = y; i < Math.min(rows.length, y + (cell.rowSpan || 1)); i++)
+        for (let j = x; j < x + cell.colSpan; j++) grid[i][j] = null;
+      grid[y][x] = cell;
+      x += cell.colSpan;
+    }
+  });
+  const count = grid.reduce((m, r) => Math.max(m, r.length), 0);
+  const cols = Array.from(
+    table.querySelectorAll<HTMLTableColElement>(":scope > colgroup > col"),
+  );
+  const widths = Array.from(
+    { length: count },
+    (_, i) => parseFloat(cols[i]?.style.width) || 0,
+  );
+  const remaining = widths.filter((w) => !w).length;
+  const known = widths.reduce((a, b) => a + b, 0);
+  const fallback = remaining ? Math.max(50, (700 - known) / remaining) : 0;
+  const total = known + remaining * fallback;
+  return { grid, widths: widths.map((w) => (100 * (w || fallback)) / total) };
+}

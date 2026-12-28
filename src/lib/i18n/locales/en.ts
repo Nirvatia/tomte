@@ -2,6 +2,43 @@
 import type { Dict } from "../types";
 
 export const en: Dict = {
+  editing: {
+    mixed: "Mixed sizes",
+    changed: "Project changed. Add files again.",
+    tabHint:
+      "Indentation needs a preceding item. Press Tab again to leave the editor.",
+    literal: "Paste without list detection",
+    partialTree:
+      "GitHub returned an incomplete tree. Open the local project folder to include all files.",
+    localTree:
+      "The backup stores the local folder structure. Reconnect the folder after import to read its files.",
+    exclude: "Exclude unavailable files",
+    largeImage:
+      "Image too large. Shorten the document or select another format.",
+    nextItem: "New item or exit empty item",
+    newLine: "Line break within item",
+    number: "Start number",
+    restart: "Restart at 1",
+    resume: "Continue at {n}",
+    listOptions: "Numbering",
+    apply: "Apply",
+    replace: "Replace filled cells?",
+    overwrite: "Data in the target range will be replaced.",
+    header: "Header row",
+    merge: "Merge cells",
+    split: "Split cell",
+    row: "Select row",
+    column: "Select column",
+    clear: "Clear cells",
+    moveUp: "Move row up",
+    moveDown: "Move row down",
+    moveLeft: "Move column left",
+    moveRight: "Move column right",
+    conflict:
+      "Another tab changed this prompt. Both versions were saved. Reopen the project to see the copy.",
+    removed: "Project deleted in another tab. Copy the text before closing.",
+    copy: "other version",
+  },
   workspace: {
     block: "Code block",
     context: "Context",

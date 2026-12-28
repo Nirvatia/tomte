@@ -46,6 +46,7 @@ interface BackupManifest {
 
 /** Вложение в project.json: метаданные + ссылка на entry с содержимым. */
 interface BackupAttachmentMeta {
+  refNumber?: number;
   name: string;
   type: AttachedFile["type"];
   size: number;
@@ -57,6 +58,7 @@ interface BackupAttachmentMeta {
 }
 
 interface BackupPromptFile {
+  id?: string;
   name: string;
   content: string;
   createdAt: string;
@@ -77,6 +79,7 @@ interface BackupTreeNode {
 }
 
 interface BackupProject {
+  attachmentCounters?: Project["attachmentCounters"];
   name: string;
   createdAt: string;
   updatedAt: string;
@@ -164,6 +167,7 @@ export function buildBackup(project: Project): Uint8Array {
         name: file.name,
         type: file.type,
         size: file.size,
+        refNumber: file.refNumber,
         ...(file.ext !== undefined ? { ext: file.ext } : {}),
         ...(file.width !== undefined ? { width: file.width } : {}),
         ...(file.height !== undefined ? { height: file.height } : {}),
@@ -192,12 +196,14 @@ export function buildBackup(project: Project): Uint8Array {
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     promptFiles: project.files.map((file) => ({
+      id: file.id,
       name: file.name,
       content: file.content,
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
     })),
     attachments,
+    attachmentCounters: project.attachmentCounters,
     ...(project.fileVersions ? { fileVersions: project.fileVersions } : {}),
     ...(project.treeFilter ? { treeFilter: project.treeFilter } : {}),
     ...(project.githubConfig
@@ -283,6 +289,7 @@ export function parseBackup(bytes: Uint8Array): Project {
       name: meta.name,
       type: meta.type,
       size: meta.size,
+      refNumber: meta.refNumber,
       ...(meta.ext !== undefined ? { ext: meta.ext } : {}),
       ...(meta.width !== undefined ? { width: meta.width } : {}),
       ...(meta.height !== undefined ? { height: meta.height } : {}),
@@ -303,6 +310,7 @@ export function parseBackup(bytes: Uint8Array): Project {
     name: backup.name,
     files,
     attachments,
+    attachmentCounters: backup.attachmentCounters,
     totalSize: 0,
     createdAt: backup.createdAt ?? now,
     updatedAt: backup.updatedAt ?? now,
@@ -311,7 +319,14 @@ export function parseBackup(bytes: Uint8Array): Project {
     project.githubConfig = { ...backup.github };
   }
   if (backup.fileVersions) {
-    project.fileVersions = backup.fileVersions;
+    project.fileVersions = {};
+    for (const [index, entry] of backup.promptFiles.entries()) {
+      const versions = entry.id && backup.fileVersions[entry.id];
+      if (versions) project.fileVersions[files[index].id] = versions;
+    }
+    // Old archives did not record prompt IDs. Keep unmapped snapshots.
+    if (!backup.promptFiles.some((f) => f.id))
+      project.fileVersions = backup.fileVersions;
   }
   if (backup.treeFilter) {
     project.treeFilter = backup.treeFilter;

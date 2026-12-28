@@ -1,3 +1,4 @@
+import { translate } from "$lib/i18n";
 import { get } from "svelte/store";
 
 import { activeProject } from "../stores";
@@ -63,6 +64,7 @@ export async function fetchGithubTree(
   }
 
   const data = await response.json();
+  if (data.truncated) throw new Error(translate("editing.partialTree"));
   const flatFiles = data.tree;
   // Один объект на всё дерево и без токена: токен не должен расползаться по узлам.
   const ref: GithubRef = {

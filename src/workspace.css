@@ -993,3 +993,131 @@
     gap: 4px;
   }
 }
+
+.editor-context {
+  container-type: inline-size;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-medium);
+  padding: 4px 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.editor-context .quick-command,
+.editor-context .table-tools {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  white-space: nowrap;
+  gap: 5px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.editor-context .table-tools {
+  background: var(--accent-dim);
+  color: var(--accent-hover);
+  border: none;
+}
+.editor-context svg {
+  flex: none;
+}
+.editor-context
+  .quick-command:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--bg-lighter);
+  color: var(--text-primary);
+}
+.editor-context .quick-command:disabled,
+.menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.context-position {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.context-separator {
+  flex: none;
+  height: 16px;
+  width: 1px;
+  background: var(--border);
+  margin: 0 3px;
+}
+.editor-context input {
+  width: 64px;
+  background: var(--bg-darkest);
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--text-primary);
+}
+.list-options {
+  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+@container (max-width:620px) {
+  .editor-context .quick-command span {
+    display: none;
+  }
+}
+@container (max-width:649.98px) {
+  .table-picker .table-insert {
+    display: none;
+  }
+  .table-picker .menu-panel {
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+  }
+  .table-picker {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+  }
+}
+@container (min-width:650px) {
+  .list-options .compact-option {
+    display: none;
+  }
+}
+.list-options:not(:has(form)) {
+  padding-block: 0;
+}
+.list-options .compact-option {
+  margin-block: 3px;
+}
+.list-options .number-caption {
+  font-weight: 550;
+  color: var(--text-tertiary);
+  padding: 0 6px;
+}
+.list-options .continue {
+  color: var(--accent-hover);
+  background: var(--accent-dim);
+}
+@container (min-width:650px) {
+  .list-options .context-separator {
+    display: none;
+  }
+}
+@container (max-width:649.98px) {
+  .list-options .number-caption {
+    display: none;
+  }
+}
+.workspace [data-tour="toolbar"] {
+  position: relative;
+}
+@container (max-width:340px) {
+  .context-position {
+    display: none;
+  }
+}

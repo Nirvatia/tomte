@@ -426,3 +426,46 @@ describe("utf8ByteLength", () => {
     }
   });
 });
+
+describe("независимые вкладки", () => {
+  it("устаревший снимок не затирает соседний промпт при последовательных записях", async () => {
+    const db = await freshDb();
+    const initial = makeProject();
+    initial.files.push({ ...initial.files[0], name: "B", id: "b" });
+    await db.saveProject(initial);
+    const a = (await db.loadProject(initial.id))!;
+    const b = (await db.loadProject(initial.id))!;
+    a.files = a.files.map((file, i) =>
+      i === 0 ? { ...file, content: "A2" } : file,
+    );
+    await db.saveProject(a, db.SAVE_META);
+    for (const content of ["B2", "B3"]) {
+      b.files = b.files.map((file, i) =>
+        i === 1 ? { ...file, content } : file,
+      );
+      await db.saveProject(b, db.SAVE_META);
+    }
+    expect(
+      (await db.loadProject(initial.id))?.files.map((f) => f.content),
+    ).toEqual(["A2", "B3"]);
+  });
+  it("при конфликте сохраняются оба текста", async () => {
+    const db = await freshDb();
+    const initial = makeProject();
+    await db.saveProject(initial);
+    const a = (await db.loadProject(initial.id))!;
+    const b = (await db.loadProject(initial.id))!;
+    await db.saveProject(
+      { ...a, files: [{ ...a.files[0], content: "first" }] },
+      db.SAVE_META,
+    );
+    await db.saveProject(
+      { ...b, files: [{ ...b.files[0], content: "second" }] },
+      db.SAVE_META,
+    );
+    const texts = (await db.loadProject(initial.id))!.files.map(
+      (f) => f.content,
+    );
+    expect(texts.sort()).toEqual(["first", "second"]);
+  });
+});

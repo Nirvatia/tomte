@@ -101,10 +101,10 @@ export function estimateAttachmentTokens(file: AttachedFile): number {
 // ─── Кэш файлов дерева ────────────────────────────────────────────
 // path -> токены. Содержимое файла читается один раз; все дальнейшие
 // клики по чекбоксам обходятся без диска/сети.
-const treeTokenCache = new Map<string, number>();
+let treeTokenCache = new Map<string, number>();
 
 export function resetTreeTokenCache(): void {
-  treeTokenCache.clear();
+  treeTokenCache = new Map();
 }
 
 export function getCachedTreeTokens(path: string): number | undefined {
@@ -117,7 +117,8 @@ export function getCachedTreeTokens(path: string): number | undefined {
  * повторная попытка будет при следующем пересчёте.
  */
 export async function loadTreeFileTokens(node: TreeNode): Promise<number> {
-  const cached = treeTokenCache.get(node.path);
+  const cache = treeTokenCache;
+  const cached = cache.get(node.path);
   if (cached !== undefined) return cached;
 
   try {
@@ -134,11 +135,11 @@ export async function loadTreeFileTokens(node: TreeNode): Promise<number> {
       content = githubFile.content;
     } else {
       // Содержимого нет (только метаданные) — 0 и не повторять
-      treeTokenCache.set(node.path, 0);
+      cache.set(node.path, 0);
       return 0;
     }
     const tokens = estimateTokens(content);
-    treeTokenCache.set(node.path, tokens);
+    cache.set(node.path, tokens);
     return tokens;
   } catch (error) {
     logWarn(`Could not read tree file ${node.path}`, error);

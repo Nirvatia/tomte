@@ -24,9 +24,13 @@ function escapeHtml(text: string): string {
     .replace(/=/g, "&#61;");
 }
 
-/** Плейсхолдер [LABEL] или [LABEL: что угодно]. Точное совпадение: FILE_1 не ловит FILE_10. */
-function placeholderRegex(label: string): RegExp {
-  return new RegExp(`\\[${label}(?::[^\\]]*)?\\]`, "g");
+function placeholderRegex(label: string, name: string): RegExp {
+  const escaped = name
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("\\[" + label + "(?::\\s*" + escaped + ")?\\]", "g");
 }
 
 function imageBlock(
@@ -67,7 +71,7 @@ export function buildPreviewHtml(
 
   for (const file of files) {
     const label = resolveExportLabel(file, files);
-    const regex = label ? placeholderRegex(label) : null;
+    const regex = label ? placeholderRegex(label, file.name) : null;
     const isReferenced = regex ? regex.test(editorHtml) : false;
     const title = label
       ? `${label}: ${escapeHtml(file.name)}`
@@ -77,8 +81,7 @@ export function buildPreviewHtml(
       if (!file.dataUrl) continue;
       if (isReferenced && regex) {
         stats.usedImages++;
-        result = result.replace(
-          regex,
+        result = result.replace(regex, () =>
           imageBlock(`[${title}]`, file, "preview-image-block"),
         );
       } else {
@@ -99,7 +102,7 @@ export function buildPreviewHtml(
       stats.usedFiles++;
       result = result.replace(
         regex,
-        `<span class="preview-file-placeholder">[${title}]</span>`,
+        () => `<span class="preview-file-placeholder">[${title}]</span>`,
       );
     } else {
       stats.unusedFiles++;

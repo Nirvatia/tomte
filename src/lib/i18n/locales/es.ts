@@ -2,6 +2,43 @@
 import type { Dict } from "../types";
 
 export const es: Dict = {
+  editing: {
+    mixed: "Varios tamaños",
+    changed: "El proyecto cambió. Vuelve a añadir los archivos.",
+    tabHint:
+      "Se necesita un elemento anterior. Pulsa Tab otra vez para salir del editor.",
+    literal: "Pegar sin detectar listas",
+    partialTree:
+      "GitHub devolvió un árbol incompleto. Abre la carpeta local del proyecto para incluir todos los archivos.",
+    localTree:
+      "La copia guarda la estructura de la carpeta local. Vuelve a conectarla tras la importación para leer sus archivos.",
+    exclude: "Excluir archivos no disponibles",
+    largeImage:
+      "Imagen demasiado grande. Acorta el documento o elige otro formato.",
+    nextItem: "Nuevo elemento o salir si está vacío",
+    newLine: "Salto dentro del elemento",
+    number: "Número inicial",
+    restart: "Reiniciar en 1",
+    resume: "Continuar desde {n}",
+    listOptions: "Numeración",
+    apply: "Aplicar",
+    replace: "¿Reemplazar las celdas con contenido?",
+    overwrite: "Se reemplazarán los datos del intervalo.",
+    header: "Fila de encabezado",
+    merge: "Combinar celdas",
+    split: "Dividir celda",
+    row: "Seleccionar fila",
+    column: "Seleccionar columna",
+    clear: "Vaciar celdas",
+    moveUp: "Subir fila",
+    moveDown: "Bajar fila",
+    moveLeft: "Mover columna a la izquierda",
+    moveRight: "Mover columna a la derecha",
+    conflict:
+      "Otra pestaña modificó el prompt. Se guardaron ambas versiones. Vuelve a abrir el proyecto para ver la copia.",
+    removed: "Otra pestaña borró el proyecto. Copia el texto antes de cerrar.",
+    copy: "otra versión",
+  },
   workspace: {
     block: "Bloque de código",
     context: "Contexto",

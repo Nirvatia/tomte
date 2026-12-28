@@ -15,6 +15,14 @@ const turndownService = new TurndownService({
 });
 
 turndownService.use(gfm);
+turndownService.addRule("tablePipes", {
+  filter: ["th", "td"],
+  replacement: (content, node) =>
+    (node.previousSibling ? "" : "|") +
+    " " +
+    content.replace(/\|/g, "\\|") +
+    " |",
+});
 
 turndownService.addRule("strikethrough", {
   // <strike> устарел и не входит в HTMLElementTagNameMap, поэтому фильтр функцией.
@@ -69,6 +77,30 @@ function prepareHtmlForMarkdown(html: string): string {
     }
   });
 
+  // GFM needs a single header row. Preserve complex tables as HTML instead
+  // of flattening merged cells or multi-paragraph content.
+  doc.querySelectorAll("table").forEach((table) => {
+    const first = table.rows[0];
+    if (!first || !Array.from(first.cells).every((c) => c.tagName === "TH"))
+      return;
+    const cells = Array.from(table.querySelectorAll("th,td"));
+    if (
+      cells.some(
+        (c) =>
+          c.querySelector("table,pre,ol,ul,br") ||
+          c.querySelectorAll("p").length > 1 ||
+          Number(c.getAttribute("colspan")) > 1 ||
+          Number(c.getAttribute("rowspan")) > 1,
+      )
+    )
+      return;
+    table.querySelector("colgroup")?.remove();
+    table.createTHead().append(first);
+    for (const c of cells) {
+      const p = c.querySelector("p");
+      if (p) p.replaceWith(...p.childNodes);
+    }
+  });
   return doc.body.innerHTML;
 }
 

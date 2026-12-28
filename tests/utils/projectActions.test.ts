@@ -704,7 +704,7 @@ describe("projectActions", () => {
       await addAttachmentsToProject([added]);
 
       expect(saveProject).toHaveBeenCalledWith(expect.anything(), {
-        attachments: { put: [added] },
+        attachments: { put: [{ ...added, refNumber: 2 }] },
       });
     });
 
@@ -716,7 +716,7 @@ describe("projectActions", () => {
       await removeAttachmentFromProject("a1");
 
       expect(saveProject).toHaveBeenCalledWith(expect.anything(), {
-        attachments: { delete: new Set(["a1"]) },
+        attachments: { delete: new Set(["a1"]), put: [] },
       });
     });
 
@@ -922,7 +922,7 @@ describe("projectActions", () => {
       ]);
       expect(get(selectedFileIds).has("b")).toBe(true);
       expect(saveProject).toHaveBeenLastCalledWith(expect.anything(), {
-        attachments: { put: [b] },
+        attachments: { put: [{ ...b, refNumber: 2 }] },
       });
     });
 

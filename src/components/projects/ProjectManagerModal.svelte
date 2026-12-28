@@ -97,6 +97,8 @@
       // последние мгновения, иначе он не попадёт в архив.
       await flushPendingEditorSave();
       const full = await loadProject(project.id);
+      if (full?.projectTreeSource && !full.githubConfig)
+        notifyInfo($t("editing.localTree"));
       if (full) exportProjectBackup(full);
     } catch (error) {
       logError("Failed to export backup", error);
@@ -116,6 +118,8 @@
       const bytes = new Uint8Array(await file.arrayBuffer());
       const project = await importProjectBackup(bytes);
       notifyInfo($t("backup.imported", { name: project.name }));
+      if (project.projectTreeSource && !project.githubConfig)
+        notifyInfo($t("editing.localTree"));
       await loadProjects();
     } catch (error) {
       logError("Failed to import backup", error);

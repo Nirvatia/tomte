@@ -23,11 +23,12 @@ const RUNTIME_CACHE = `runtime-${version}`;
 
 // Сборка обязана встать целиком, оболочки — по одной: отсутствующий
 // fallback-файл не должен ронять установку.
-// Из шрифтов прекэшируем только латиницу и кириллицу (язык интерфейса):
-// остальные наборы (latin-ext, greek, vietnamese…) браузер запросит, только
-// если такие символы встретятся в тексте, и они лягут в кэш по запросу.
+// Для текста интерфейса достаточно латиницы и кириллицы. Экспорт PNG
+// встраивает все подмножества JetBrains Mono даже для короткой таблицы.
 const isPrecachedAsset = (path: string) =>
-  !path.endsWith(".woff2") || /-(latin|cyrillic)-wght-/.test(path);
+  !path.endsWith(".woff2") ||
+  path.includes("jetbrains-mono-") ||
+  /-(latin|cyrillic)-wght-/.test(path);
 const BUILD_ASSETS = build.filter(isPrecachedAsset);
 const SHELL_PAGES = ["index.html", "200.html"];
 

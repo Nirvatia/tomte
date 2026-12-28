@@ -93,9 +93,14 @@
   </div>
 
   <div class="min-w-0 flex-1">
-    <p class="truncate text-ui font-medium text-[var(--text-primary)]">
+    <button
+      type="button"
+      class="block max-w-full truncate text-left text-ui font-medium text-[var(--text-primary)] hover:text-[var(--accent-hover)]"
+      onclick={handleInsertPlaceholderClick}
+      title={$t("tree.insertRef")}
+    >
       {file.name}
-    </p>
+    </button>
 
     <div class="mt-[3px] flex items-center gap-2">
       <p class="text-caption text-[var(--text-tertiary)]">

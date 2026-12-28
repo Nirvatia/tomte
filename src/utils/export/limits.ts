@@ -35,6 +35,7 @@ export function validateExportFileCount(
 export function validateExportLimits(
   format: ExportFormat,
   files: AttachedFile[],
+  editorHtml = "",
 ): void {
   validateExportFileCount(format, files.length);
   if (format === "md") return;
@@ -43,8 +44,21 @@ export function validateExportLimits(
 
   const totalChars = files.reduce(
     (sum, file) => sum + (file.content?.length || 0),
+    editorHtml
+      ? (new DOMParser().parseFromString(editorHtml, "text/html").body
+          .textContent?.length ?? 0)
+      : 0,
+  );
+  const imageBytes = files.reduce(
+    (sum, file) => sum + (file.dataUrl?.length ?? 0) * 0.75,
     0,
   );
+  const pixels = files.reduce(
+    (sum, file) => sum + (file.width ?? 0) * (file.height ?? 0),
+    0,
+  );
+  if (imageBytes > 32 * 1024 * 1024 || pixels > 64000000)
+    throw new ExportLimitError(translate("editing.largeImage"));
 
   if (totalChars > limits.maxChars) {
     const sizeInKb = (totalChars / 1024).toFixed(1);

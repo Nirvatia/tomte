@@ -2,6 +2,7 @@
 export type ExportFormat = "md" | "pdf" | "docx" | "docx-gost" | "png";
 
 export interface AttachedFile {
+  refNumber?: number;
   id: string;
   name: string;
   size: number;
@@ -90,6 +91,7 @@ export interface ProjectTreeSource {
 
 /** Проект IDE: набор файлов промптов + вложения + дерево проекта */
 export interface Project {
+  attachmentCounters?: { FILE: number; IMAGE: number };
   id: string;
   name: string;
   files: PromptFile[];

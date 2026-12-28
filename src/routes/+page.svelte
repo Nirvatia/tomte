@@ -85,7 +85,7 @@
     editor
       .chain()
       .focus()
-      .insertContent(placeholder + " ")
+      .insertContent({ type: "text", text: placeholder + " " })
       .run();
   }
 

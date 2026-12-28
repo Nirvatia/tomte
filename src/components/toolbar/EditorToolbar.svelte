@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { listContext, setNumber, toggleListKind } from "$lib/tiptap/lists";
+  import { tableContext, addAt, selectAxis } from "$lib/tiptap/tables";
+  import { Rows3, Columns3, Plus, ArrowRight } from "@lucide/svelte";
   import { t } from "$lib/i18n";
   import {
     Bold,
@@ -46,24 +49,31 @@
 
   let { editor = null }: Props = $props();
 
-  let state = $state(EMPTY_TOOLBAR_STATE);
+  let list = $state<ReturnType<typeof listContext>>(null);
+  let grid = $state<ReturnType<typeof tableContext>>(null);
+  let picker: TablePicker;
+  let number = $state<number | undefined>(1);
+  let toolbar = $state(EMPTY_TOOLBAR_STATE);
 
   $effect(() => {
     if (!editor) return;
     const current = editor;
-    const update = () => (state = readToolbarState(current));
+    const update = () => {
+      if (current.isDestroyed) return;
+      toolbar = readToolbarState(current);
+      const next = listContext(current);
+      list = next;
+      grid = tableContext(current.state);
+      number = next?.start;
+    };
     update();
-    current.on("update", update);
-    current.on("selectionUpdate", update);
     current.on("transaction", update);
     return () => {
-      current.off("update", update);
-      current.off("selectionUpdate", update);
       current.off("transaction", update);
     };
   });
 
-  const isOn = (key: string) => state.active.has(key);
+  const isOn = (key: string) => toolbar.active.has(key);
 
   /** Команда редактора с возвратом фокуса в текст. */
   function run(command: (chain: ChainedCommands) => ChainedCommands) {
@@ -94,7 +104,7 @@
     <ToolbarButton
       label={$t("common.undo")}
       hint={$t("toolbar.undoHint")}
-      disabled={!state.canUndo}
+      disabled={!toolbar.canUndo}
       onclick={() => run((c) => c.undo())}
     >
       <Undo2 size={18} />
@@ -102,7 +112,7 @@
     <ToolbarButton
       label={$t("common.redo")}
       hint={$t("toolbar.redoHint")}
-      disabled={!state.canRedo}
+      disabled={!toolbar.canRedo}
       onclick={() => run((c) => c.redo())}
     >
       <Redo2 size={18} />
@@ -196,25 +206,27 @@
     <ToolbarButton
       label={$t("toolbar.bulletList")}
       active={isOn("bulletList")}
-      onclick={() => run((c) => c.toggleBulletList())}
+      onclick={() => editor && toggleListKind(editor, false)}
     >
       <List size={18} />
     </ToolbarButton>
     <ToolbarButton
       label={$t("toolbar.orderedList")}
       active={isOn("orderedList")}
-      onclick={() => run((c) => c.toggleOrderedList())}
+      onclick={() => editor && toggleListKind(editor, true)}
     >
       <ListOrdered size={18} />
     </ToolbarButton>
     <ToolbarButton
       label={$t("toolbar.outdent")}
+      disabled={!list?.outdent}
       onclick={() => run((c) => c.liftListItem("listItem"))}
     >
       <ListIndentDecrease size={18} />
     </ToolbarButton>
     <ToolbarButton
       label={$t("toolbar.indent")}
+      disabled={!list?.indent}
       onclick={() => run((c) => c.sinkListItem("listItem"))}
     >
       <ListIndentIncrease size={18} />
@@ -226,29 +238,12 @@
     >
       <Quote size={18} />
     </ToolbarButton>
-    <TablePicker {editor} />
   </div>
-
-  {#if state.isInsideTable}
-    <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
-    <div class="shrink-0 animate-fade-in">
-      <TableActionsMenu {editor} />
-    </div>
-  {/if}
+  <TablePicker bind:this={picker} {editor} />
 
   <span class="flex-1"></span>
-  <!-- Копировать/очистить видны на любой ширине. В таблице на самой узкой
-       ширине они уступают место кнопке действий с таблицей. -->
-  <div
-    class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)] {state.isInsideTable
-      ? 'hidden @min-[455px]:block'
-      : ''}"
-  ></div>
-  <div
-    class="items-center gap-0.5 {state.isInsideTable
-      ? 'hidden @min-[455px]:flex'
-      : 'flex'}"
-  >
+  <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
+  <div class="items-center gap-0.5 flex">
     <ToolbarButton
       label={$t("toolbar.copyText")}
       onclick={() => copyEditorText(editor)}
@@ -309,15 +304,38 @@
       class="menu-item fallback-lists"
       type="button"
       role="menuitem"
-      onclick={() => run((c) => c.toggleBulletList())}
+      onclick={() => editor && toggleListKind(editor, false)}
       ><List size={16} />{$t("toolbar.bulletList")}</button
     >
     <button
       class="menu-item fallback-lists"
       type="button"
       role="menuitem"
-      onclick={() => run((c) => c.toggleOrderedList())}
+      onclick={() => editor && toggleListKind(editor, true)}
       ><ListOrdered size={16} />{$t("toolbar.orderedList")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      disabled={!list?.indent}
+      onclick={() => run((c) => c.sinkListItem("listItem"))}
+      ><ListIndentIncrease size={16} />{$t("toolbar.indent")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      disabled={!list?.outdent}
+      onclick={() => run((c) => c.liftListItem("listItem"))}
+      ><ListIndentDecrease size={16} />{$t("toolbar.outdent")}</button
+    >
+    <button
+      class="menu-item fallback-lists"
+      type="button"
+      role="menuitem"
+      onclick={() => picker.show()}
+      ><Rows3 size={16} />{$t("table.insert")}</button
     >
     <button
       class="menu-item fallback-lists"
@@ -343,3 +361,132 @@
     >
   </Dropdown>
 </div>
+
+{#if editor && grid}
+  <div class="editor-context" role="group" aria-label={$t("toolbar.table")}>
+    <TableActionsMenu {editor} {grid} />
+    <span class="context-position">{grid.top + 1} × {grid.left + 1}</span>
+    <button
+      type="button"
+      class="quick-command"
+      title={$t("editing.row")}
+      aria-label={$t("editing.row")}
+      onclick={() => selectAxis(editor!, true)}><Rows3 size={15} /></button
+    >
+    <button
+      type="button"
+      class="quick-command"
+      title={$t("editing.column")}
+      aria-label={$t("editing.column")}
+      onclick={() => selectAxis(editor!, false)}><Columns3 size={15} /></button
+    >
+    <span class="context-separator"></span>
+    <button
+      type="button"
+      class="quick-command"
+      aria-label={$t("toolbar.rowBelow")}
+      title={$t("toolbar.rowBelow")}
+      onclick={() => addAt(editor!, "row", true)}
+      ><Plus size={12} /><Rows3 size={15} /><span>{$t("toolbar.rowBelow")}</span
+      ></button
+    >
+    <button
+      type="button"
+      class="quick-command"
+      aria-label={$t("toolbar.colRight")}
+      title={$t("toolbar.colRight")}
+      onclick={() => addAt(editor!, "col", true)}
+      ><Plus size={12} /><Columns3 size={15} /><span
+        >{$t("toolbar.colRight")}</span
+      ></button
+    >
+  </div>
+{:else if editor && list}
+  <div
+    class="editor-context list-options"
+    role="group"
+    aria-label={$t("editing.listOptions")}
+  >
+    <button
+      class="quick-command compact-option"
+      type="button"
+      title={$t("toolbar.bulletList")}
+      aria-label={$t("toolbar.bulletList")}
+      aria-pressed={list.inList && !list.ordered}
+      onclick={() => editor && toggleListKind(editor, false)}
+      ><List size={16} /></button
+    >
+    <button
+      class="quick-command compact-option"
+      type="button"
+      title={$t("toolbar.orderedList")}
+      aria-label={$t("toolbar.orderedList")}
+      aria-pressed={list.ordered}
+      onclick={() => editor && toggleListKind(editor, true)}
+      ><ListOrdered size={16} /></button
+    >
+    {#if list.inList}
+      <button
+        type="button"
+        class="quick-command compact-option"
+        disabled={!list.outdent}
+        title={$t("toolbar.outdent")}
+        aria-label={$t("toolbar.outdent")}
+        onclick={() => run((c) => c.liftListItem("listItem"))}
+        ><ListIndentDecrease size={16} /></button
+      >
+      <button
+        type="button"
+        class="quick-command compact-option"
+        disabled={!list.indent}
+        title={$t("toolbar.indent")}
+        aria-label={$t("toolbar.indent")}
+        onclick={() => run((c) => c.sinkListItem("listItem"))}
+        ><ListIndentIncrease size={16} /></button
+      >
+    {/if}
+    {#if list.ordered || !list.inList}
+      <span class="context-separator"></span>
+      <span class="number-caption">{$t("editing.listOptions")}</span>
+      {#if list.next}
+        <button
+          class="quick-command continue"
+          type="button"
+          onclick={() => setNumber(editor!, list!.next!, true)}
+          >{$t("editing.resume", { n: list.next })}</button
+        >
+      {/if}
+      <button
+        class="quick-command"
+        type="button"
+        onclick={() => setNumber(editor!, 1)}>{$t("editing.restart")}</button
+      >
+      <form
+        class="flex shrink-0 items-center"
+        onsubmit={(e) => {
+          e.preventDefault();
+          if (number) setNumber(editor!, number);
+        }}
+      >
+        <input
+          type="number"
+          min="1"
+          max="99999999"
+          required
+          bind:value={number}
+          aria-label={$t("editing.number")}
+          title={$t("editing.number")}
+          onkeydown={(e) => {
+            if (e.key === "Escape") editor?.commands.focus();
+          }}
+        />
+        <button
+          type="submit"
+          class="quick-command"
+          title={$t("editing.apply")}
+          aria-label={$t("editing.apply")}><ArrowRight size={14} /></button
+        >
+      </form>
+    {/if}
+  </div>
+{/if}

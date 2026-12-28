@@ -119,7 +119,12 @@
 
     try {
       const filesToExport = await collectExportFiles(format);
-      if (!html.trim() && filesToExport.length === 0) {
+      const body = new DOMParser().parseFromString(html, "text/html").body;
+      if (
+        !body.textContent?.trim() &&
+        !body.querySelector("img,table,hr") &&
+        filesToExport.length === 0
+      ) {
         throw new Error($t("export.nothing"));
       }
 

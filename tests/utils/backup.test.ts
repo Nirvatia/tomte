@@ -146,3 +146,18 @@ describe("бэкап проекта (10.1)", () => {
     expect(() => parseBackup(archive)).toThrow(/верси/i);
   });
 });
+
+it("восстанавливает историю по новым id и сохраняет номера ссылок", () => {
+  const source = sampleProject();
+  source.fileVersions = {
+    f2: [{ id: "v", content: "earlier", createdAt: source.createdAt }],
+  };
+  source.attachments[0].refNumber = 5;
+  source.attachmentCounters = { FILE: 6, IMAGE: 2 };
+  const restored = parseBackup(buildBackup(source));
+  expect(restored.fileVersions?.[restored.files[1].id][0].content).toBe(
+    "earlier",
+  );
+  expect(restored.attachments[0].refNumber).toBe(5);
+  expect(restored.attachmentCounters).toEqual({ FILE: 6, IMAGE: 2 });
+});

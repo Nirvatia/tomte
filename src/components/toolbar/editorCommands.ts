@@ -1,3 +1,4 @@
+import { plainText } from "$lib/tiptap/lists";
 import type { Editor } from "@tiptap/core";
 
 import { translate } from "$lib/i18n";
@@ -58,7 +59,9 @@ export function readToolbarState(editor: Editor): ToolbarState {
 
 export function copyEditorText(editor: Editor | null): void {
   if (!editor) return;
-  void navigator.clipboard.writeText(editor.getText());
+  void navigator.clipboard.writeText(
+    plainText(editor.state.doc).replace(/\n+$/, ""),
+  );
 }
 
 export async function confirmClearText(editor: Editor | null): Promise<void> {

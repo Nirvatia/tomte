@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { insertTag } from "$lib/tiptap/tag";
   import { t } from "$lib/i18n";
   import { Pencil, Plus, Star, TextQuote } from "@lucide/svelte";
 
@@ -35,11 +36,7 @@
 
   function applyTag(tag: Tag) {
     if (!editor) return;
-    const currentText = editor.getText();
-    const prefix =
-      currentText.length > 0 && !currentText.endsWith("\n") ? "\n" : "";
-    const textToInsert = prefix + tag.value + "\n";
-    editor.chain().focus().insertContent(textToInsert).run();
+    insertTag(editor, tag.value);
   }
 
   function handleCreate(name: string, value: string) {

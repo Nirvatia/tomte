@@ -4,6 +4,7 @@ import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 import type { Project, AttachedFile, ProjectTreeSource } from "../types";
 import { PROJECT_SIZE_LIMIT } from "../types";
 import type { TreeNode } from "./projectTree";
+import { notifyInfo } from "$lib/notify";
 import { logError } from "$lib/log";
 
 /*
@@ -38,6 +39,7 @@ interface StoredProjectMeta extends Omit<
 > {
   /** Порядок вложений. Сами вложения лежат в attachments. */
   attachmentIds: string[];
+  revision?: number;
   hasTree: boolean;
 }
 
@@ -145,8 +147,19 @@ export function stripGithubTokens(nodes: TreeNode[]): TreeNode[] {
   });
 }
 
-function toMeta(project: Project): StoredProjectMeta {
-  const { attachments, projectTreeSource, ...rest } = project;
+// Only held by this open copy. Object spread carries the baseline forward,
+// while IndexedDB, backups and project duplication never persist it.
+const baseline = Symbol("project baseline");
+type OpenProject = Project & { [baseline]?: StoredProjectMeta };
+class DeletedProject extends Error {}
+
+function toMeta(project: OpenProject): StoredProjectMeta {
+  const {
+    attachments,
+    projectTreeSource,
+    [baseline]: _base,
+    ...rest
+  } = project;
   return {
     ...rest,
     attachmentIds: (attachments ?? []).map((a) => a.id),
@@ -200,6 +213,106 @@ function toSummary(meta: StoredProjectMeta): ProjectSummary {
   };
 }
 
+// Apply the local delta to the latest snapshot inside the write transaction.
+// Keep the original local view as the next baseline: unobserved remote changes
+// must not look like local deletions on the next save.
+function mergeProject(
+  base: StoredProjectMeta,
+  local: StoredProjectMeta,
+  remote: StoredProjectMeta,
+) {
+  const before = new Map(base.files.map((f) => [f.id, f]));
+  const other = new Map(remote.files.map((f) => [f.id, f]));
+  const files: Project["files"] = [];
+  let conflict = false;
+  for (const f of local.files) {
+    const old = before.get(f.id);
+    const current = other.get(f.id);
+    other.delete(f.id);
+    if (!old) {
+      files.push(f);
+      continue;
+    }
+    if (!current) {
+      if (old.content !== f.content || old.name !== f.name) {
+        files.push(f);
+        conflict = true;
+      }
+      continue;
+    }
+    if (old.content === f.content && old.name === f.name) {
+      files.push(current);
+      continue;
+    }
+    files.push({
+      ...f,
+      content: old.content === f.content ? current.content : f.content,
+      name: old.name === f.name ? current.name : f.name,
+    });
+    if (
+      old.content !== f.content &&
+      current.content !== old.content &&
+      current.content !== f.content
+    ) {
+      conflict = true;
+      const id = crypto.randomUUID();
+      files.push({
+        ...current,
+        id,
+        name:
+          current.name +
+          " (" +
+          translate("editing.copy") +
+          " " +
+          id.slice(0, 6) +
+          ")",
+      });
+    }
+  }
+  for (const f of other.values()) {
+    const old = before.get(f.id);
+    if (!old || f.content !== old.content || f.name !== old.name) files.push(f);
+  }
+  const removed = new Set(
+    base.attachmentIds.filter((id) => !local.attachmentIds.includes(id)),
+  );
+  const ids =
+    remote.attachmentIds.join() === base.attachmentIds.join()
+      ? [...local.attachmentIds]
+      : remote.attachmentIds.filter((id) => !removed.has(id));
+  for (const id of local.attachmentIds)
+    if (!base.attachmentIds.includes(id) && !ids.includes(id)) ids.push(id);
+  const size = (list: Project["files"]) =>
+    list.reduce((sum, f) => sum + estimatePromptFileSize(f), 0);
+  const meta = {
+    ...local,
+    files,
+    attachmentIds: ids,
+    totalSize:
+      remote.totalSize +
+      local.totalSize -
+      base.totalSize +
+      size(files) -
+      size(remote.files) -
+      size(local.files) +
+      size(base.files),
+    name: local.name === base.name ? remote.name : local.name,
+  };
+  for (const key of [
+    "fileVersions",
+    "treeFilter",
+    "githubConfig",
+    "hasTree",
+    "attachmentCounters",
+  ] as const) {
+    if (base[key] === local[key]) {
+      if (key in remote) Object.assign(meta, { [key]: remote[key] });
+      else delete meta[key];
+    }
+  }
+  return { meta, conflict };
+}
+
 export async function saveProject(
   project: Project,
   changes: ProjectSaveChanges = SAVE_ALL,
@@ -207,16 +320,28 @@ export async function saveProject(
   try {
     const db = await getDB();
     const tx = db.transaction([PROJECTS, ATTACHMENTS, TREES], "readwrite");
-    const ops: Promise<unknown>[] = [
-      tx.objectStore(PROJECTS).put(toMeta(project)),
-    ];
+    const store = tx.objectStore(PROJECTS);
+    const local = toMeta(project);
+    const base = (project as OpenProject)[baseline];
+    const current =
+      base?.id === project.id
+        ? ((await store.get(project.id)) as StoredProjectMeta | undefined)
+        : undefined;
+    if (base?.id === project.id && !current)
+      throw new DeletedProject(translate("editing.removed"));
+    const diverged = base && current && current.revision !== base.revision;
+    const { meta, conflict } = diverged
+      ? mergeProject(base, local, current)
+      : { meta: local, conflict: false };
+    meta.revision = (current?.revision ?? 0) + 1;
+    const ops: Promise<unknown>[] = [store.put(meta)];
 
     const attachmentStore = tx.objectStore(ATTACHMENTS);
     if (changes.attachments === "all") {
       const oldKeys = await attachmentStore
         .index(BY_PROJECT)
         .getAllKeys(project.id);
-      const keep = new Set((project.attachments ?? []).map((a) => a.id));
+      const keep = new Set(meta.attachmentIds);
       for (const key of oldKeys) {
         if (!keep.has(key as string)) ops.push(attachmentStore.delete(key));
       }
@@ -241,7 +366,13 @@ export async function saveProject(
     }
 
     await Promise.all([...ops, tx.done]);
+    // After a merge the in-memory view can still differ from the database.
+    // Reconcile it on subsequent writes until this copy is reloaded.
+    if (diverged) local.revision = -1;
+    (project as OpenProject)[baseline] = local;
+    if (conflict) notifyInfo(translate("editing.conflict"));
   } catch (error) {
+    if (error instanceof DeletedProject) throw error;
     logError("Failed to save project to IndexedDB", error);
     throw new Error(translate("errors.saveQuota"));
   }
@@ -274,8 +405,17 @@ export async function loadProject(id: string): Promise<Project | null> {
     ordered.push(fromAttachmentRecord(record));
   }
 
-  const { attachmentIds: _ids, hasTree: _hasTree, ...rest } = meta;
-  const project: Project = { ...rest, attachments: ordered };
+  const {
+    attachmentIds: _ids,
+    hasTree: _hasTree,
+    revision: _revision,
+    ...rest
+  } = meta;
+  const project: OpenProject = {
+    ...rest,
+    attachments: ordered,
+    [baseline]: meta,
+  };
   if (treeRecord) {
     project.projectTreeSource = treeRecord.source;
   }

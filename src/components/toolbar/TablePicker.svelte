@@ -10,11 +10,16 @@
   let { editor = null }: Props = $props();
 
   const GRID_SIZE = 8;
+  let header = $state(true);
   let isOpen = $state(false);
   let hoveredRow = $state(0);
   let hoveredCol = $state(0);
   let container = $state<HTMLDivElement | null>(null);
 
+  export function show() {
+    isOpen = false;
+    toggle();
+  }
   function toggle() {
     isOpen = !isOpen;
     if (isOpen) {
@@ -36,14 +41,18 @@
     if (!editor) return;
     editor
       .chain()
-      .focus()
-      .insertTable({ rows: row + 1, cols: col + 1, withHeaderRow: true })
+      .insertTable({ rows: row + 1, cols: col + 1, withHeaderRow: header })
       .run();
+    editor.view.focus();
     close();
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (!isOpen) return;
+    if (
+      !isOpen ||
+      (event.target instanceof HTMLInputElement && event.key !== "Escape")
+    )
+      return;
     if (event.key === "Escape") {
       event.preventDefault();
       close();
@@ -65,7 +74,7 @@
     }
   }
 
-  function handleClickOutside(event: MouseEvent) {
+  function handleClickOutside(event: PointerEvent) {
     if (isOpen && container && !container.contains(event.target as Node)) {
       close();
     }
@@ -79,13 +88,15 @@
     "w-8 h-8 flex items-center justify-center rounded-md text-[var(--text-secondary)] transition-all duration-150 hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] relative";
 </script>
 
-<svelte:window onclick={handleClickOutside} onkeydown={handleKeydown} />
+<svelte:window onpointerdown={handleClickOutside} onkeydown={handleKeydown} />
 
-<div bind:this={container} class="relative">
+<div bind:this={container} class="relative table-picker">
   <button
     type="button"
     onclick={toggle}
-    class="{BTN_BASE} {editor?.isActive('table') ? 'tb-active' : ''}"
+    class="table-insert {BTN_BASE} {editor?.isActive('table')
+      ? 'tb-active'
+      : ''}"
     aria-label={$t("table.insert")}
     title={$t("table.insert")}
     aria-haspopup="dialog"
@@ -119,7 +130,7 @@
                 col,
               )
                 ? 'bg-[var(--accent)]'
-                : 'bg-[var(--bg-light)] hover:bg-[var(--accent)]'}"
+                : 'bg-[var(--bg-darkest)] hover:bg-[var(--accent)]'}"
               aria-label={$t("table.cell", { rows: row + 1, cols: col + 1 })}
             ></button>
           {/each}
@@ -130,6 +141,11 @@
       >
         {hoveredRow + 1} × {hoveredCol + 1}
       </div>
+      <label class="mt-2 flex items-center gap-2 text-ui"
+        ><input type="checkbox" bind:checked={header} />{$t(
+          "editing.header",
+        )}</label
+      >
     </div>
   {/if}
 </div>

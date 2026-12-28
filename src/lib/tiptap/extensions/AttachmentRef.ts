@@ -10,7 +10,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
  * по классу .attachment-ref — здесь только отрисовка.
  */
 
-export const ATTACHMENT_REF_RE = /\[(IMAGE|FILE)_(\d+)\]/g;
+export const ATTACHMENT_REF_RE = /\[(IMAGE|FILE)_(\d+)(?::\s*([^\]\n]*))?\]/g;
 
 export const attachmentRefKey = new PluginKey<{
   decorations: DecorationSet;
@@ -30,12 +30,13 @@ function buildDecorations(doc: PMNode, known: Set<string>): DecorationSet {
     let match: RegExpExecArray | null;
     while ((match = ATTACHMENT_REF_RE.exec(node.text)) !== null) {
       const label = `${match[1]}_${match[2]}`;
+      const valid = known.has(match[3] ? label + ": " + match[3] : label);
       const from = position + match.index;
       const to = from + match[0].length;
       decorations.push(
         Decoration.inline(from, to, {
-          class: `attachment-ref${known.has(label) ? "" : " is-broken"}`,
-          "data-label": label,
+          class: `attachment-ref${valid ? "" : " is-broken"}`,
+          "data-label": valid ? label : match[0].slice(1, -1),
         }),
       );
     }

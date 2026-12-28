@@ -1,5 +1,11 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
+  import { notifyInfo } from "$lib/notify";
+  import { translate } from "$lib/i18n";
+  import { syncSelection } from "$lib/tiptap/selection";
+  import { parseList } from "$lib/tiptap/lists";
+  import { pasteCells } from "$lib/tiptap/tables";
+  import { closeHistory } from "@tiptap/pm/history";
   import { Editor } from "@tiptap/core";
 
   import { buildExtensions } from "../../lib/tiptap/config";
@@ -35,10 +41,13 @@
   let editor: Editor | null = $state(null);
   let editorElement: HTMLDivElement;
 
-  let isProgrammaticUpdate = false;
-
+  let literalPaste = false;
+  let allowTabExit = false;
   onMount(() => {
     editor = new Editor({
+      onSelectionUpdate: () => {
+        allowTabExit = false;
+      },
       element: editorElement,
       extensions: buildExtensions(),
       content,
@@ -58,9 +67,64 @@
           if (label) onAttachmentRefClick(label);
           return true;
         },
-        // Ловим только вставку в сам редактор: картинка, вставленная
-        // в модалку или поле ввода, не должна становиться вложением.
-        handlePaste: (_view, event) => {
+        handleKeyDown: (view, event) => {
+          if (
+            event.key === "Enter" ||
+            event.key === "Tab" ||
+            event.key === "Backspace" ||
+            event.key === "Delete" ||
+            event.metaKey ||
+            event.ctrlKey
+          )
+            syncSelection(view);
+          if (
+            event.key === "Tab" &&
+            !event.shiftKey &&
+            !allowTabExit &&
+            editor?.isActive("listItem") &&
+            !editor.isActive("table") &&
+            !editor.can().sinkListItem("listItem")
+          ) {
+            allowTabExit = true;
+            notifyInfo(translate("editing.tabHint"));
+            return true;
+          }
+          allowTabExit = false;
+          literalPaste =
+            event.shiftKey &&
+            (event.ctrlKey || event.metaKey) &&
+            event.code === "KeyV";
+          return false;
+        },
+        handlePaste: (view, event) => {
+          syncSelection(view);
+          const text = event.clipboardData?.getData("text/plain");
+          if (literalPaste) {
+            literalPaste = false;
+            return false;
+          }
+          if (
+            text &&
+            editor &&
+            !view.state.selection.$from.parent.type.spec.code &&
+            !editor.isActive("codeBlock") &&
+            !editor.isActive("code")
+          ) {
+            if (pasteCells(view, text)) return true;
+            if (
+              !event.clipboardData?.getData("text/html") &&
+              !editor.isActive("listItem") &&
+              view.state.selection.$from.parent.type.name === "paragraph"
+            ) {
+              const list = parseList(text);
+              if (list) {
+                view.dispatch(closeHistory(view.state.tr));
+                const inserted = editor.commands.insertContent(list);
+                view.dispatch(closeHistory(view.state.tr));
+                return inserted;
+              }
+            }
+          }
           if (!onPasteImages) return false;
           const files = imageFilesFromClipboard(event.clipboardData);
           if (files.length === 0) return false;
@@ -69,7 +133,6 @@
         },
       },
       onUpdate: ({ editor: currentEditor }) => {
-        if (isProgrammaticUpdate) return;
         onUpdate({
           html: currentEditor.getHTML(),
           text: currentEditor.getText(),
@@ -84,15 +147,6 @@
 
   onDestroy(() => {
     editor?.destroy();
-  });
-
-  $effect(() => {
-    if (editor && content !== editor.getHTML()) {
-      isProgrammaticUpdate = true;
-      editor.commands.setContent(content);
-      isProgrammaticUpdate = false;
-      onContentLoaded(editor.storage.characterCount.characters());
-    }
   });
 
   $effect(() => {

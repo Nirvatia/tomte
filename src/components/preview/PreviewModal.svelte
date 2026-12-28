@@ -8,7 +8,7 @@
     Image as ImageIcon,
     X,
   } from "@lucide/svelte";
-  import { isPreviewOpen } from "../../stores";
+  import { selectedFileIds, isPreviewOpen } from "../../stores";
   import { buildPreviewHtml } from "../../utils/preview";
   import { markdownParts } from "../../utils/export/md";
   import { collectExportFiles } from "../../utils/export/selection";
@@ -29,6 +29,20 @@
   let markdown = $state<string | null>(null);
   let showMarkdown = $state(false);
   let copied = $state(false);
+  const unavailable = $derived(
+    files?.filter((f) =>
+      f.type === "image" ? !f.dataUrl : f.content === undefined,
+    ) ?? [],
+  );
+  function exclude() {
+    const ids = new Set(unavailable.map((f) => f.id));
+    selectedFileIds.update(
+      (current) => new Set([...current].filter((id) => !ids.has(id))),
+    );
+    files = files?.filter((f) => !ids.has(f.id)) ?? null;
+    markdown =
+      showMarkdown && files ? markdownParts(editorHtml, files).join("") : null;
+  }
   const previewData = $derived(files && buildPreviewHtml(editorHtml, files));
   $effect(() => {
     if (!$isPreviewOpen) return;
@@ -110,6 +124,21 @@
     {:else if !previewData}
       <p class="p-6" role="status">{$t("common.loading")}</p>
     {:else}
+      {#if unavailable.length}
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-label text-[var(--warning)]"
+          role="alert"
+        >
+          <span
+            >{$t("export.fileUnavailable", {
+              path: unavailable.map((f) => f.name).join(", "),
+            })}</span
+          >
+          <button type="button" class="underline" onclick={exclude}
+            >{$t("editing.exclude")}</button
+          >
+        </div>
+      {/if}
       {#if findVariables(editorHtml).length}
         <p class="px-6 pt-3 text-label text-[var(--warning)]">
           {$t("workspace.variables")}

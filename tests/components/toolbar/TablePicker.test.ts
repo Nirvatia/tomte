@@ -8,13 +8,13 @@ import TablePicker from "../../../src/components/toolbar/TablePicker.svelte";
 function makeEditorMock() {
   const run = vi.fn();
   const insertTable = vi.fn(() => ({ run }));
-  const focus = vi.fn(() => ({ insertTable }));
-  const chain = vi.fn(() => ({ focus }));
+  const focus = vi.fn();
+  const chain = vi.fn(() => ({ insertTable }));
   const isActive = vi.fn(() => false);
 
   return {
     chain,
-    focus,
+    view: { focus },
     insertTable,
     run,
     isActive,

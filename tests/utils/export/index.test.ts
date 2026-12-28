@@ -36,7 +36,11 @@ describe("exportFile", () => {
 
   it("вызывает validateExportLimits перед экспортом", async () => {
     await exportFile("md", "<p>text</p>", files, "test");
-    expect(validateExportLimits).toHaveBeenCalledWith("md", files);
+    expect(validateExportLimits).toHaveBeenCalledWith(
+      "md",
+      files,
+      "<p>text</p>",
+    );
   });
 
   it("вызывает exportToMD для формата md", async () => {

@@ -1,4 +1,6 @@
 import { translate } from "$lib/i18n";
+import { CellFocus } from "./tables";
+import { ListInput } from "./lists";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
@@ -30,6 +32,8 @@ export function buildExtensions(
       link: false,
       underline: false,
     }),
+    ListInput,
+    CellFocus,
     Underline,
     TextStyle,
     FontSize,

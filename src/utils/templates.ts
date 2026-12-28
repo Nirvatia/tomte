@@ -9,37 +9,68 @@
 
 const VARIABLE_RE = /\{\{\s*([\p{L}\p{N}_-]+)\s*\}\}/gu;
 
-/** Уникальные имена переменных в порядке появления. */
-export function findVariables(html: string): string[] {
-  const found: string[] = [];
-  const seen = new Set<string>();
-  for (const match of html.matchAll(VARIABLE_RE)) {
-    const name = match[1];
-    if (!seen.has(name)) {
-      seen.add(name);
-      found.push(name);
+// Index text runs, not HTML. Marks may split a variable, block boundaries
+// and hard breaks may not. Apply substitutions backwards to keep offsets stable.
+function variables(html: string, values?: Record<string, string>) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const names = new Set<string>();
+  const runs: Text[][] = [];
+  let run: Text[] = [];
+  function visit(node: Node) {
+    if (node.nodeType === 3) {
+      run.push(node as Text);
+      return;
+    }
+    const boundary = /^(P|DIV|LI|H[1-6]|PRE|TD|TH|BR|IMG|HR)$/.test(
+      node.nodeName,
+    );
+    if (boundary && run.length) {
+      runs.push(run);
+      run = [];
+    }
+    node.childNodes.forEach(visit);
+    if (boundary && run.length) {
+      runs.push(run);
+      run = [];
     }
   }
-  return found;
+  visit(doc.body);
+  if (run.length) runs.push(run);
+  for (const nodes of runs) {
+    const text = nodes.map((n) => n.data).join("");
+    const matches = [...text.matchAll(VARIABLE_RE)];
+    for (const m of matches) names.add(m[1]);
+    if (!values) continue;
+    for (const m of matches.reverse()) {
+      if (!Object.hasOwn(values, m[1])) continue;
+      let offset = 0;
+      const from = m.index!,
+        to = from + m[0].length;
+      for (const node of nodes) {
+        const end = offset + node.length;
+        if (end > from && offset < to) {
+          const start = Math.max(0, from - offset);
+          node.replaceData(
+            start,
+            Math.min(end, to) - offset - start,
+            from >= offset ? values[m[1]] : "",
+          );
+        }
+        offset = end;
+        if (offset >= to) break;
+      }
+    }
+  }
+  return { names: [...names], doc };
 }
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+export function findVariables(html: string): string[] {
+  return html.includes("{") ? variables(html).names : [];
 }
-
-/** Подставляет значения; незаполненные переменные оставляет как {{name}}. */
 export function substituteVariables(
   html: string,
   values: Record<string, string>,
 ): string {
-  return html.replace(VARIABLE_RE, (raw, name: string) => {
-    const value = values[name];
-    return value !== undefined ? escapeHtml(value) : raw;
-  });
+  return variables(html, values).doc.body.innerHTML;
 }
 
 /** Память значений на сессию: повторный экспорт не заставляет вводить заново. */

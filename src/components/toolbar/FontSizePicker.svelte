@@ -24,7 +24,19 @@
   ];
 
   const currentSize = $derived.by(() => {
-    if (!editor) return null;
+    if (!editor || !isOpen) return null;
+    if (editor.state && !editor.state.selection.empty) {
+      const sizes = new Set<string>();
+      const { from, to } = editor.state.selection;
+      editor.state.doc.nodesBetween(from, to, (node) => {
+        if (node.isText)
+          sizes.add(
+            node.marks.find((m) => m.type.name === "textStyle")?.attrs
+              .fontSize ?? "",
+          );
+      });
+      if (sizes.size > 1) return "mixed";
+    }
     const mark = editor.getAttributes("textStyle");
     return mark?.fontSize || null;
   });
@@ -55,12 +67,22 @@
     "w-8 h-8 flex items-center justify-center rounded-md text-[var(--text-secondary)] transition-all duration-150 hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]";
 </script>
 
-<svelte:window onclick={handleClickOutside} />
+<svelte:window
+  onclick={handleClickOutside}
+  onkeydown={(event) => {
+    if (isOpen && event.key === "Escape") {
+      event.preventDefault();
+      isOpen = false;
+      container?.querySelector("button")?.focus();
+    }
+  }}
+/>
 
 <div bind:this={container} class="relative">
   <button
     type="button"
     onclick={toggle}
+    aria-expanded={isOpen}
     class={BTN_BASE}
     aria-label={$t("fontSize.label")}
     title={$t("fontSize.label")}
@@ -73,8 +95,14 @@
       aria-label={$t("fontSize.pick")}
       class="menu-panel absolute left-0 top-full z-[var(--layer-dropdown)] mt-2 w-56 max-h-[55dvh] overflow-y-auto animate-fade-in"
     >
+      {#if currentSize === "mixed"}<div
+          class="px-3 py-1 text-label text-[var(--text-secondary)]"
+        >
+          {$t("editing.mixed")}
+        </div>{/if}
       <button
         type="button"
+        aria-pressed={!currentSize}
         onclick={resetSize}
         class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-[var(--bg-lighter)]"
       >
@@ -88,6 +116,7 @@
         <button
           type="button"
           onclick={() => setSize(size.value)}
+          aria-pressed={currentSize === size.value}
           class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-[var(--bg-lighter)] {currentSize ===
           size.value
             ? 'bg-[var(--accent-dim)]'

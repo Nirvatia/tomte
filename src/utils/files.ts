@@ -36,7 +36,7 @@ export function isTextFile(filename: string): boolean {
   return TEXT_EXTENSIONS.includes(ext);
 }
 
-export function getPlaceholderPrefix(file: AttachedFile): string {
+export function getPlaceholderPrefix(file: AttachedFile): "FILE" | "IMAGE" {
   return file.type === "image" ? "IMAGE" : "FILE";
 }
 
@@ -45,6 +45,7 @@ export function getPlaceholderIndex(
   file: AttachedFile,
   allFiles: AttachedFile[],
 ): number {
+  if (file.refNumber) return file.refNumber;
   const prefix = getPlaceholderPrefix(file);
   let index = 1;
   for (const f of allFiles) {
