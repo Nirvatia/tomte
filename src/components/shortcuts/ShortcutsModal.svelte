@@ -43,11 +43,13 @@
 </script>
 
 {#if $isShortcutsOpen}
-  <ModalShell label={$t("shortcuts.title")} onClose={close} width="max-w-2xl">
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] px-5 py-3"
-    >
-      <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+  <ModalShell
+    label={$t("shortcuts.title")}
+    onClose={close}
+    width="dialog-medium"
+  >
+    <div class="shortcuts__header dialog-top">
+      <h2 class="shortcuts__title">
         {$t("shortcuts.title")}
       </h2>
       <button
@@ -59,29 +61,25 @@
         <X size={16} />
       </button>
     </div>
-    <div
-      class="grid max-h-[72dvh] overflow-y-auto gap-5 px-5 py-4 text-ui sm:grid-cols-2"
-    >
+    <div class="shortcuts__grid">
       {#each [{ title: $t("shortcuts.app"), items: HOTKEYS }, { title: $t("shortcuts.editor"), items: EDITOR_KEYS }, { title: $t("shortcuts.lists"), items: LIST_KEYS }] as group (group.title)}
         <section>
-          <h3 class="mb-3 text-sm font-semibold text-[var(--text-primary)]">
+          <h3 class="shortcuts__heading">
             {group.title}
           </h3>
-          <dl class="space-y-2.5">
+          <dl class="shortcuts__list">
             {#each group.items as item (item.keys)}
-              <div class="flex items-baseline justify-between gap-3">
-                <dt class="text-[var(--text-secondary)]">
+              <div class="shortcuts__row">
+                <dt class="tone-secondary">
                   {$t(item.description)}
                   {#if "note" in item && item.note}
-                    <span class="block text-caption text-[var(--text-tertiary)]"
+                    <span class="key-description"
                       >{$t(item.note as MessageKey)}</span
                     >
                   {/if}
                 </dt>
                 <dd>
-                  <kbd
-                    class="rounded-md bg-[var(--bg-light)] px-2 py-1 font-mono text-caption whitespace-nowrap text-[var(--text-primary)]"
-                  >
+                  <kbd class="shortcuts__key">
                     {formatHotkey(item.keys)}
                   </kbd>
                 </dd>
@@ -92,7 +90,7 @@
       {/each}
     </div>
     <!-- Этап 5.8: обучение можно перезапустить из шпаргалки. -->
-    <div class="border-t border-[var(--border)] px-5 py-3">
+    <div class="shortcuts__footer dialog-bottom">
       <button
         type="button"
         class="btn btn-outline btn-sm"

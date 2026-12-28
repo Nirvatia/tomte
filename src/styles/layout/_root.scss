@@ -1,0 +1,26 @@
+/* ═══════════════════════════════════════════
+   КОРЕНЬ ПРИЛОЖЕНИЯ: высота окна на телефоне
+   ═══════════════════════════════════════════ */
+.app-root {
+  /* 100vh — запасной вариант для браузеров без dvh. dvh учитывает адресную
+     строку мобильного браузера; --app-height (src/lib/viewport.ts) ещё и
+     экранную клавиатуру на iOS. */
+  height: 100vh;
+  height: var(--app-height, 100dvh);
+  overflow: hidden;
+}
+@media (max-width: 1023px) {
+  .app-root {
+    /* Низкий экран (горизонтальная ориентация, открытая клавиатура):
+       интерфейс не помещается — прокручиваем, а не обрезаем. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .app-root > * {
+    flex-shrink: 0;
+  }
+  .app-root > .workspace {
+    flex-shrink: 1;
+    min-height: 380px;
+  }
+}

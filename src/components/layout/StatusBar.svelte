@@ -76,14 +76,14 @@
     tokenEstimate > 0 && percent === 0 ? "<1" : percent,
   );
   const LEVEL_COLOR = {
-    ok: "text-[var(--text-secondary)]",
-    warn: "text-[var(--warning)]",
-    over: "text-[var(--error)]",
+    ok: "tone-secondary",
+    warn: "tone--warning",
+    over: "tone--error",
   } as const;
   const LEVEL_BAR = {
-    ok: "bg-[var(--accent)]",
-    warn: "bg-[var(--warning)]",
-    over: "bg-[var(--error)]",
+    ok: "accent-fill",
+    warn: "status__fill--warning",
+    over: "status__fill--error",
   } as const;
 
   let panelContainer = $state<HTMLDivElement | null>(null);
@@ -243,9 +243,7 @@
     >
   </div>
   <div class="context-stats">
-    <div
-      class="flex items-center justify-between gap-2 text-label text-[var(--text-secondary)]"
-    >
+    <div class="status__model">
       {$t("workspace.limit")}
       <button
         type="button"
@@ -275,9 +273,7 @@
       onclick={() => inspectorOpen.set(true)}
       >{currentModelLabel} · {exact ? "o200k_base" : $w("studio.estimate")} ↗</button
     >
-    {#if $summary?.workerUnavailable}<p
-        class="text-xs text-[var(--text-secondary)]"
-      >
+    {#if $summary?.workerUnavailable}<p class="secondary-caption">
         {$t("studio.workerUnavailable")}
       </p>{/if}
     <div class="dial" title={$t("tokens.buttonHint")}>
@@ -314,10 +310,7 @@
         {/each}
       </svg>
       <div class="dial-caption">
-        <strong
-          class={level === "ok"
-            ? "text-[var(--text-primary)]"
-            : LEVEL_COLOR[level]}
+        <strong class={level === "ok" ? "status__value" : LEVEL_COLOR[level]}
           >{percent > 999 ? "999+" : displayPercent}%</strong
         >
         <span
@@ -327,9 +320,7 @@
         >
       </div>
     </div>
-    <div
-      class="flex flex-wrap justify-between gap-1 text-xs text-[var(--text-secondary)]"
-    >
+    <div class="status__details">
       <span>{$t("studio.reserve")} {reserve.toLocaleString($locale)}</span><span
         >{$t("studio.remaining")}
         {($tokenLimit.tokens - tokenEstimate).toLocaleString($locale)}</span
@@ -342,7 +333,7 @@
         >
       </div>
     {/each}
-    {#if framing}<p class="text-xs text-[var(--text-secondary)]">
+    {#if framing}<p class="secondary-caption">
         {$t("studio.framing")} ≈ {framing.toLocaleString($locale)}
       </p>{/if}
   </div>
@@ -351,49 +342,41 @@
 </section>
 <footer class="status-bar">
   {#if info && $activeFile}
-    <span
-      class="save-info flex min-w-0 items-center gap-1.5"
-      role="status"
-      aria-label={$t("editor.saveStatus")}
-    >
+    <span class="save-info" role="status" aria-label={$t("editor.saveStatus")}>
       {#if info.status === "saving" || $pendingContextWrites > 0}
-        <Save size={13} class="animate-pulse text-[var(--warning)]" />
-        <span class="text-[var(--accent-hover)]">{$t("editor.saving")}</span>
+        <Save size={13} class="status__saving" />
+        <span class="tone-bright">{$t("editor.saving")}</span>
       {:else if info.status === "error"}
-        <TriangleAlert size={13} class="text-[var(--error)]" />
-        <span class="truncate text-[var(--error)]" title={info.error}>
+        <TriangleAlert size={13} class="tone--error" />
+        <span class="status__error" title={info.error}>
           {$t("editor.notSaved", { reason: info.error })}
         </span>
-        <button
-          type="button"
-          onclick={info.retry}
-          class="ml-1 rounded px-1.5 py-0.5 text-[var(--text-secondary)] underline hover:text-[var(--text-primary)]"
-        >
+        <button type="button" onclick={info.retry} class="status__retry">
           {$t("common.retry")}
         </button>
       {:else if info.status === "saved"}
-        <CircleCheck size={13} class="text-[var(--success)]" />
-        <span class="text-[var(--text-secondary)]">{$t("editor.saved")}</span>
+        <CircleCheck size={13} class="tone--success" />
+        <span class="tone-secondary">{$t("editor.saved")}</span>
       {:else}
-        <span class="h-1.5 w-1.5 rounded-full bg-[var(--warning)]"></span>
+        <span class="status__unsaved"></span>
         <span title={$t("editor.dirtyHint")}>{$t("editor.dirty")}</span>
       {/if}
     </span>
-    <span class="hidden md:inline"
+    <span class="status__desktop"
       >{$t("common.chars", { count: info.chars })}</span
     >
   {/if}
-  <div class="ml-auto flex shrink-0 items-center gap-2">
-    <span class="hidden md:inline">
+  <div class="status__counters">
+    <span class="status__desktop">
       {$t("projects.prompts", { count: $promptFiles.length })}
     </span>
-    <span class="hidden md:inline">·</span>
-    <span class="hidden md:inline">
+    <span class="status__desktop">·</span>
+    <span class="status__desktop">
       {$t("projects.attachments", { count: $attachedFiles.length })}
     </span>
     <!-- На узком экране счётчики слева скрыты — и разделитель вместе с ними. -->
-    <span class="hidden md:inline">·</span>
-    <div data-tour="tokens" class="relative" bind:this={panelContainer}>
+    <span class="status__desktop">·</span>
+    <div data-tour="tokens" class="popup-anchor" bind:this={panelContainer}>
       <button
         bind:this={panelButton}
         type="button"
@@ -403,22 +386,17 @@
         }}
         aria-haspopup="dialog"
         aria-expanded={isPanelOpen}
-        class="flex items-center gap-1.5 rounded px-1.5 font-mono tabular-nums hover:bg-[var(--bg-light)] {LEVEL_COLOR[
-          level
-        ]}"
+        class="status__budget {LEVEL_COLOR[level]}"
         title={$t("tokens.buttonHint")}
       >
         {#if $counting}
-          <LoaderCircle
-            size={11}
-            class="animate-spin text-[var(--text-tertiary)]"
-          />
+          <LoaderCircle size={11} class="status__counting" />
         {/if}
         {exact ? "" : "≈ "}{tokenEstimate.toLocaleString($locale)} / {formatTokensShort(
           $tokenLimit.tokens,
         )}
         {$t("tokens.unit", { count: tokenEstimate })}
-        <span class="text-[var(--text-tertiary)]">· {displayPercent}%</span>
+        <span class="tone-muted">· {displayPercent}%</span>
       </button>
 
       {#if isPanelOpen}
@@ -432,25 +410,25 @@
           data-tour="tokens-panel"
           class:from-inspector={fromInspector}
           tabindex="-1"
-          class="menu-panel absolute right-0 bottom-full z-[var(--layer-dropdown)] mb-2 w-72 max-h-[calc(100dvh-60px)] overflow-y-auto animate-fade-in p-3 text-label"
+          class="menu-panel status__panel"
         >
           <button
-            class="btn btn-outline mb-2"
+            class="btn btn-outline status__settings"
             onclick={() => {
               isPanelOpen = false;
               inspectorOpen.set(true);
             }}>{$t("workspace.context")} ↗</button
           >
-          <dl class="space-y-1 font-mono tabular-nums">
+          <dl class="status__breakdown">
             {#each [{ label: $t("tokens.prompt"), value: breakdown.prompt }, { label: $t("tokens.attachments"), value: breakdown.attachments }, { label: $t("tokens.tree"), value: breakdown.tree }, { label: $w("studio.framing"), value: framing }] as row (row.label)}
-              <div class="flex justify-between gap-3">
-                <dt class="font-sans text-[var(--text-secondary)]">
+              <div class="status__item">
+                <dt class="status__label">
                   {row.label}
                 </dt>
                 <dd>≈ {row.value.toLocaleString($locale)}</dd>
               </div>
             {/each}
-            <div class="flex justify-between">
+            <div class="summary-pair">
               <dt>Markdown</dt>
               <dd>
                 {exact ? "" : "≈ "}{(tokenEstimate - reserve).toLocaleString(
@@ -458,33 +436,31 @@
                 )}
               </dd>
             </div>
-            <div class="flex justify-between">
+            <div class="summary-pair">
               <dt>{$t("studio.reserve")}</dt>
               <dd>{reserve.toLocaleString($locale)}</dd>
             </div>
-            <div
-              class="flex justify-between gap-3 border-t border-[var(--border)] pt-1 font-semibold"
-            >
-              <dt class="font-sans">{$t("tokens.total")}</dt>
+            <div class="status__total">
+              <dt class="status__unit">{$t("tokens.total")}</dt>
               <dd class={LEVEL_COLOR[level]}>
                 {exact ? "" : "≈ "}{tokenEstimate.toLocaleString($locale)}
               </dd>
             </div>
-            <div class="flex justify-between">
+            <div class="summary-pair">
               <dt>{$t("studio.remaining")}</dt>
               <dd>
                 {($tokenLimit.tokens - tokenEstimate).toLocaleString($locale)}
               </dd>
             </div>
           </dl>
-          <p class="mt-2 text-xs text-[var(--text-secondary)]">
+          <p class="status__note">
             {$t("studio.approxParts")}
           </p>
           {#if $summary?.workerUnavailable}<p>
               {$t("studio.workerUnavailable")}
             </p>{/if}
           <div
-            class="mt-2 h-1.5 overflow-hidden rounded bg-[var(--bg-lighter)]"
+            class="status__meter"
             role="meter"
             aria-label={$t("tokens.meter")}
             aria-valuemin={0}
@@ -492,27 +468,27 @@
             aria-valuenow={tokenEstimate}
           >
             <div
-              class="h-full {LEVEL_BAR[level]}"
+              class="status__fill {LEVEL_BAR[level]}"
               style="width: {Math.min(percent, 100)}%"
             ></div>
           </div>
           {#if level === "over"}
-            <p class="mt-1.5 text-[var(--error)]">
+            <p class="status__over-limit">
               {$t("tokens.over", { count: tokenEstimate - $tokenLimit.tokens })}
             </p>
           {/if}
 
-          <span class="mt-3 block text-[var(--text-secondary)]">
+          <span class="status__model-field">
             {$t("tokens.model")}
           </span>
           <Dropdown
             label={$t("tokens.model")}
             fullWidth
-            widthClass="w-full"
-            triggerClass="mt-1"
+            widthClass="full-width"
+            triggerClass="detail-offset"
           >
             {#snippet trigger()}
-              <span class="truncate"
+              <span class="ellipsis"
                 >{currentModelLabel} — {formatTokensShort(
                   $tokenLimit.tokens,
                 )}</span
@@ -526,13 +502,13 @@
                 aria-current={$tokenLimitSetting.modelId === model.id}
                 onclick={() => setModel(model.id)}
               >
-                <span class="flex-1"
+                <span class="flex-space"
                   >{model.labelKey ? $t(model.labelKey) : model.label} — {formatTokensShort(
                     model.contextTokens,
                   )}</span
                 >
                 {#if $tokenLimitSetting.modelId === model.id}
-                  <Check size={14} class="text-[var(--accent)]" />
+                  <Check size={14} class="tone--accent" />
                 {/if}
               </button>
             {/each}
@@ -544,18 +520,15 @@
               aria-current={$tokenLimitSetting.modelId === CUSTOM_MODEL_ID}
               onclick={() => setModel(CUSTOM_MODEL_ID)}
             >
-              <span class="flex-1">{$t("tokens.customLimit")}</span>
+              <span class="flex-space">{$t("tokens.customLimit")}</span>
               {#if $tokenLimitSetting.modelId === CUSTOM_MODEL_ID}
-                <Check size={14} class="text-[var(--accent)]" />
+                <Check size={14} class="tone--accent" />
               {/if}
             </button>
           </Dropdown>
 
           {#if $tokenLimitSetting.modelId === CUSTOM_MODEL_ID}
-            <label
-              class="mt-2 block text-[var(--text-secondary)]"
-              for="token-custom"
-            >
+            <label class="status__limit-field" for="token-custom">
               {$t("tokens.limitLabel")}
             </label>
             <input
@@ -565,11 +538,11 @@
               step="1000"
               value={$tokenLimitSetting.customTokens}
               onchange={(event) => setCustomTokens(event.currentTarget.value)}
-              class="input input-sm mt-1 w-full font-mono"
+              class="input input-sm status__input"
             />
           {/if}
 
-          <p class="mt-2 text-caption leading-snug text-[var(--text-tertiary)]">
+          <p class="status__hint">
             {exact ? "o200k_base" : $t("studio.estimate")} · {$t(
               "tokens.note",
               { date: MODELS_CHECKED_AT },

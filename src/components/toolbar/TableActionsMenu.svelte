@@ -35,7 +35,7 @@
     {
       label: $t("toolbar.rowBelow"),
       icon: Rows3,
-      iconClass: "rotate-180",
+      iconClass: "rotate-back",
       run: () => addAt(editor, "row", true),
     },
     {
@@ -47,7 +47,7 @@
     {
       label: $t("toolbar.colRight"),
       icon: Columns3,
-      iconClass: "rotate-180",
+      iconClass: "rotate-back",
       run: () => addAt(editor, "col", true),
     },
     {
@@ -121,7 +121,7 @@
       label: $t("toolbar.deleteCol"),
       disabled: grid.right - grid.left === grid.width,
       icon: Minus,
-      iconClass: "rotate-90",
+      iconClass: "rotate-side",
       run: () => chain()?.deleteColumn().run(),
       danger: true,
     },
@@ -137,12 +137,12 @@
 <Dropdown
   label={$t("toolbar.tableActions")}
   align="left"
-  widthClass="w-60 max-h-[60dvh] overflow-y-auto"
+  widthClass="format-menu"
   triggerClass="table-tools"
 >
   {#snippet trigger()}
     <Table2 size={16} aria-hidden="true" />
-    <span class="hidden @5xl:inline">{$t("toolbar.table")}</span>
+    <span class="table-tools__caption">{$t("toolbar.table")}</span>
   {/snippet}
   {#each actions as item (item.label)}
     {#if item.separatorBefore}
@@ -155,8 +155,8 @@
       disabled={item.disabled ?? false}
       onclick={item.run}
     >
-      <item.icon size={14} class="shrink-0 {item.iconClass ?? ''}" />
-      <span class="flex-1">{item.label}</span>
+      <item.icon size={14} class="fixed-size {item.iconClass ?? ''}" />
+      <span class="flex-space">{item.label}</span>
     </button>
   {/each}
 </Dropdown>

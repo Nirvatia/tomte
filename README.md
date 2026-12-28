@@ -53,7 +53,7 @@ GitHub-токен, если ты его ввёл, тоже хранится ло
 
 - Svelte 5 + SvelteKit
 - Tiptap 3
-- TailwindCSS 4
+- SCSS (Dart Sass) и CSS-переменные для тем
 - IndexedDB через `idb`
 - web-tree-sitter (WASM-грамматики лежат в `static/wasm`)
 - docx, jspdf, modern-screenshot для экспорта, fflate для ZIP и бэкапа
@@ -61,6 +61,12 @@ GitHub-токен, если ты его ввёл, тоже хранится ло
 - Сервис-воркер на `adapter-static`, без сервера
 - Vite, TypeScript
 - Vitest и Playwright для тестов
+
+## Стили
+
+Точка входа — `src/styles/main.scss`. В `base` лежат обе палитры, шкала отступов и общие миксины. CSS-переменные темы меняются при переключении `data-theme` на корневом элементе.
+
+В `views` модули сгруппированы по разделам из `src/components`. Общие элементы находятся в `ui`, раскладка рабочего пространства — в `layout`, содержимое документа и предпросмотра — в `editor`. Локальные стили Svelte используют `<style lang="scss">`.
 
 ## Запуск
 

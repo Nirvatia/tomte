@@ -12,12 +12,7 @@ export function dropzone(node: HTMLElement, onDrop: (files: File[]) => void) {
     event.stopPropagation();
     if (!isDragging) {
       isDragging = true;
-      node.classList.add(
-        "bg-[var(--accent-dim)]",
-        "ring-2",
-        "ring-inset",
-        "ring-[var(--accent)]",
-      );
+      node.classList.add("is-drag-over");
     }
   }
 
@@ -27,12 +22,7 @@ export function dropzone(node: HTMLElement, onDrop: (files: File[]) => void) {
     const related = event.relatedTarget as Node | null;
     if (!related || !node.contains(related)) {
       isDragging = false;
-      node.classList.remove(
-        "bg-[var(--accent-dim)]",
-        "ring-2",
-        "ring-inset",
-        "ring-[var(--accent)]",
-      );
+      node.classList.remove("is-drag-over");
     }
   }
 
@@ -41,12 +31,7 @@ export function dropzone(node: HTMLElement, onDrop: (files: File[]) => void) {
     event.preventDefault();
     event.stopPropagation();
     isDragging = false;
-    node.classList.remove(
-      "bg-[var(--accent-dim)]",
-      "ring-2",
-      "ring-inset",
-      "ring-[var(--accent)]",
-    );
+    node.classList.remove("is-drag-over");
 
     const files = event.dataTransfer?.files;
     if (files && files.length > 0) {

@@ -1,0 +1,187 @@
+/* ═══════════════════════════════════════════
+   PREVIEW & EXPORT
+   ═══════════════════════════════════════════ */
+.preview-content {
+  color: var(--text-primary);
+  line-height: 1.75;
+}
+
+.preview-content h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.preview-content h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.preview-content p {
+  margin: 0.5rem 0;
+}
+
+.preview-content ul,
+.preview-content ol {
+  padding-left: 2rem;
+  margin: 0.5rem 0;
+}
+
+.preview-content ul {
+  list-style-type: disc;
+}
+
+.preview-content ol {
+  list-style-type: decimal;
+}
+
+.preview-content li {
+  margin: 0.25rem 0;
+  line-height: 1.75;
+}
+
+.preview-content blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.5rem 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: var(--text-secondary);
+  background-color: var(--accent-dim);
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.preview-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.preview-content th,
+.preview-content td {
+  border: 1px solid var(--border-light);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.preview-content th {
+  background-color: var(--bg-medium);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  text-transform: none;
+  letter-spacing: 0.06em;
+}
+
+.preview-content mark {
+  background-color: var(--warning);
+  color: var(--bg-darkest);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.2rem;
+  font-weight: 600;
+}
+
+.preview-content code {
+  background-color: var(--bg-light);
+  color: var(--warning);
+  border: none;
+  padding: 0.125rem 0.4rem;
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+.preview-content a,
+.preview-content u {
+  text-decoration: underline;
+}
+
+.preview-content s,
+.preview-content strike {
+  text-decoration: line-through;
+}
+
+/* Shared Code Block Styles */
+.preview-content pre,
+.tiptap-prose pre,
+.tree-output {
+  font-family: var(--font-mono) !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  white-space: pre !important;
+  word-break: normal !important;
+  word-wrap: normal !important;
+  tab-size: 4 !important;
+  background-color: var(--bg-medium) !important;
+  color: var(--text-primary) !important;
+  padding: 16px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.preview-content pre code,
+.tiptap-prose pre code,
+.tree-output code {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  background: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  white-space: inherit !important;
+  border: none !important;
+}
+
+/* Active Table Insert Button */
+.tb-active {
+  background-color: var(--accent);
+  color: var(--bg-darkest);
+}
+
+/* Editor Canvas Background */
+.editor-canvas {
+  background-color: var(--bg-darkest);
+}
+
+/* ═══════════════════════════════════════════
+   PREVIEW: убраны пустые отступы внутри пунктов списка.
+   В редакторе работает через .tiptap-prose li > p,
+   в предпросмотре/PNG — через это правило.
+   ═══════════════════════════════════════════ */
+.preview-content li > p {
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════
+   EXPORT PREVIEW — светлая тема для PDF/PNG.
+   Переопределяет CSS-переменные темы на контейнере экспорта,
+   чтобы все правила .preview-content автоматически стали
+   читаемыми на белом фоне (тёмный текст, светлые фоны кода/таблиц).
+   ═══════════════════════════════════════════ */
+.export-preview {
+  --bg-darkest: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-dark: #f8fafc;
+  --bg-medium: #f1f5f9;
+  --bg-light: #e2e8f0;
+  --bg-lighter: #cbd5e1;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-tertiary: #64748b;
+  --text-dim: #94a3b8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-dim: rgba(37, 99, 235, 0.08);
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+}

@@ -190,25 +190,25 @@
   <ModalShell
     label={$t("attachments.manager.title")}
     onClose={close}
-    width="max-w-6xl"
-    panelClass="flex max-h-[90vh] flex-col"
+    width="dialog-largest"
+    panelClass="dialog-tall"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><FolderOpen size={20} /></span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-content">
         <h2>
           {$t("attachments.manager.title")}
         </h2>
 
-        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
+        <p class="item-description">
           {$t("common.total")}
-          <strong class="font-semibold text-[var(--text-primary)]">
+          <strong class="label-strong">
             {$attachedFiles.length}
           </strong>
 
           {#if $selectedFilesCount > 0}
-            <span class="ml-3 text-[var(--border-light)]">|</span>
-            <span class="ml-3 font-medium text-[var(--accent-hover)]">
+            <span class="files__divider">|</span>
+            <span class="files__count">
               {$t("common.selectedColon", { count: $selectedFilesCount })}
             </span>
           {/if}
@@ -219,22 +219,20 @@
         type="button"
         onclick={close}
         disabled={actionInProgress}
-        class="icon-btn disabled:opacity-40"
+        class="icon-btn action-disabled"
         aria-label={$t("attachments.manager.close")}
       >
         <X size={20} />
       </button>
     </div>
 
-    <div
-      class="border-b border-[var(--border)] bg-[var(--bg-medium)] px-6 py-4"
-    >
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div class="dialog-section dialog-top">
+      <div class="files__summary">
         <button
           type="button"
           onclick={selectAll}
           disabled={actionInProgress}
-          class="btn btn-outline btn-md flex-1"
+          class="btn btn-outline btn-md flex-space"
         >
           <SquareCheck size={16} />
           {$t("attachments.manager.selectAll")}
@@ -244,7 +242,7 @@
           type="button"
           onclick={deselectAll}
           disabled={actionInProgress}
-          class="btn btn-outline btn-md flex-1"
+          class="btn btn-outline btn-md flex-space"
         >
           <SquareX size={16} />
           {$t("common.deselect")}
@@ -254,7 +252,7 @@
           type="button"
           onclick={deleteSelected}
           disabled={$selectedFilesCount === 0 || actionInProgress}
-          class="btn btn-danger btn-md flex-1"
+          class="btn btn-danger btn-md flex-space"
         >
           <Trash2 size={16} />
           {$t("prompts.deleteSelectedHint")}
@@ -264,7 +262,7 @@
           type="button"
           onclick={() => fileInput?.click()}
           disabled={actionInProgress}
-          class="btn btn-primary btn-md flex-1"
+          class="btn btn-primary btn-md flex-space"
         >
           <Upload size={16} />
           {$t("attachments.uploadShort")}
@@ -272,10 +270,8 @@
       </div>
 
       {#if errorMessage}
-        <div
-          class="mt-3 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
-        >
-          <CircleAlert size={14} class="mt-0.5 shrink-0" />
+        <div class="files__error">
+          <CircleAlert size={14} class="message-icon" />
           <span>{errorMessage}</span>
         </div>
       {/if}
@@ -283,23 +279,20 @@
 
     <div
       use:dropzone={handleFilesSelected}
-      class="relative min-h-0 flex-1 overflow-y-auto p-6 transition-colors"
+      class="files__dropzone dialog-padded"
     >
       {#if $attachedFiles.length === 0}
-        <div class="py-20 text-center">
-          <FolderOpen
-            size={48}
-            class="mx-auto mb-4 text-[var(--text-tertiary)] opacity-40"
-          />
-          <p class="text-lg font-medium text-[var(--text-secondary)]">
+        <div class="dialog-empty">
+          <FolderOpen size={48} class="files__icon" />
+          <p class="files__heading">
             {$t("attachments.manager.empty")}
           </p>
-          <p class="mt-2 text-sm text-[var(--text-tertiary)]">
+          <p class="files__hint">
             {$t("attachments.manager.emptyHint")}
           </p>
         </div>
       {:else}
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="files__grid">
           {#each $attachedFiles as file (file.id)}
             <FileItem
               {file}
@@ -320,7 +313,7 @@
   bind:this={fileInput}
   type="file"
   multiple
-  class="hidden"
+  class="is-hidden"
   onchange={handleFileInputChange}
   accept="image/*,.txt,.md,.py,.js,.html,.css,.json,.xml,.csv,.sql,.java,.cpp,.c,.h,.php,.rb,.go,.rs,.ts,.jsx,.tsx,.yaml,.yml,.svelte,.gd"
 />

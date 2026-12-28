@@ -63,17 +63,10 @@
       handler();
     };
   }
-
-  const ACTION_BASE =
-    "flex h-7 w-7 items-center justify-center rounded text-[var(--text-tertiary)] transition-colors disabled:pointer-events-none";
-  const ACTION_BTN = `${ACTION_BASE} hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)] disabled:opacity-40`;
-  const DELETE_BTN = `${ACTION_BASE} hover:bg-[var(--error)]/10 hover:text-[var(--error)] disabled:opacity-30`;
 </script>
 
 <div
-  class="project-card group relative cursor-pointer rounded-lg p-4 transition-all {isActive
-    ? 'bg-[var(--accent-dim)]'
-    : 'bg-[var(--bg-dark)] hover:bg-[var(--bg-light)]'}"
+  class="project-card {isActive ? 'surface-selected' : 'project-entry__idle'}"
   onclick={onSwitch}
   onkeydown={(event) => {
     // Только когда фокус на самой строке: Enter и пробел на её кнопках
@@ -102,61 +95,52 @@
         if (event.key === "Escape") onCancelRename();
       }}
       onclick={(event) => event.stopPropagation()}
-      class="input input-sm w-full font-medium"
+      class="input input-sm project-entry__name-input"
       maxlength="100"
     />
   {:else}
-    <div class="flex items-center gap-2">
+    <div class="inline-pair">
       {#if isActive}
-        <span
-          class="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]"
-          aria-hidden="true"
-        ></span>
+        <span class="project-entry__indicator" aria-hidden="true"></span>
       {/if}
-      <span class="truncate text-sm font-semibold text-[var(--text-primary)]">
+      <span class="project-entry__title">
         {project.name}
       </span>
       {#if isActive}
-        <span
-          class="shrink-0 rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-micro font-semibold uppercase tracking-wider text-[var(--accent)]"
-        >
+        <span class="project-entry__badge">
           {$t("projects.active")}
         </span>
       {/if}
     </div>
   {/if}
 
-  <div
-    class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-[var(--text-tertiary)]"
-  >
-    <span class="flex items-center gap-1">
+  <div class="project-entry__meta">
+    <span class="inline-detail">
       <FileText size={12} />
       {$t("projects.prompts", { count: project.fileCount })}
     </span>
-    <span class="flex items-center gap-1">
+    <span class="inline-detail">
       <Paperclip size={12} />
       {$t("projects.attachments", { count: project.attachmentCount })}
     </span>
     {#if project.hasTree}
-      <span class="flex items-center gap-1">
+      <span class="inline-detail">
         <FolderTree size={12} />
         {$t("projects.hasTree")}
       </span>
     {/if}
-    <span class="font-mono">{formatFileSize(project.totalSize)}</span>
+    <span class="monospace">{formatFileSize(project.totalSize)}</span>
     <span>·</span>
     <span>{formatRelativeTime(project.updatedAt)}</span>
   </div>
 
   {#if !isRenaming}
-    <div
-      class="project-actions absolute right-3 top-3 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-    >
+    <div class="project-actions">
       <button
         type="button"
         onclick={action(onStartRename)}
         disabled={busy}
-        class={ACTION_BTN}
+        class="project-entry__action project-entry__normal"
         title={$t("common.rename")}
         aria-label={$t("projects.renameProject", { name: project.name })}
       >
@@ -166,7 +150,7 @@
         type="button"
         onclick={action(onDuplicate)}
         disabled={busy}
-        class={ACTION_BTN}
+        class="project-entry__action project-entry__normal"
         title={$t("common.duplicate")}
         aria-label={$t("projects.duplicateProject", { name: project.name })}
       >
@@ -176,7 +160,7 @@
         type="button"
         onclick={action(onExport)}
         disabled={busy}
-        class={ACTION_BTN}
+        class="project-entry__action project-entry__normal"
         title={$t("backup.exportOne")}
         aria-label={$t("backup.exportOne")}
       >
@@ -186,7 +170,7 @@
         type="button"
         onclick={action(onDelete)}
         disabled={!canDelete || busy}
-        class={DELETE_BTN}
+        class="project-entry__action project-entry__remove"
         title={canDelete ? $t("common.delete") : $t("projects.delete.lastHint")}
         aria-label={$t("projects.deleteProject", { name: project.name })}
       >

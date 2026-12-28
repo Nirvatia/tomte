@@ -33,9 +33,7 @@
   const placeholderIndex = $derived(getPlaceholderIndex(file, allFiles));
 
   const badgeColor = $derived(
-    file.type === "image"
-      ? "text-[var(--accent-hover)] bg-[var(--accent-dim)]"
-      : "text-[var(--success)] bg-[var(--success)]/10",
+    file.type === "image" ? "file-item__text-type" : "file-item__binary-type",
   );
 
   const hasContent = $derived(
@@ -66,11 +64,9 @@
 </script>
 
 <div
-  class="group flex items-center gap-3 rounded-md p-3 transition-all duration-150 {isSelected
-    ? 'bg-[var(--accent-dim)]'
-    : 'bg-[var(--bg-light)] hover:bg-[var(--bg-lighter)] hover:shadow-sm'}"
+  class="file-item__row {isSelected ? 'surface-selected' : 'file-item__idle'}"
 >
-  <div class="shrink-0">
+  <div class="fixed-size">
     <Checkbox
       checked={isSelected}
       onToggle={handleCheckboxClick}
@@ -78,42 +74,36 @@
     />
   </div>
 
-  <div
-    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-darkest)]"
-  >
+  <div class="file-item__thumbnail">
     {#if file.type === "image" && file.dataUrl}
-      <img
-        src={file.dataUrl}
-        alt={file.name}
-        class="h-full w-full object-cover"
-      />
+      <img src={file.dataUrl} alt={file.name} class="file-item__image" />
     {:else}
-      <FileText size={20} class="text-[var(--accent-hover)]" />
+      <FileText size={20} class="tone-bright" />
     {/if}
   </div>
 
-  <div class="min-w-0 flex-1">
+  <div class="flex-content">
     <button
       type="button"
-      class="block max-w-full truncate text-left text-ui font-medium text-[var(--text-primary)] hover:text-[var(--accent-hover)]"
+      class="file-item__name"
       onclick={handleInsertPlaceholderClick}
       title={$t("tree.insertRef")}
     >
       {file.name}
     </button>
 
-    <div class="mt-[3px] flex items-center gap-2">
-      <p class="text-caption text-[var(--text-tertiary)]">
+    <div class="file-item__meta">
+      <p class="muted-caption">
         {formatFileSize(file.size)}
       </p>
 
-      <span class="rounded px-1.5 py-0.5 font-mono text-caption {badgeColor}">
+      <span class="file-item__badge {badgeColor}">
         {prefix}_{placeholderIndex}
       </span>
 
       {#if !hasContent}
         <span
-          class="inline-flex items-center text-[var(--warning)]"
+          class="file-item__warning"
           title={$t("files.metadataOnlyHint")}
           aria-label={$t("files.metadataOnly")}
         >
@@ -123,13 +113,11 @@
     </div>
   </div>
 
-  <div
-    class="flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
-  >
+  <div class="file-item__actions">
     <button
       type="button"
       onclick={handleInsertPlaceholderClick}
-      class="rounded-sm p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]"
+      class="file-action"
       title={$t("tree.insertRef")}
       aria-label={$t("tree.insertRefTo", { name: file.name })}
     >
@@ -139,7 +127,7 @@
     <button
       type="button"
       onclick={handlePreviewClick}
-      class="rounded-sm p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]"
+      class="file-action"
       title={$t("files.view")}
       aria-label={$t("files.viewNamed", { name: file.name })}
     >
@@ -149,7 +137,7 @@
     <button
       type="button"
       onclick={handleRemoveClick}
-      class="rounded-sm p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--error)]/10 hover:text-[var(--error)]"
+      class="file-item__delete"
       title={$t("files.delete")}
       aria-label={$t("files.deleteNamed", { name: file.name })}
     >

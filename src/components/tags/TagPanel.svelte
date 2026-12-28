@@ -68,20 +68,17 @@
 <div data-tour="tags" class="quick-tags">
   {#each sortedTags as tag (tag.id)}
     <div
-      class="group inline-flex select-none items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-all {tag.favorite
-        ? 'bg-[var(--accent-dim)] text-[var(--text-primary)]'
-        : 'bg-[var(--bg-light)] text-[var(--text-secondary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]'}"
+      class="quick-tag__item {tag.favorite
+        ? 'selected-row'
+        : 'quick-tag__idle'}"
     >
       {#if tag.favorite}
-        <Star
-          size={11}
-          class="shrink-0 fill-[var(--accent)] text-[var(--accent)]"
-        />
+        <Star size={11} class="quick-tag__favorite" />
       {:else}<TextQuote size={16} class="tag-glyph" />{/if}
       <button
         type="button"
         onclick={() => applyTag(tag)}
-        class="tag-insert max-w-44 flex-1 truncate text-left"
+        class="tag-insert"
         title={$t("tags.panelHint")}
         aria-label={$t("tags.addToPrompt", { name: tag.name })}
       >
@@ -90,7 +87,7 @@
       <button
         type="button"
         onclick={(event) => handleEdit(event, tag)}
-        class="tag-pencil rounded p-0.5 ml-3 leading-none text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-lighter)] hover:text-[var(--accent)] group-hover:text-[var(--text-secondary)]"
+        class="tag-pencil"
         aria-label={$t("tags.editTag", { name: tag.name })}
       >
         <Pencil size={14} />
@@ -101,10 +98,12 @@
   <button
     type="button"
     onclick={() => (isCreateModalOpen = true)}
-    class="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-dim)] px-3 py-1.5 text-xs font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent-dim)] hover:text-[var(--accent)]"
+    class="quick-tag__add"
+    aria-label={$t("tags.new")}
+    title={$t("tags.new")}
   >
     <Plus size={14} />
-    {$t("tags.new")}
+    <span>{$t("tags.new")}</span>
   </button>
 </div>
 

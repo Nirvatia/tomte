@@ -59,7 +59,7 @@
   import { excludeFilteredPaths } from "../../utils/treeFilter";
 
   import { requestConfirm } from "../../stores/confirm";
-  import { SECTION_TOOL_BTN, TREE_PAGE_SIZE } from "./constants";
+  import { TREE_PAGE_SIZE } from "./constants";
   import { getErrorMessage } from "../../utils";
 
   interface Props {
@@ -344,13 +344,13 @@
   }
 </script>
 
-<div data-tour="tree" class="tree-section mt-1">
-  <div class="flex items-center pr-3">
+<div data-tour="tree" class="tree-section detail-offset">
+  <div class="project-files__header">
     <button
       type="button"
       aria-expanded={isTreeSectionOpen}
       onclick={() => (isTreeSectionOpen = !isTreeSectionOpen)}
-      class="tree-section-header flex w-full items-center gap-1.5 px-4 py-1.5 text-label font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-light)]"
+      class="tree-section-header section-toggle"
     >
       {#if isTreeSectionOpen}
         <ChevronDown size={12} />
@@ -358,7 +358,7 @@
         <ChevronRight size={12} />
       {/if}
       <span>{$t("tree.section")}</span>
-      <span class="ml-auto font-mono text-micro text-[var(--text-tertiary)]">
+      <span class="section-count">
         {#if totalFiles > 0}
           {#if selectedCount > 0}
             {selectedCount}/{totalFiles}
@@ -398,27 +398,12 @@
   </div>
   {#if isTreeSectionOpen}
     {#if error}
-      <div
-        class="mx-3 mt-2 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
-      >
-        <CircleAlert size={14} class="mt-0.5 shrink-0" />
+      <div class="section-error">
+        <CircleAlert size={14} class="message-icon" />
         <span>{error}</span>
       </div>
     {/if}
 
-    {#if $promptContext.paths.length}
-      <details class="px-3 text-label">
-        <summary
-          >{$w("studio.selectedPaths")} · {$promptContext.paths.length}</summary
-        >
-        {#each $promptContext.paths as path (path)}<p class="break-all">
-            {path}
-          </p>{/each}
-        <button class="btn btn-outline" onclick={handlePickDirectory}
-          >{$w("studio.reconnect")}</button
-        >
-      </details>
-    {/if}
     {#if !hasTree || sourceOpen}
       <div class="empty-source">
         <p>
@@ -427,39 +412,36 @@
             : $t("tree.empty")}
         </p>
         {#if hasTree}<input
-            class="input w-full text-label"
+            class="input tree-input"
             bind:value={alias}
             maxlength="80"
             placeholder={$t("studio.sourceAlias")}
             aria-label={$t("studio.sourceAlias")}
           />{/if}
-        <div class="flex gap-2">
+        <div class="project-files__actions">
           <button
             type="button"
             onclick={handlePickDirectory}
             disabled={isLoading}
             title={$t("tree.openFolder")}
-            class="btn btn-outline btn-sm grow"
+            class="btn btn-outline btn-sm stretch-action"
           >
             {#if isLoading}<LoaderCircle
                 size={15}
-                class="animate-spin"
+                class="is-spinning"
               />{:else}<FolderOpen size={15} />{/if}
             {$t("tree.openFolderShort")}
           </button>
           <button
             type="button"
             onclick={onOpenGithubModal}
-            class="btn btn-outline btn-sm grow"
+            class="btn btn-outline btn-sm stretch-action"
             title={$t("tree.connectGithub")}
           >
             <FolderGit size={15} />GitHub
           </button>
         </div>
-        <div
-          class="mt-3 text-label text-[var(--text-secondary)]"
-          title={$t("tree.includeAllEntries")}
-        >
+        <div class="project-files__hint" title={$t("tree.includeAllEntries")}>
           <Checkbox
             ariaLabel={$t("tree.includeAllEntries")}
             checked={includeAllEntries}
@@ -473,46 +455,34 @@
     {/if}
 
     {#if hasTree}
-      {#if $treeFilters.ready}<p role="status" class="px-3 text-label">
+      {#if $treeFilters.ready}<p role="status" class="section-description">
           {$t("common.loading")}
         </p>{/if}
       {#each $treeFilters.failures as failed (failed)}
-        <p role="alert" class="px-3 text-label text-[var(--warning)]">
+        <p role="alert" class="project-files__warning">
           {failed} · {$t("studio.filterFailed")}
         </p>
       {/each}
-      <select
-        class="input w-full text-label"
-        bind:value={$treeScope}
-        aria-label={$t("tree.insert")}
-      >
-        <option value="all">{$w("studio.wholeProject")}</option><option
-          value="filtered">{$w("studio.filtered")}</option
-        ><option value="selected">{$w("studio.selectionOnly")}</option></select
-      >
-      <div class="tree-root flex items-center gap-1">
+      <div class="tree-root inline-detail">
         <Checkbox
           checked={isAllSelected}
           indeterminate={isPartialSelected}
           onToggle={toggleSelectAll}
           ariaLabel={$t("tree.selectAll")}
         />
-        <span
-          class="ml-1.5 min-w-0 flex-1 truncate text-ui font-semibold text-[var(--text-primary)]"
-          title={sourceTitle}
-        >
+        <span class="project-files__name" title={sourceTitle}>
           {sourceTitle}
         </span>
         <button
           type="button"
           disabled={!!$treeFilters.ready && $treeScope !== "all"}
           onclick={handleCopy}
-          class="{SECTION_TOOL_BTN} {copied ? 'text-[var(--success)]' : ''}"
+          class="tree-section__tool {copied ? 'tone--success' : ''}"
           title={copied ? $t("common.copiedExclaim") : $t("tree.copy")}
           aria-label={$t("tree.copy")}
         >
           {#if copied}
-            <span class="text-caption font-bold">✓</span>
+            <span class="project-files__count">✓</span>
           {:else}
             <Copy size={16} />
           {/if}
@@ -521,7 +491,7 @@
           type="button"
           disabled={!!$treeFilters.ready && $treeScope !== "all"}
           onclick={handleInsertToEditor}
-          class={SECTION_TOOL_BTN}
+          class="tree-section__tool"
           title={$t("tree.insert")}
           aria-label={$t("tree.insert")}
         >
@@ -530,19 +500,28 @@
         <button
           type="button"
           onclick={() => void handleRemoveTree()}
-          class="{SECTION_TOOL_BTN} hover:!bg-[var(--error)]/10 hover:!text-[var(--error)]"
+          class="tree-section__tool project-files__remove"
           title={$t("tree.remove.button")}
           aria-label={$t("tree.remove.button")}
         >
           <Trash2 size={16} />
         </button>
       </div>
+      <div class="tree-scope">
+        <select
+          class="input tree-input"
+          bind:value={$treeScope}
+          aria-label={$t("tree.insert")}
+        >
+          <option value="all">{$w("studio.wholeProject")}</option><option
+            value="filtered">{$w("studio.filtered")}</option
+          ><option value="selected">{$w("studio.selectionOnly")}</option
+          ></select
+        >
+      </div>
       <div class="tree-search">
-        <div class="relative flex items-center gap-2">
-          <Search
-            size={14}
-            class="pointer-events-none absolute left-2.5 text-[var(--text-tertiary)]"
-          />
+        <div class="project-files__search">
+          <Search size={14} class="project-files__search-icon" />
           <input
             type="search"
             bind:value={treeQuery}
@@ -554,23 +533,37 @@
             }}
             placeholder={$t("tree.searchPlaceholder")}
             aria-label={$t("tree.search")}
-            class="input flex-1 min-w-0 pl-8 text-label"
+            class="input project-files__query"
           />
           <!-- Фильтр выбора (10.6): .gitignore + пресеты + свои правила. -->
           <TreeFilterPopover />
         </div>
         {#if filtered}
-          <p
-            class="mt-1 text-caption text-[var(--text-tertiary)]"
-            role="status"
-          >
+          <p class="project-files__filter-summary" role="status">
             {filtered.matches > 0
               ? $t("tree.found", { count: filtered.matches })
               : $t("common.nothingFound")}
           </p>
         {/if}
       </div>
-      <div class="py-1" bind:this={rows}>
+    {/if}
+    {#if $promptContext.paths.length}
+      <details class="selected-paths">
+        <summary
+          >{$w("studio.selectedPaths")} · {$promptContext.paths.length}</summary
+        >
+        {#each $promptContext.paths as path (path)}<p
+            class="project-files__path"
+          >
+            {path}
+          </p>{/each}
+        <button class="btn btn-outline btn-sm" onclick={handlePickDirectory}
+          >{$w("studio.reconnect")}</button
+        >
+      </details>
+    {/if}
+    {#if hasTree}
+      <div class="tree-rows" bind:this={rows}>
         {#each visibleNodes.slice(0, visibleLimit) as node (node.path)}
           <TreeNodeItem
             {node}
@@ -585,7 +578,7 @@
         {#if visibleNodes.length > visibleLimit}
           <button
             type="button"
-            class="btn btn-ghost btn-sm mx-4"
+            class="btn btn-ghost btn-sm tree-more"
             onclick={() => (visibleLimit += TREE_PAGE_SIZE)}
           >
             {$t("tree.showMore", {
@@ -604,7 +597,7 @@
     bind:this={fileInput}
     type="file"
     multiple
-    class="hidden"
+    class="is-hidden"
     onchange={handleFileInputChange}
     oncancel={() => (fileInputProjectId = undefined)}
     use:directoryPicker

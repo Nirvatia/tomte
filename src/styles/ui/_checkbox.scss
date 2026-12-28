@@ -1,0 +1,122 @@
+/* ═══════════════════════════════════════════
+   CUSTOM CHECKBOX
+   ═══════════════════════════════════════════ */
+.checkbox-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.checkbox-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Firefox не передаёт Shift-клик с label в input. В дереве файлов
+   кликабельная область самого input совпадает с видимым флажком. */
+.node-row .checkbox-input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  clip: auto;
+  z-index: 1;
+  cursor: inherit;
+  opacity: 0;
+}
+.checkbox-visual {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--text-tertiary) 78%, transparent);
+  border-radius: 4px;
+  background: var(--bg-darkest);
+  color: var(--bg-darkest);
+  transition:
+    var(--interaction),
+    transform 140ms ease,
+    opacity 140ms ease;
+}
+
+.checkbox-icon {
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    var(--interaction),
+    transform 140ms ease,
+    opacity 140ms ease;
+}
+
+.checkbox-input:checked + .checkbox-visual {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.checkbox-input:checked + .checkbox-visual .checkbox-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.checkbox-input:indeterminate + .checkbox-visual {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+}
+
+.checkbox-input:indeterminate + .checkbox-visual .checkbox-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.checkbox-wrapper:hover .checkbox-visual {
+  box-shadow: inset 0 0 0 1.5px var(--accent-hover);
+}
+
+.checkbox-wrapper:hover .checkbox-input:checked + .checkbox-visual {
+  background: var(--accent-hover);
+  box-shadow: none;
+}
+
+.checkbox-input:focus-visible + .checkbox-visual {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.checkbox-disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.checkbox-disabled .checkbox-visual {
+  background: var(--bg-medium);
+  box-shadow: none;
+}
+
+.checkbox-label {
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.checkbox-wrapper:hover .checkbox-label {
+  color: var(--text-primary);
+}

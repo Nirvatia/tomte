@@ -280,38 +280,34 @@
     label={$t("projects.manager")}
     onClose={close}
     onEscape={handleEscape}
-    width="max-w-2xl"
-    panelClass="flex max-h-[85vh] flex-col"
+    width="dialog-medium"
+    panelClass="dialog-column"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><FolderKanban size={20} /></span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-content">
         <h2>
           {$t("projects.manager")}
         </h2>
-        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
+        <p class="item-description">
           {$t("common.total")}
-          <strong class="font-semibold text-[var(--text-primary)]"
-            >{projects.length}</strong
-          >
+          <strong class="label-strong">{projects.length}</strong>
         </p>
       </div>
       <button
         type="button"
         onclick={close}
         disabled={actionInProgress}
-        class="icon-btn disabled:opacity-40"
+        class="icon-btn action-disabled"
         aria-label={$t("projects.closeManager")}
       >
         <X size={20} />
       </button>
     </div>
 
-    <div
-      class="border-b border-[var(--border)] bg-[var(--bg-medium)] px-6 py-4"
-    >
+    <div class="dialog-section dialog-top">
       {#if isCreating}
-        <div class="flex items-center gap-2">
+        <div class="inline-pair">
           <input
             bind:this={createInput}
             bind:value={newProjectName}
@@ -328,7 +324,7 @@
             }}
             type="text"
             placeholder={$t("projects.newNamePlaceholder")}
-            class="input min-w-0 w-full"
+            class="input projects__name"
             maxlength="100"
             aria-label={$t("projects.newName")}
           />
@@ -336,10 +332,10 @@
             type="button"
             onclick={() => void submitCreate()}
             disabled={actionInProgress || !newProjectName.trim()}
-            class="btn btn-primary btn-md shrink-0"
+            class="btn btn-primary btn-md fixed-size"
           >
             {#if actionInProgress}
-              <LoaderCircle size={14} class="animate-spin" />
+              <LoaderCircle size={14} class="is-spinning" />
             {:else}
               <Plus size={14} />
             {/if}
@@ -349,23 +345,20 @@
             type="button"
             onclick={cancelCreate}
             disabled={actionInProgress}
-            class="btn btn-outline btn-md shrink-0"
+            class="btn btn-outline btn-md fixed-size"
           >
             {$t("common.cancel")}
           </button>
         </div>
       {:else}
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative min-w-40 flex-1 max-sm:basis-full">
-            <Search
-              size={15}
-              class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
-            />
+        <div class="inline-actions">
+          <div class="projects__search">
+            <Search size={15} class="projects__icon" />
             <input
               type="text"
               bind:value={searchQuery}
               placeholder={$t("projects.searchPlaceholder")}
-              class="input w-full pl-9"
+              class="input search-input"
               aria-label={$t("projects.search")}
             />
           </div>
@@ -373,12 +366,12 @@
             type="button"
             onclick={() => importInput?.click()}
             disabled={actionInProgress || isImporting}
-            class="btn btn-outline btn-md shrink-0"
+            class="btn btn-outline btn-md fixed-size"
             title={$t("backup.import")}
             aria-label={$t("backup.import")}
           >
             {#if isImporting}
-              <LoaderCircle size={14} class="animate-spin" />
+              <LoaderCircle size={14} class="is-spinning" />
             {:else}
               <Upload size={14} />
             {/if}
@@ -387,7 +380,7 @@
             bind:this={importInput}
             type="file"
             accept=".zip,application/zip"
-            class="hidden"
+            class="is-hidden"
             onchange={(event) => void handleImportChange(event)}
             aria-label={$t("backup.import")}
           />
@@ -395,7 +388,7 @@
             type="button"
             onclick={startCreate}
             disabled={actionInProgress}
-            class="btn btn-primary btn-md shrink-0"
+            class="btn btn-primary btn-md fixed-size"
           >
             <Plus size={14} />
             {$t("projects.new")}
@@ -405,38 +398,36 @@
     </div>
 
     {#if errorMessage}
-      <div
-        class="flex items-start gap-2 border-b border-[var(--error)]/30 bg-[var(--error)]/10 px-6 py-3 text-xs text-[var(--error)]"
-      >
-        <CircleAlert size={14} class="mt-0.5 shrink-0" />
+      <div class="projects__error dialog-top">
+        <CircleAlert size={14} class="message-icon" />
         <span>{errorMessage}</span>
       </div>
     {/if}
 
-    <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+    <div class="projects__body dialog-padded">
       {#if isLoading}
-        <div class="flex flex-col items-center justify-center py-16">
-          <LoaderCircle size={32} class="animate-spin text-[var(--accent)]" />
-          <p class="mt-3 text-sm text-[var(--text-tertiary)]">
+        <div class="projects__loading">
+          <LoaderCircle size={32} class="projects__spinner" />
+          <p class="projects__loading-text">
             {$t("projects.loading")}
           </p>
         </div>
       {:else if filteredProjects.length === 0}
-        <div class="py-16 text-center">
-          <FolderKanban size={40} class="mx-auto mb-3 text-[var(--text-dim)]" />
-          <p class="text-sm font-medium text-[var(--text-secondary)]">
+        <div class="list-empty">
+          <FolderKanban size={40} class="list-empty-icon" />
+          <p class="empty-heading">
             {searchQuery.trim()
               ? $t("common.nothingFound")
               : $t("projects.empty")}
           </p>
           {#if searchQuery.trim()}
-            <p class="mt-1 text-xs text-[var(--text-tertiary)]">
+            <p class="empty-caption">
               {$t("projects.tryQuery")}
             </p>
           {/if}
         </div>
       {:else}
-        <div class="space-y-2">
+        <div class="stacked-list">
           {#each filteredProjects as project (project.id)}
             <ProjectRow
               {project}

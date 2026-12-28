@@ -9,18 +9,16 @@
 
   const sizes = {
     default: {
-      container: "flex select-none items-center gap-3",
-      icon: "size-10 shrink-0",
-      title:
-        "text-[17px] font-extrabold leading-none tracking-tight text-[var(--text-primary)]",
-      subtitle:
-        "mt-1 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.1em] text-[var(--text-secondary)]",
+      container: "logo__default",
+      icon: "logo__icon",
+      title: "logo__title",
+      subtitle: "logo__caption",
     },
     compact: {
-      container: "brand flex select-none items-center gap-2",
-      icon: "size-9 shrink-0",
-      title: "text-xl font-bold tracking-tight text-[var(--text-primary)]",
-      subtitle: "hidden",
+      container: "brand logo__compact",
+      icon: "logo__small-icon",
+      title: "logo__small-title",
+      subtitle: "is-hidden",
     },
   };
 
@@ -69,7 +67,7 @@
   </div>
 </div>
 
-<style>
+<style lang="scss">
   .mascot :global(svg) {
     width: 100%;
     height: 100%;

@@ -27,7 +27,7 @@ export function createExportContainer(html: string): HTMLDivElement {
   // тёмный текст на белом фоне, читаемые таблицы и блоки кода.
   container.innerHTML = `
     <div class="export-preview" style="padding: 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.6; font-size: 14px;">
-      <div class="preview-content max-w-none">${html}</div>
+      <div class="preview-content">${html}</div>
     </div>
   `;
   document.body.appendChild(container);

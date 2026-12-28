@@ -1,0 +1,129 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .app-header {
+    @include ui.row(ui.$space-8);
+    flex-shrink: 0;
+    background-color: var(--bg-dark);
+    padding-inline: var(--panel-inset);
+    font-size: var(--text-ui);
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header__chevron {
+    @include ui.transition((transform, translate, scale, rotate));
+  }
+
+  .header__menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--layer-dropdown);
+    margin-top: ui.$space-8;
+    width: 16rem;
+    animation: var(--animate-fade-in);
+  }
+
+  .header__hint {
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-6;
+  }
+
+  .header__option {
+    @include ui.row(ui.$space-6);
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+  }
+
+  .header__error-icon {
+    @include ui.center;
+    @include ui.square(2.5rem);
+    flex-shrink: 0;
+    border-radius: calc(infinity * 1px);
+    background-color: color-mix(in oklab, var(--error) 10%, transparent);
+  }
+
+  .header__message {
+    font-size: 0.875rem;
+    line-height: 1.625;
+    white-space: pre-wrap;
+    color: var(--text-secondary);
+  }
+
+  .header__actions {
+    margin-top: ui.$space-24;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .header__fatal {
+    color: oklch(63.7% 0.237 25.331);
+  }
+
+  .logo__default {
+    @include ui.row(ui.$space-12);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .logo__icon {
+    @include ui.square(2.5rem);
+    flex-shrink: 0;
+  }
+
+  .logo__title {
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+  }
+
+  .logo__caption {
+    margin-top: ui.$space-4;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .logo__compact {
+    @include ui.row(ui.$space-8);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .logo__small-icon {
+    @include ui.square(2.25rem);
+    flex-shrink: 0;
+  }
+
+  .logo__small-title {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+  }
+
+  .settings__panel {
+    width: 16rem;
+  }
+
+  .settings__trigger {
+    height: 2.25rem;
+  }
+
+  .settings__locale {
+    width: 20px;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+}

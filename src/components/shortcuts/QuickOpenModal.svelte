@@ -232,11 +232,9 @@
     label={$t("hotkeys.quickOpen")}
     onClose={close}
     placement="top"
-    panelClass="max-h-[84dvh]"
+    panelClass="quick-open__panel"
   >
-    <div
-      class="flex items-center gap-2 mx-3 mt-3 rounded-lg bg-[var(--field)] px-4 text-[var(--text-tertiary)]"
-    >
+    <div class="quick-open__search">
       <Search size={17} /><input
         use:autofocus
         bind:value={query}
@@ -250,11 +248,11 @@
         aria-activedescendant={results[highlighted]
           ? `quick-open-${results[highlighted].id}`
           : undefined}
-        class="w-full bg-transparent px-1 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+        class="quick-open__input"
       />
-      <kbd class="font-mono text-caption">Esc</kbd>
+      <kbd class="quick-open__shortcut">Esc</kbd>
     </div>
-    <div class="studio" style="padding:4px 12px;max-height:32dvh;overflow:auto">
+    <div class="studio quick-open__filters">
       <div class="tools">
         <select bind:value={scope} aria-label={$t("hotkeys.quickOpen")}
           ><option value="all">{$w("studio.everywhere")}</option><option
@@ -280,40 +278,30 @@
           {$w("studio.duplicates")} · {names.join(" = ")}
         </p>{/each}
     </div>
-    {#if matches.length > limit}<p
-        class="px-4 pb-1 text-xs text-[var(--text-secondary)]"
-        role="status"
-      >
+    {#if matches.length > limit}<p class="quick-open__header" role="status">
         {$t("studio.limitedResults", { count: limit })}
       </p>{/if}
-    <ul
-      id="quick-open-results"
-      role="listbox"
-      class="max-h-80 space-y-1 overflow-y-auto p-3"
-    >
+    <ul id="quick-open-results" role="listbox" class="quick-open__list">
       {#each results as file, index (file.id)}
         <li
           id="quick-open-{file.id}"
           role="option"
           aria-selected={index === highlighted}
-          class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 text-ui {index ===
-          highlighted
-            ? 'bg-[var(--accent-dim)] text-[var(--text-primary)]'
-            : 'text-[var(--text-secondary)]'}"
+          class="quick-open__entry {index === highlighted
+            ? 'selected-row'
+            : 'tone-secondary'}"
           onclick={() => open(file.id)}
           onkeydown={() => {}}
           onmousemove={() => (highlighted = index)}
         >
-          <FileText size={14} class="shrink-0" />
-          <span class="truncate">{file.name}</span>
+          <FileText size={14} class="fixed-size" />
+          <span class="ellipsis">{file.name}</span>
           {#if file.id === $activeFileId}
-            <span class="ml-auto text-caption text-[var(--text-tertiary)]"
-              >{$t("quickOpen.open")}</span
-            >
+            <span class="quick-open__detail">{$t("quickOpen.open")}</span>
           {/if}
         </li>
       {:else}
-        <li class="px-4 py-3 text-ui text-[var(--text-tertiary)]">
+        <li class="quick-open__empty">
           {$t("common.nothingFound")}
         </li>
       {/each}

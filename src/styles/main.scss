@@ -1,0 +1,44 @@
+@use "./base/layers";
+@use "./base/theme";
+@use "./base/reset";
+@use "./base/document";
+
+// Правила экранов и общие элементы внутри слоя views.
+@use "./views/routes";
+@use "./ui/shared";
+@use "./views/ui";
+@use "./views/toolbar";
+@use "./views/templates";
+@use "./views/tags";
+@use "./views/shortcuts";
+@use "./views/projects";
+@use "./views/project-tree";
+@use "./views/code-map";
+@use "./views/preview";
+@use "./views/layout";
+@use "./views/history";
+@use "./views/header";
+@use "./views/extractor";
+@use "./views/editor";
+@use "./views/attachments";
+@use "./ui/dialog-parts";
+@use "./ui/tree-parts";
+@use "./ui/type";
+@use "./ui/states";
+
+// Геометрия рабочего пространства и стили содержимого имеют приоритет
+// над правилами в слоях. Порядок важен для адаптивных переопределений.
+@use "./layout/workspace";
+@use "./layout/dialogs";
+@use "./layout/panels";
+@use "./layout/code";
+@use "./layout/studio";
+@use "./ui/checkbox";
+@use "./editor/document" as editor-document;
+@use "./editor/preview" as editor-preview;
+@use "./ui/reorder";
+@use "./ui/controls";
+@use "./editor/markers";
+@use "./ui/tour";
+@use "./layout/root";
+@use "./ui/notifications";

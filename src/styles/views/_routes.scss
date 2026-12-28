@@ -1,0 +1,54 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .app-root {
+    @include ui.column;
+    background-color: var(--bg-darkest);
+  }
+
+  .app-main {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    overflow: clip;
+  }
+
+  .shell__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-drawer);
+    animation: var(--animate-fade-in);
+    background-color: var(--overlay);
+  }
+
+  .shell__drawer {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: var(--layer-drawer);
+    width: 85vw;
+    max-width: 22rem;
+  }
+
+  .shell__workbench {
+    @include ui.column;
+    min-height: 0;
+    min-width: 0;
+    flex: 1;
+    overflow: clip;
+    background-color: var(--bg-darkest);
+  }
+
+  .shell__document {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .shell__loading {
+    @include ui.center;
+    flex: 1;
+    @include ui.body-text;
+    color: var(--text-tertiary);
+  }
+}

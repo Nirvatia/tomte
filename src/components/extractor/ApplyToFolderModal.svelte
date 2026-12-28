@@ -177,38 +177,32 @@
 <ModalShell
   label={$t("extractor.applyTitle")}
   onClose={isWriting ? () => {} : onClose}
-  width="max-w-2xl"
-  panelClass="max-h-[90dvh]"
+  width="dialog-medium"
+  panelClass="apply-files__panel"
 >
-  <div
-    class="flex items-center justify-between border-b border-[var(--border)] px-6 py-4"
-  >
-    <h2
-      class="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]"
-    >
-      <FolderOutput size={18} class="text-[var(--accent)]" />
+  <div class="apply-files__header dialog-top">
+    <h2 class="dialog-headline">
+      <FolderOutput size={18} class="tone--accent" />
       {$t("extractor.applyTitle")}
     </h2>
-    <span class="font-mono text-caption text-[var(--text-tertiary)]">
+    <span class="shortcut-hint">
       {folderName ? $t("extractor.applyFolder", { name: folderName }) : ""}
     </span>
   </div>
 
   {#if plan.length === 0}
-    <div
-      class="flex items-center justify-center gap-2 px-6 py-10 text-sm text-[var(--text-tertiary)]"
-    >
-      <LoaderCircle size={16} class="animate-spin" />
+    <div class="apply-files__loading dialog-padded">
+      <LoaderCircle size={16} class="is-spinning" />
     </div>
   {:else}
-    <ul class="max-h-[50vh] overflow-y-auto py-2">
+    <ul class="apply-files__list">
       {#each rows as { file: item, result } (item.path)}
         {@const partial =
           !!result &&
           (result.added !== item.added || result.removed !== item.removed)}
-        <li class="flex items-center gap-3 px-6 py-1.5">
+        <li class="apply-files__row">
           {#if !item.blocks.length}
-            <span class="w-4"></span>
+            <span class="apply-files__spacer"></span>
           {:else}
             <Checkbox
               disabled={done || isWriting}
@@ -218,46 +212,40 @@
               ariaLabel={item.path}
             />
           {/if}
-          <span
-            class="min-w-0 flex-1 truncate font-mono text-label text-[var(--text-primary)]"
-          >
+          <span class="apply-files__name">
             {item.path}
           </span>
-          {#if item.status === "conflict"}<span
-              class="text-xs text-[var(--error)]">{item.reason}</span
+          {#if item.status === "conflict"}<span class="apply-files__error"
+              >{item.reason}</span
             >
           {:else if item.status === "new"}
-            <span class="chip accent shrink-0"
+            <span class="chip accent fixed-size"
               >{item.blocks.length
                 ? $t("extractor.applyNew")
                 : $t("extractor.applySkipEmpty")}</span
             >
           {:else if item.status === "changed"}
-            <span class="chip shrink-0 text-[var(--warning)]">
+            <span class="chip apply-files__warning">
               {$t("extractor.applyChanges", {
                 added: result?.added ?? 0,
                 removed: result?.removed ?? 0,
               })}
             </span>
           {:else}
-            <span class="chip shrink-0">{$t("extractor.applySame")}</span>
+            <span class="chip fixed-size">{$t("extractor.applySame")}</span>
           {/if}
         </li>
 
         {#if item.blocks.length}
-          <li class="px-6 pb-2">
+          <li class="apply-files__details dialog-padded">
             <details>
-              <summary class="cursor-pointer break-all text-xs"
-                >Diff · {item.path}</summary
-              >
+              <summary class="apply-files__summary">Diff · {item.path}</summary>
               {#each item.blocks as block, i (i)}
                 {#if block.added || block.removed}
-                  <label
-                    class="my-1 flex cursor-pointer items-start gap-2 rounded-md bg-[var(--bg-medium)] p-2 text-xs"
-                  >
+                  <label class="apply-files__change">
                     <input
                       type="checkbox"
-                      class="mt-0.5 shrink-0"
+                      class="message-icon"
                       disabled={done || isWriting}
                       aria-label={$t("extractor.applyBlock", {
                         index: i + 1,
@@ -265,20 +253,17 @@
                       })}
                       bind:checked={block.selected}
                     />
-                    <span
-                      class="min-w-0 flex-1 font-mono whitespace-pre-wrap break-all"
-                    >
-                      {#if block.removed}<span class="block text-[var(--error)]"
+                    <span class="apply-files__diff">
+                      {#if block.removed}<span class="apply-files__removed"
                           >− {block.before}</span
                         >{/if}
-                      {#if block.added}<span class="block text-[var(--success)]"
+                      {#if block.added}<span class="apply-files__added"
                           >+ {block.after}</span
                         >{/if}
                     </span>
                   </label>
                 {:else}
-                  <pre
-                    class="pl-8 text-xs whitespace-pre-wrap break-all text-[var(--text-secondary)]">{block.before}</pre>
+                  <pre class="apply-files__content">{block.before}</pre>
                 {/if}
               {/each}
             </details>
@@ -295,18 +280,18 @@
       >
     {/if}
     {#if journal.length || restored.length}
-      <div class="space-y-2 px-6 py-2 text-caption">
-        <div class="max-h-24 overflow-auto break-all" role="status">
+      <div class="apply-files__results dialog-padded">
+        <div class="apply-files__messages" role="status">
           {#each restored as path (path)}<p>
               {$t("extractor.applyRestored", { path })}
             </p>{/each}
           {#each journal as item (item.path)}<p>✓ {item.path}</p>{/each}
         </div>
         {#if journal.length}
-          <p class="text-[var(--text-secondary)]">
+          <p class="tone-secondary">
             {$t("extractor.applyUndoHint")}
           </p>
-          <div class="flex flex-wrap gap-2">
+          <div class="action-group">
             <button
               class="btn btn-outline btn-md"
               disabled={isWriting}
@@ -338,10 +323,7 @@
       </div>
     {/if}
     {#if failures.length || rollbackFailures.length}
-      <ul
-        class="max-h-28 overflow-auto bg-[var(--error)]/10 px-6 py-2 text-caption break-all text-[var(--error)]"
-        role="alert"
-      >
+      <ul class="apply-files__errors dialog-padded" role="alert">
         {#each failures as failure (failure.path)}
           <li>{failure.path}: {failure.reason}</li>
         {/each}
@@ -353,9 +335,7 @@
       </ul>
     {/if}
 
-    <div
-      class="flex justify-end gap-2 border-t border-[var(--border)] px-6 py-4"
-    >
+    <div class="apply-files__footer dialog-bottom">
       <button
         type="button"
         class="btn btn-outline btn-md"
@@ -371,7 +351,7 @@
           disabled={isWriting || selected.length === 0}
         >
           {#if isWriting}
-            <LoaderCircle size={14} class="animate-spin" />
+            <LoaderCircle size={14} class="is-spinning" />
             {$t("extractor.applyWriting")}
           {:else}
             {$t("extractor.applyWrite", { count: selected.length })}

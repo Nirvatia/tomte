@@ -198,9 +198,7 @@
 
 <svelte:window onclick={handleClickOutside} />
 
-<header
-  class="app-header flex shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-dark)] px-4 text-ui text-[var(--text-secondary)]"
->
+<header class="app-header">
   <AppLogo size="compact" />
   <span class="brand-divider" aria-hidden="true">/</span>
   <button
@@ -212,7 +210,7 @@
       ? $t("projects.activeProject", { name: $activeProject?.name ?? "" })
       : $t("activity.projects")}
   >
-    <Layers size={16} /><span class="truncate">{$activeProject?.name}</span
+    <Layers size={16} /><span class="ellipsis">{$activeProject?.name}</span
     ><ChevronDown size={14} />
   </button>
   <button
@@ -266,7 +264,11 @@
     >
       <Eye size={17} /><span>{$t("toolbar.preview")}</span>
     </button>
-    <div data-tour="export" bind:this={exportMenuContainer} class="relative">
+    <div
+      data-tour="export"
+      bind:this={exportMenuContainer}
+      class="popup-anchor"
+    >
       <button
         type="button"
         onclick={toggleExportMenu}
@@ -281,16 +283,14 @@
         })}
       >
         {#if isExporting}
-          <LoaderCircle size={14} class="animate-spin" />
+          <LoaderCircle size={14} class="is-spinning" />
         {:else}
           <Download size={14} />
         {/if}
         <span>{$t("export.button")}</span>
         <ChevronDown
           size={14}
-          class="chev transition-transform duration-150 {$isExportMenuOpen
-            ? 'rotate-180'
-            : ''}"
+          class="chev header__chevron {$isExportMenuOpen ? 'rotate-back' : ''}"
         />
       </button>
 
@@ -303,7 +303,7 @@
           role="menu"
           aria-label={$t("export.menu")}
           data-tour="export-menu"
-          class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-2 w-64 animate-fade-in"
+          class="menu-panel header__menu"
         >
           <button
             type="button"
@@ -311,10 +311,10 @@
             onclick={() => handleExport("md")}
             class="menu-item"
           >
-            <FileCode size={14} class="shrink-0" />
-            <span class="flex-1">Markdown</span>
+            <FileCode size={14} class="fixed-size" />
+            <span class="flex-space">Markdown</span>
             {#if $exportFormat === "md"}
-              <Check size={14} class="text-[var(--accent)]" />
+              <Check size={14} class="tone--accent" />
             {/if}
           </button>
 
@@ -324,10 +324,10 @@
             onclick={() => handleExport("pdf")}
             class="menu-item"
           >
-            <FileIcon size={14} class="shrink-0" />
-            <span class="flex-1">{$t("export.pdf")}</span>
+            <FileIcon size={14} class="fixed-size" />
+            <span class="flex-space">{$t("export.pdf")}</span>
             {#if $exportFormat === "pdf"}
-              <Check size={14} class="text-[var(--accent)]" />
+              <Check size={14} class="tone--accent" />
             {/if}
           </button>
 
@@ -337,10 +337,10 @@
             onclick={() => handleExport("docx")}
             class="menu-item"
           >
-            <FileText size={14} class="shrink-0" />
-            <span class="flex-1">{$t("export.docxFormat")}</span>
+            <FileText size={14} class="fixed-size" />
+            <span class="flex-space">{$t("export.docxFormat")}</span>
             {#if $exportFormat === "docx"}
-              <Check size={14} class="text-[var(--accent)]" />
+              <Check size={14} class="tone--accent" />
             {/if}
           </button>
 
@@ -351,10 +351,10 @@
             class="menu-item"
             title={$t("export.gostHint")}
           >
-            <FileText size={14} class="shrink-0" />
-            <span class="flex-1">{$t("export.gost")}</span>
+            <FileText size={14} class="fixed-size" />
+            <span class="flex-space">{$t("export.gost")}</span>
             {#if $exportFormat === "docx-gost"}
-              <Check size={14} class="text-[var(--accent)]" />
+              <Check size={14} class="tone--accent" />
             {/if}
           </button>
 
@@ -364,23 +364,21 @@
             onclick={() => handleExport("png")}
             class="menu-item"
           >
-            <Image size={14} class="shrink-0" />
-            <span class="flex-1">{$t("export.png")}</span>
+            <Image size={14} class="fixed-size" />
+            <span class="flex-space">{$t("export.png")}</span>
             {#if $exportFormat === "png"}
-              <Check size={14} class="text-[var(--accent)]" />
+              <Check size={14} class="tone--accent" />
             {/if}
           </button>
 
           <div class="menu-sep"></div>
 
-          <div class="px-3 py-1.5">
+          <div class="header__hint">
             <Checkbox
               checked={openInNewTab}
               onToggle={() => (openInNewTab = !openInNewTab)}
             >
-              <span
-                class="flex items-center gap-1.5 text-label text-[var(--text-secondary)]"
-              >
+              <span class="header__option">
                 <ExternalLink size={13} />
                 {$t("export.openInNewTab")}
               </span>
@@ -396,31 +394,24 @@
   <ModalShell
     label={$t("export.errorDialog")}
     onClose={closeErrorModal}
-    width="max-w-md"
+    width="dialog-compact"
   >
-    <div class="p-6">
-      <span
-        class="absolute left-0 top-6 h-9 w-0.75 rounded-r bg-[var(--error)]"
-        aria-hidden="true"
-      ></span>
-      <div class="flex items-start gap-4">
-        <div
-          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--error)]/10"
-        >
-          <CircleAlert size={20} class="text-[var(--error)]" />
+    <div class="dialog-inset">
+      <span class="dialog-danger-stripe" aria-hidden="true"></span>
+      <div class="dialog-message">
+        <div class="header__error-icon">
+          <CircleAlert size={20} class="tone--error" />
         </div>
-        <div class="min-w-0 flex-1">
-          <h3 class="mb-1 text-title font-bold text-[var(--text-primary)]">
+        <div class="flex-content">
+          <h3 class="dialog-message-title">
             {$t("export.errorTitle")}
           </h3>
-          <p
-            class="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
-          >
+          <p class="header__message">
             {exportError}
           </p>
         </div>
       </div>
-      <div class="mt-6 flex justify-end">
+      <div class="header__actions">
         <button
           type="button"
           onclick={closeErrorModal}
@@ -449,7 +440,7 @@
       <h2>{$w("studio.checkPrompt")}</h2>
       {#each r.a.issues as issue, idx (idx)}
         <div class="row">
-          <span class:text-red-500={issue.fatal}>{issue.text}</span>
+          <span class:header__fatal={issue.fatal}>{issue.text}</span>
           {#if issue.search}
             <button
               onclick={() => {

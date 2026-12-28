@@ -39,7 +39,7 @@ test("переключатель меняет тему и запоминает �
   ).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
 
-  // Цвета действительно поменялись: фон светлой темы — мягкий off-white, не чисто белый.
+  // Проверяем итоговый цвет после плавной смены темы.
   await expect(page.locator(".app-root")).toHaveCSS(
     "background-color",
     "rgb(255, 255, 255)",
@@ -114,7 +114,7 @@ test("контраст текста и акцентных кнопок в обе
         "violet",
         "apricot",
       ];
-      return texts.flatMap((text) =>
+      const pairs = texts.flatMap((text) =>
         [
           "bg-darkest",
           "bg-dark",
@@ -124,17 +124,58 @@ test("контраст текста и акцентных кнопок в обе
           "bg-raised",
           "field",
           "surface",
-        ].map((bg) => {
-          const a = luminance(text),
-            b = luminance(bg);
-          return {
-            text,
-            bg,
-            ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
-          };
-        }),
+          "hover",
+          "hover-strong",
+          "selection",
+          "selection-hover",
+        ].map((bg) => ({ text, bg })),
       );
+      return [
+        ...pairs,
+        { text: "on-accent", bg: "accent" },
+        { text: "on-accent", bg: "accent-hover" },
+        { text: "danger-ink", bg: "danger-hover" },
+      ].map(({ text, bg }) => {
+        const a = luminance(text),
+          b = luminance(bg);
+        return {
+          text,
+          bg,
+          ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+        };
+      });
     });
     expect(contrast.filter((pair) => pair.ratio < 4.5)).toEqual([]);
+  }
+});
+
+test("наведение меняет фон поиска и инструментов без сдвига элементов", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".tiptap-prose")).toBeEditable();
+  test.skip(
+    !(await page.evaluate(() => matchMedia("(hover: hover)").matches)),
+    "Устройство без наведения",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  for (const selector of [
+    ".prompt-search",
+    ".format-tool__button:enabled",
+    ".toolbar__tree-toggle",
+  ]) {
+    const button = page.locator(selector).first();
+    await expect(button).toBeVisible();
+    const bounds = await button.boundingBox();
+    const idle = await button.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    await button.hover();
+    await expect(button).not.toHaveCSS("background-color", idle);
+    expect(await button.boundingBox()).toEqual(bounds);
+    await page.mouse.move(0, 0);
+    await expect(button).toHaveCSS("background-color", idle);
   }
 });

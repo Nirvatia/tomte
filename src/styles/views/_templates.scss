@@ -1,0 +1,28 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .template-fill__description {
+    @include ui.body-text;
+    color: var(--text-secondary);
+  }
+
+  .template-fill__form {
+    @include ui.stack(ui.$space-20);
+    margin-top: ui.$space-16;
+  }
+
+  .template-fill__label {
+    margin-bottom: ui.$space-10;
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+  }
+
+  .template-fill__error {
+    margin-top: ui.$space-4;
+    display: block;
+    font-size: var(--text-label);
+    color: var(--error);
+  }
+}

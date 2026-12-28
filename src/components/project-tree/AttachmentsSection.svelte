@@ -37,8 +37,6 @@
     removeAttachmentsFromProject,
   } from "../../utils/projectActions";
 
-  import { SECTION_TOOL_BTN } from "./constants";
-
   interface Props {
     onInsertPlaceholder?: (file: AttachedFile) => void;
   }
@@ -194,11 +192,11 @@
   }
 </script>
 
-<div data-tour="attachments" class="tree-section mb-1">
+<div data-tour="attachments" class="tree-section section-block">
   <button
     type="button"
     onclick={() => (isAttachmentsSectionOpen = !isAttachmentsSectionOpen)}
-    class="tree-section-header flex w-full items-center gap-1.5 px-4 py-1.5 text-label font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-light)]"
+    class="tree-section-header section-toggle"
   >
     {#if isAttachmentsSectionOpen}
       <ChevronDown size={12} />
@@ -206,20 +204,18 @@
       <ChevronRight size={12} />
     {/if}
     <span>{$t("attachments.section")}</span>
-    <span class="ml-auto font-mono text-micro text-[var(--text-tertiary)]">
+    <span class="section-count">
       {$totalFilesCount}
     </span>
   </button>
 
   {#if isAttachmentsSectionOpen}
-    <div
-      class="attachment-actions flex items-center gap-2.5 border-b border-[var(--border)] px-3 py-1.5"
-    >
+    <div class="attachment-actions">
       <button
         type="button"
         onclick={() => attachmentFileInput?.click()}
         disabled={actionInProgress}
-        class={SECTION_TOOL_BTN}
+        class="tree-section__tool"
         title={$t("attachments.upload")}
         aria-label={$t("attachments.upload")}
       >
@@ -229,13 +225,13 @@
         type="button"
         onclick={() => isFileManagerOpen.set(true)}
         disabled={actionInProgress}
-        class={SECTION_TOOL_BTN}
+        class="tree-section__tool"
         title={$t("attachments.openManager")}
         aria-label={$t("attachments.openManager")}
       >
         <FolderOpen size={18} />
       </button>
-      <div class="flex-1"></div>
+      <div class="flex-space"></div>
 
       {#if $totalFilesCount > 0}
         {#if selectedAttachmentIds.size > 0}
@@ -243,21 +239,16 @@
             type="button"
             onclick={deleteSelectedAttachments}
             disabled={actionInProgress}
-            class="flex h-7 cursor-pointer items-center gap-1 rounded px-2 text-caption font-medium text-[var(--error)] transition-colors hover:bg-[var(--error)]/10 disabled:pointer-events-none disabled:opacity-40"
+            class="attachments__remove"
             title={$t("prompts.deleteSelectedHint")}
             aria-label={$t("attachments.deleteSelected")}
           >
             <Trash2 size={14} />
-            <span class="font-mono tabular-nums"
-              >{selectedAttachmentIds.size}</span
-            >
+            <span class="attachments__stats">{selectedAttachmentIds.size}</span>
           </button>
         {/if}
 
-        <div
-          class="flex shrink-0 items-center gap-1.5"
-          title={$t("attachments.selectAll")}
-        >
+        <div class="attachments__controls" title={$t("attachments.selectAll")}>
           <Checkbox
             checked={isAllAttachmentsSelected}
             indeterminate={isPartialAttachmentsSelected}
@@ -269,39 +260,35 @@
     </div>
 
     {#if errorMessage}
-      <div
-        class="mx-3 mt-2 flex items-start gap-2 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
-      >
-        <CircleAlert size={14} class="mt-0.5 shrink-0" />
+      <div class="section-error">
+        <CircleAlert size={14} class="message-icon" />
         <span>{errorMessage}</span>
       </div>
     {/if}
 
     <div
       use:dropzone={handleAttachmentsFilesSelected}
-      class="relative min-h-0 transition-colors"
+      class="attachments__dropzone"
     >
       {#if $attachedFiles.length === 0}
         <div class="empty-drop">
-          <Paperclip size={14} class="shrink-0 text-[var(--text-dim)]" />
-          <p
-            class="min-w-0 flex-1 text-caption leading-snug text-[var(--text-tertiary)]"
-          >
-            <span class="font-medium">{$t("attachments.empty")}</span>
+          <Paperclip size={14} class="attachments__icon" />
+          <p class="attachments__description">
+            <span class="attachments__emphasis">{$t("attachments.empty")}</span>
             — {$t("attachments.emptyHint")}
           </p>
           <button
             type="button"
             onclick={() => attachmentFileInput?.click()}
             disabled={actionInProgress}
-            class="btn btn-ghost btn-sm shrink-0"
+            class="btn btn-ghost btn-sm fixed-size"
           >
             <Upload size={14} />
             {$t("attachments.uploadShort")}
           </button>
         </div>
       {:else}
-        <div class="space-y-1.5 p-2">
+        <div class="attachments__list">
           {#each $attachedFiles as file (file.id)}
             <FileItem
               {file}
@@ -322,7 +309,7 @@
     bind:this={attachmentFileInput}
     type="file"
     multiple
-    class="hidden"
+    class="is-hidden"
     onchange={handleAttachmentFileInputChange}
     accept="image/*,.txt,.md,.py,.js,.html,.css,.json,.xml,.csv,.sql,.java,.cpp,.c,.h,.php,.rb,.go,.rs,.ts,.jsx,.tsx,.yaml,.yml,.svelte,.gd"
   />

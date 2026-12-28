@@ -252,7 +252,7 @@
   >
   {#if toc}
     <div
-      class="studio menu-panel fixed z-40 top-16 right-3 max-w-[94vw]"
+      class="studio menu-panel editor-popover"
       style="width:390px;max-height:75vh;overflow:auto"
     >
       <div class="tools">
@@ -340,10 +340,7 @@
     ><ListChecks size={17} /></button
   >
   {#if find}
-    <div
-      class="editor-tools fixed z-40 top-16 right-3 max-w-[94vw]"
-      role="search"
-    >
+    <div class="editor-tools editor-popover" role="search">
       <input
         bind:this={field}
         bind:value={query}
@@ -371,7 +368,7 @@
   {/if}
   {#if floating}
     <div
-      class="editor-tools fixed z-40"
+      class="editor-tools document-tools__panel"
       style={floating}
       role="toolbar"
       tabindex="-1"

@@ -229,16 +229,12 @@
   <ModalShell
     label={$t("codeMap.dialog")}
     {onClose}
-    width="max-w-5xl"
-    panelClass="flex h-[90dvh] sm:h-[80vh] flex-col"
+    width="dialog-wide"
+    panelClass="code-map__panel"
   >
-    <div
-      class="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-6 py-4"
-    >
-      <h3
-        class="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]"
-      >
-        <Folder size={20} class="text-[var(--accent)]" />
+    <div class="code-map__header dialog-top">
+      <h3 class="dialog-headline">
+        <Folder size={20} class="tone--accent" />
         {$t("codeMap.title")}
       </h3>
       <button
@@ -251,13 +247,10 @@
       </button>
     </div>
 
-    <div
-      class="studio shrink-0"
-      style="padding:4px 14px;max-height:34dvh;overflow:auto"
-    >
+    <div class="studio fixed-size code-map__options">
       <div class="tools">
         <select
-          class="sm:hidden"
+          class="code-map__narrow-title"
           aria-label={$t("codeMap.pickFolder")}
           value={selectedNode?.path ?? ""}
           onchange={(e) =>
@@ -269,9 +262,6 @@
               >{folder.path || $w("studio.wholeProject")}</option
             >{/each}
         </select>
-        <button class="hidden sm:block" onclick={() => handleSelect(root)}
-          >{$w("studio.wholeProject")}</button
-        >
         <label
           ><input
             type="checkbox"
@@ -292,28 +282,34 @@
             bind:value={query}
             placeholder={$t("studio.mapSearch")}
             aria-label={$t("studio.mapSearch")}
-          /><button onclick={insert}>{$w("studio.insertOrUpdate")}</button>
-          ≈ {estimateTokens(generatedMap)} / {estimateTokens(
-            index.map((f) => f.text).join(""),
-          )}
-        {/if}
+          /><button class="primary" onclick={insert}
+            >{$w("studio.insertOrUpdate")}</button
+          >
+          <span class="code-map__cost"
+            >≈ {estimateTokens(generatedMap)} / {estimateTokens(
+              index.map((f) => f.text).join(""),
+            )}
+          </span>{/if}
       </div>
     </div>
-    <div class="flex min-h-0 flex-1 overflow-hidden">
-      <div
-        class="hidden sm:flex w-1/3 min-w-0 flex-col border-r border-[var(--border)]"
-      >
-        <div
-          class="border-b border-[var(--border)] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-        >
+    <div class="code-map__content">
+      <div class="code-map__sidebar">
+        <div class="code-map__section-label">
           {$t("codeMap.pickFolder")}
         </div>
-        <div class="flex-1 overflow-y-auto p-2">
+        <div class="code-map__folders">
           {#if $projectTreeNodes.length === 0}
-            <div class="p-4 text-center text-sm text-[var(--text-tertiary)]">
+            <div class="code-map__empty">
               {$t("codeMap.emptyTree")}
             </div>
           {:else}
+            <button
+              type="button"
+              class="map-folder__row map-folder__root"
+              aria-pressed={selectedNode?.path === root.path}
+              onclick={() => handleSelect(root)}
+              ><Folder size={16} />{$w("studio.wholeProject")}</button
+            >
             {#each $projectTreeNodes as node (node.path)}
               {#if node.type === "directory"}
                 <CodeMapFolderItem
@@ -327,26 +323,22 @@
         </div>
       </div>
 
-      <div class="flex w-full sm:w-2/3 min-w-0 flex-col bg-[var(--bg-darkest)]">
-        <div
-          class="flex flex-wrap gap-2 items-center justify-between border-b border-[var(--border)] px-4 py-2"
-        >
-          <span
-            class="min-w-0 break-all text-xs font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-          >
+      <div class="code-map__preview">
+        <div class="code-map__toolbar">
+          <span class="code-map__heading">
             {selectedNode
               ? $t("codeMap.mapFor", { name: selectedNode.name })
               : $t("codeMap.result")}
           </span>
-          <div class="flex flex-wrap gap-2">
+          <div class="action-group">
             <button
               type="button"
               onclick={handleGenerate}
               disabled={!selectedNode || isGenerating}
-              class="flex items-center gap-1 rounded px-3 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              class="btn btn-primary btn-sm"
             >
               {#if isGenerating}
-                <LoaderCircle size={14} class="animate-spin" />
+                <LoaderCircle size={14} class="is-spinning" />
                 <span>{$t("codeMap.generating")}</span>
               {:else}
                 <span>{$t("codeMap.generate")}</span>
@@ -356,9 +348,7 @@
               <button
                 type="button"
                 onclick={handleCopy}
-                class="flex items-center gap-1 rounded px-3 py-1 text-xs font-medium transition-colors {copied
-                  ? 'text-[var(--success)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]'}"
+                class="btn btn-outline btn-sm {copied ? 'tone--success' : ''}"
               >
                 {#if copied}
                   <Check size={14} />
@@ -371,12 +361,9 @@
             {/if}
           </div>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+        <div class="code-map__body">
           {#if report && (report.noContent.length > 0 || report.failed.length > 0)}
-            <div
-              class="mb-3 rounded bg-[var(--warning)]/10 px-3 py-2 text-xs text-[var(--text-secondary)]"
-              role="status"
-            >
+            <div class="code-map__warning" role="status">
               {#if report.noContent.length > 0}
                 <p>
                   {$t("codeMap.skippedNoContent", {
@@ -385,7 +372,7 @@
                 </p>
               {/if}
               {#if report.failed.length > 0}
-                <p class="mt-1">
+                <p class="detail-offset">
                   {$t("codeMap.failed", {
                     files:
                       report.failed.length > 5
@@ -401,7 +388,7 @@
           {/if}
           {#if report?.environment.length}<p
               role="status"
-              class="text-sm text-[var(--warning)]"
+              class="code-map__warning-text"
             >
               {$w("studio.skipEnvironment")}
               {report.environment.join(", ")}
@@ -410,16 +397,16 @@
               {$w("studio.checkRange")} · {invalid.path}
             </p>
           {:else if generateError}
-            <p class="text-sm text-[var(--error)]" role="alert">
+            <p class="code-map__error-text" role="alert">
               {generateError}
             </p>
           {:else if report && !generatedMap}
-            <p class="text-sm text-[var(--text-tertiary)]">
+            <p class="code-map__note">
               {$t("codeMap.nothingSupported")}
             </p>
           {/if}
           {#if generatedMap}
-            <div class="studio" style="padding:0">
+            <div class="studio code-map__symbols">
               <Dependencies files={filtered} />{#each filtered as file (file)}
                 {@const found = file.symbols.filter((s) =>
                   (file.path + " " + s.label)
@@ -482,12 +469,9 @@
                 {/if}
               {/each}
             </div>
-            <pre
-              class="font-mono text-xs text-[var(--text-primary)] whitespace-pre-wrap">{generatedMap}</pre>
+            <pre class="code-map__code">{generatedMap}</pre>
           {:else if !report && !generateError}
-            <div
-              class="flex h-full items-center justify-center text-sm text-[var(--text-tertiary)]"
-            >
+            <div class="code-map__loading">
               {selectedNode
                 ? $t("codeMap.pressGenerate")
                 : $t("codeMap.pickFolderLeft")}

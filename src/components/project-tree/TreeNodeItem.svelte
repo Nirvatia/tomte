@@ -222,9 +222,9 @@
   data-selectable-path={node.type === "file" && isSelectable
     ? node.path
     : undefined}
-  class="node-row group flex items-center gap-1.5 border-l-2 border-transparent py-0.5 pr-2 text-ui text-[var(--text-secondary)] transition-all hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] {isSelected
-    ? 'border-l-[var(--accent)] bg-[var(--accent-dim)] font-medium text-[var(--accent)]'
-    : ''} {isFilteredFile ? 'text-[var(--text-dim)] line-through' : ''}"
+  class="node-row {isSelected ? 'highlighted-row' : ''} {isFilteredFile
+    ? 'tree-node__excluded'
+    : ''}"
   style="padding-left: {Math.min(depth, 6) * 13 + 13}px"
 >
   <Checkbox
@@ -243,31 +243,23 @@
       aria-label={$t(isOpen ? "tree.collapse" : "tree.expand")}
     >
       {#if isOpen}
-        <ChevronDown size={14} class="text-[var(--text-tertiary)]" />
+        <ChevronDown size={14} class="tone-muted" />
       {:else}
-        <ChevronRight size={14} class="text-[var(--text-tertiary)]" />
+        <ChevronRight size={14} class="tone-muted" />
       {/if}
-    </button>{:else}<span class="w-4 shrink-0"></span>{/if}
+    </button>{:else}<span class="tree-node__indent"></span>{/if}
 
-  <div class="flex h-4 w-4 shrink-0 items-center justify-center">
+  <div class="tree-node__toggle">
     {#if node.type === "directory"}
-      <Folder
-        size={16}
-        class="text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--accent-hover)]"
-      />
+      <Folder size={16} class="tree-node__folder-icon" />
     {:else}
       {#if /\.(ts|js|tsx|jsx)$/i.test(node.name)}<span class="node-type"
           >{node.name.split(".").at(-1)?.toUpperCase()}</span
-        >{:else}<FileText
-          size={16}
-          class="text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
-        />
+        >{:else}<FileText size={16} class="tree-node__file-icon" />
       {/if}{/if}
   </div>
 
-  <span class="flex-1 cursor-default truncate" title={node.path}
-    >{node.name}</span
-  >
+  <span class="tree-node__name" title={node.path}>{node.name}</span>
 
   <button
     class="icon-btn"
@@ -282,7 +274,7 @@
     <button
       type="button"
       onclick={handleInsertLink}
-      class="icon-btn opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 hover:text-[var(--accent)]"
+      class="icon-btn tree-node__preview"
       title={$t("tree.insertRef")}
       aria-label={$t("tree.insertRefTo", { name: node.name })}
     >
@@ -293,12 +285,12 @@
       type="button"
       onclick={handlePreview}
       disabled={isPreviewLoading}
-      class="icon-btn opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 disabled:pointer-events-none disabled:opacity-40"
+      class="icon-btn tree-node__action"
       title={$t("tree.viewContent")}
       aria-label={$t("tree.viewContentOf", { name: node.name })}
     >
       {#if isPreviewLoading}
-        <LoaderCircle size={14} class="animate-spin" />
+        <LoaderCircle size={14} class="is-spinning" />
       {:else}
         <Eye size={14} />
       {/if}
@@ -322,7 +314,7 @@
     {#if node.children.length > visibleLimit}
       <button
         type="button"
-        class="btn btn-ghost btn-sm mx-4"
+        class="btn btn-ghost btn-sm tree-more"
         onclick={() => (visibleLimit += TREE_PAGE_SIZE)}
       >
         {$t("tree.showMore", {

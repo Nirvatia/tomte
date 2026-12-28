@@ -17,32 +17,26 @@
   <ModalShell
     label={$t("files.previewOf", { name: file.name })}
     {onClose}
-    width="max-w-4xl"
-    panelClass="flex max-h-[85vh] flex-col"
+    width="dialog-expanded"
+    panelClass="dialog-column"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-6"
-    >
-      <div class="flex items-center gap-3">
+    <div class="file-header dialog-top">
+      <div class="file-preview__title">
         {#if file.type === "image"}
-          <div
-            class="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-dim)]"
-          >
-            <ImageIcon size={20} class="text-[var(--accent-hover)]" />
+          <div class="file-preview__text-icon">
+            <ImageIcon size={20} class="tone-bright" />
           </div>
         {:else}
-          <div
-            class="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--success)]/10"
-          >
-            <FileText size={20} class="text-[var(--success)]" />
+          <div class="file-preview__binary-icon">
+            <FileText size={20} class="tone--success" />
           </div>
         {/if}
 
         <div>
-          <h2 class="text-lg font-bold text-[var(--text-primary)]">
+          <h2 class="file-heading">
             {file.name}
           </h2>
-          <p class="mt-0.5 font-mono text-xs text-[var(--text-tertiary)]">
+          <p class="file-meta">
             {file.type === "image"
               ? $t("files.typeImage")
               : file.type === "binary"
@@ -63,26 +57,19 @@
       </button>
     </div>
 
-    <div class="flex-1 overflow-auto p-6">
+    <div class="file-preview__body dialog-padded">
       {#if file.type === "image" && file.dataUrl}
-        <div class="flex items-center justify-center">
-          <img
-            src={file.dataUrl}
-            alt={file.name}
-            class="max-h-[70vh] max-w-full rounded-lg shadow-lg"
-          />
+        <div class="file-preview__center">
+          <img src={file.dataUrl} alt={file.name} class="file-preview__image" />
         </div>
       {:else if file.type === "text" && typeof file.content === "string"}
-        <pre
-          class="overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">{file.content}</pre>
+        <pre class="code-sample">{file.content}</pre>
       {:else}
-        <div class="py-20 text-center">
-          <p class="text-sm font-medium text-[var(--text-secondary)]">
+        <div class="dialog-empty">
+          <p class="empty-heading">
             {$t("files.noContent")}
           </p>
-          <p
-            class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[var(--text-tertiary)]"
-          >
+          <p class="file-preview__caption">
             {#if file.type === "binary"}
               {$t("files.binaryNote")}
             {:else}

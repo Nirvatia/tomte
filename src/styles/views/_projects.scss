@@ -1,0 +1,164 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .projects__name {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .projects__search {
+    position: relative;
+    min-width: 10rem;
+    flex: 1;
+    @media (width < 40rem) {
+      flex-basis: 100%;
+    }
+  }
+
+  .projects__icon {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    translate: 0 -50%;
+    color: var(--text-tertiary);
+  }
+
+  .projects__error {
+    display: flex;
+    align-items: flex-start;
+    gap: ui.$space-8;
+    background-color: color-mix(in oklab, var(--error) 10%, transparent);
+    padding-inline: var(--dialog-inset);
+    padding-block: ui.$space-12;
+    @include ui.small-text;
+    color: var(--error);
+    border-bottom: 1px solid color-mix(in oklab, var(--error) 30%, transparent);
+  }
+
+  .projects__body {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding-inline: var(--dialog-inset);
+    padding-bottom: var(--dialog-inset);
+  }
+
+  .projects__loading {
+    @include ui.column;
+    align-items: center;
+    justify-content: center;
+    padding-block: 4rem;
+  }
+
+  .projects__spinner {
+    animation: spin 1s linear infinite;
+    color: var(--accent);
+  }
+
+  .projects__loading-text {
+    margin-top: ui.$space-12;
+    @include ui.body-text;
+    color: var(--text-tertiary);
+  }
+
+  .project-card {
+    @include ui.colors;
+    position: relative;
+    cursor: pointer;
+    border-radius: var(--radius-lg);
+    padding: ui.$space-20;
+  }
+
+  .project-entry__idle {
+    background-color: var(--field);
+    @include ui.hover {
+      background-color: var(--hover);
+    }
+  }
+
+  .project-entry__name-input {
+    width: 100%;
+    font-weight: 500;
+  }
+
+  .project-entry__indicator {
+    @include ui.square(0.5rem);
+    flex-shrink: 0;
+    border-radius: calc(infinity * 1px);
+    background-color: var(--success);
+  }
+
+  .project-entry__title {
+    @include ui.ellipsis;
+    @include ui.body-text;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .project-entry__badge {
+    flex-shrink: 0;
+    border-radius: calc(infinity * 1px);
+    background-color: color-mix(in oklab, var(--accent) 10%, transparent);
+    padding-inline: ui.$space-8;
+    padding-block: ui.$space-2;
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .project-entry__meta {
+    @include ui.row;
+    margin-top: ui.$space-12;
+    flex-wrap: wrap;
+    column-gap: ui.$space-12;
+    row-gap: ui.$space-8;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .monospace {
+    font-family: var(--font-mono);
+  }
+
+  .project-actions {
+    @include ui.row(ui.$space-4);
+    @include ui.transition(opacity);
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    @include ui.reveal-actions(".project-card");
+  }
+
+  .project-entry__action {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    border-radius: 8px;
+    color: var(--text-tertiary);
+    &:disabled {
+      pointer-events: none;
+    }
+  }
+
+  .project-entry__normal {
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+    &:disabled {
+      opacity: 40%;
+    }
+  }
+
+  .project-entry__remove {
+    @include ui.hover {
+      background-color: var(--danger-hover);
+      color: var(--danger-ink);
+    }
+    &:disabled {
+      opacity: 30%;
+    }
+  }
+}

@@ -37,6 +37,33 @@ test.describe("Предпросмотр", () => {
     ).toBeHidden();
   });
 
+  test("сохранение текста не закрывает Markdown в предпросмотре", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const editor = page.locator(".tiptap-prose");
+    await editor.click();
+    await page.keyboard.insertText("Проверка автосохранения");
+    await page.getByTitle("Предпросмотр", { exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Предпросмотр промпта" });
+    await dialog.getByRole("button", { name: "Markdown" }).click();
+
+    await page.evaluate(async () => {
+      const actions = "/src/utils/projectActions.ts";
+      const { flushPendingEditorSave } = await import(
+        /* @vite-ignore */ actions
+      );
+      await flushPendingEditorSave();
+    });
+
+    await expect(
+      dialog.getByRole("button", { name: "Копировать", exact: true }),
+    ).toBeEnabled();
+    await expect(dialog.locator("pre")).toContainText(
+      "Проверка автосохранения",
+    );
+  });
+
   test("пустой предпросмотр показывает заглушку", async ({ page }) => {
     await page.goto("/");
 

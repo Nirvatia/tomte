@@ -199,12 +199,12 @@
     label={$t("tags.manager")}
     onClose={close}
     onEscape={handleEscape}
-    width={isFormMode ? "max-w-xl" : "max-w-3xl"}
-    panelClass="tag-manager flex max-h-[85dvh] flex-col"
+    width={isFormMode ? "dialog-standard" : "dialog-large"}
+    panelClass="tag-manager dialog-stack"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><TagIcon size={20} /></span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-content">
         <h2 id="manager-modal-title">
           {$t(
             isFormMode
@@ -215,12 +215,10 @@
           )}
         </h2>
         {#if !isFormMode}
-          <p
-            class="mt-0.5 flex flex-wrap items-center gap-x-1 text-label text-[var(--text-tertiary)]"
-          >
+          <p class="tags__summary">
             {$t("common.total")} <strong>{tags.length}</strong>
             {#if favoritesCount > 0}
-              <span class="ml-2 text-[var(--apricot)]"
+              <span class="tags__favorite-count"
                 >{$t("tags.favoritesCount", { count: favoritesCount })}</span
               >
             {/if}
@@ -246,16 +244,13 @@
       />
     {:else}
       <div class="tag-tools">
-        <div class="tag-search relative">
-          <Search
-            size={16}
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
-          />
+        <div class="tag-search popup-anchor">
+          <Search size={16} class="tags__search-icon" />
           <input
             type="search"
             bind:value={searchQuery}
             placeholder={$t("tags.searchPlaceholder")}
-            class="input w-full pl-9"
+            class="input search-input"
             aria-label={$t("tags.search")}
           />
         </div>
@@ -266,7 +261,7 @@
           title={$t("tags.onlyFavorites")}
           class="btn btn-outline btn-md favorite-filter"
         >
-          <Star size={15} class={showOnlyFavorites ? "fill-current" : ""} />
+          <Star size={15} class={showOnlyFavorites ? "star-filled" : ""} />
           {$t("tags.favorites")}
         </button>
         <button
@@ -294,7 +289,7 @@
             </Checkbox>
           {/if}
           {#if selectedCount}
-            <div class="ml-auto flex items-center gap-1">
+            <div class="tags__filters">
               {#if !allFilteredSelected || selectedCount > filteredTags.length}
                 <button
                   type="button"
@@ -317,27 +312,27 @@
           {/if}
         </div>
       {/if}
-      <div class="tag-list min-h-0 flex-1 overflow-y-auto">
+      <div class="tag-list">
         {#if filteredTags.length === 0}
-          <div class="py-16 text-center">
-            <TagIcon size={40} class="mx-auto mb-3 text-[var(--text-dim)]" />
-            <p class="text-sm font-medium text-[var(--text-secondary)]">
+          <div class="list-empty">
+            <TagIcon size={40} class="list-empty-icon" />
+            <p class="empty-heading">
               {searchQuery.trim() || showOnlyFavorites
                 ? $t("common.nothingFound")
                 : $t("tags.empty")}
             </p>
             {#if searchQuery.trim() || showOnlyFavorites}
-              <p class="mt-1 text-xs text-[var(--text-tertiary)]">
+              <p class="empty-caption">
                 {$t("tags.tryFilter")}
               </p>
             {:else}
-              <p class="mt-1 text-xs text-[var(--text-tertiary)]">
+              <p class="empty-caption">
                 {$t("tags.emptyHint")}
               </p>
             {/if}
           </div>
         {:else}
-          <div class="space-y-1.5">
+          <div class="list-spaced">
             {#each filteredTags as tag (tag.id)}
               <TagRow
                 {tag}
@@ -356,11 +351,11 @@
   </ModalShell>
 {/if}
 
-<style>
+<style lang="scss">
   .tag-tools {
     display: flex;
-    gap: 10px;
-    padding: 0 24px;
+    gap: 12px;
+    padding: 0 var(--dialog-inset);
   }
   .tag-search {
     flex: 1;
@@ -370,16 +365,20 @@
     color: var(--apricot);
     background: color-mix(in srgb, var(--apricot) 12%, transparent);
   }
+  .favorite-filter[aria-pressed="true"]:hover {
+    background: var(--hover-strong);
+    color: var(--text-primary);
+  }
   .selection-tools {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     flex-wrap: wrap;
-    min-height: 48px;
-    padding: 8px 26px 6px;
+    min-height: 60px;
+    padding: 12px var(--dialog-inset);
   }
   .tag-list {
-    padding: 0 12px 16px;
+    padding: 0 20px 24px;
   }
   @media (max-width: 620px) {
     .tag-tools {
@@ -393,11 +392,15 @@
     .tag-tools .btn {
       flex: 1;
     }
+    .favorite-filter[aria-pressed="true"]:hover {
+      background: var(--hover-strong);
+      color: var(--text-primary);
+    }
     .selection-tools {
       padding-inline: 16px;
     }
     .tag-list {
-      padding-inline: 6px;
+      padding-inline: 12px;
     }
   }
 </style>

@@ -89,15 +89,11 @@
   <ModalShell
     label={$t("history.title", { name: file.name })}
     onClose={close}
-    width="max-w-3xl"
+    width="dialog-large"
   >
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-6 py-4"
-    >
-      <h2
-        class="flex items-center gap-2 break-all text-lg font-bold text-[var(--text-primary)]"
-      >
-        <History size={18} class="text-[var(--accent)]" />
+    <div class="history__header dialog-top">
+      <h2 class="history__heading">
+        <History size={18} class="tone--accent" />
         {$t("history.title", { name: file.name })}
       </h2>
       <button
@@ -111,36 +107,31 @@
     </div>
 
     {#if versions.length === 0}
-      <p class="px-6 py-10 text-center text-sm text-[var(--text-tertiary)]">
+      <p class="history__empty dialog-padded">
         {$t("history.empty")}
       </p>
     {:else}
-      <div
-        class="grid h-[60dvh] grid-rows-[minmax(0,35%)_minmax(0,1fr)] sm:grid-rows-1 sm:grid-cols-[220px_minmax(0,1fr)]"
-      >
-        <ul class="overflow-y-auto border-r border-[var(--border)] py-2">
+      <div class="history__layout">
+        <ul class="history__versions">
           {#each [...versions].reverse() as version, index (version.id)}
             {@const number = versions.length - index}
             <li>
               <div
-                class="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors {selected?.id ===
-                version.id
-                  ? 'bg-[var(--accent-dim)]'
-                  : 'hover:bg-[var(--bg-light)]'}"
+                class="history__version {selected?.id === version.id
+                  ? 'surface-selected'
+                  : 'history__idle'}"
               >
                 <button
                   type="button"
-                  class="min-w-0 flex-1"
+                  class="flex-content"
                   onclick={() => (selectedId = version.id)}
                 >
-                  <span
-                    class="block text-ui font-medium text-[var(--text-primary)]"
-                  >
+                  <span class="history__timestamp">
                     {$t("history.version", { n: number })}{version.auto
                       ? " · Auto"
                       : ""}
                   </span>
-                  <span class="block text-caption text-[var(--text-tertiary)]">
+                  <span class="key-description">
                     {formatRelativeTime(version.createdAt)}
                   </span>
                 </button>
@@ -167,10 +158,8 @@
           {/each}
         </ul>
 
-        <div class="flex min-h-0 flex-col">
-          <p
-            class="border-b border-[var(--border)] px-4 py-2 text-caption text-[var(--text-tertiary)]"
-          >
+        <div class="history__preview">
+          <p class="history__info">
             {$t("history.diffLegend")}
             {#if changes.added + changes.removed > 0}
               · +{changes.added} / −{changes.removed}
@@ -178,15 +167,13 @@
               · {$t("history.current")}
             {/if}
           </p>
-          <pre
-            class="flex-1 overflow-auto px-4 py-3 font-mono text-label leading-relaxed whitespace-pre-wrap"><code
+          <pre class="history__diff"><code
               >{#each diff as line (line.text + line.type)}<span
-                  class="block px-1 {line.type === 'add'
-                    ? 'bg-[var(--success)]/10 text-[var(--success)]'
+                  class="history__line {line.type === 'add'
+                    ? 'history__added'
                     : line.type === 'remove'
-                      ? 'bg-[var(--error)]/10 text-[var(--error)] line-through'
-                      : 'text-[var(--text-secondary)]'}"
-                  >{line.text || " "}</span
+                      ? 'history__removed'
+                      : 'tone-secondary'}">{line.text || " "}</span
                 >{/each}</code
             ></pre>
         </div>

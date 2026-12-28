@@ -41,13 +41,11 @@
   }
 </script>
 
-<div class="space-y-5 overflow-y-auto px-6 pt-2 pb-6">
+<div class="tag-form__fields dialog-padded">
   <div>
-    <div class="mb-2 flex items-center justify-between gap-2">
+    <div class="field-header">
       <label for="{uid}-name">{$t("tags.name")}</label>
-      <span class="font-mono text-caption text-[var(--text-tertiary)]"
-        >{name.length} / 50</span
-      >
+      <span class="shortcut-hint">{name.length} / 50</span>
     </div>
     <input
       use:autofocus
@@ -61,36 +59,32 @@
       id="{uid}-name"
       type="text"
       placeholder={$t("tags.namePlaceholder")}
-      class="input w-full"
+      class="input full-width"
       maxlength="50"
     />
-    <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
+    <p class="field-description">
       {$t("tags.nameHint")}
     </p>
   </div>
   <div>
-    <div class="mb-2 flex items-center justify-between gap-2">
+    <div class="field-header">
       <label for="{uid}-value">{$t("tags.value")}</label>
-      <span class="font-mono text-caption text-[var(--text-tertiary)]"
-        >{value.length} / 5000</span
-      >
+      <span class="shortcut-hint">{value.length} / 5000</span>
     </div>
     <textarea
       bind:value
       id="{uid}-value"
       placeholder={$t("tags.valuePlaceholder")}
       {rows}
-      class="input w-full resize-y"
+      class="input tag-form__content"
       maxlength="5000"></textarea>
-    <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
+    <p class="field-description">
       {$t("tags.valueHint")}
     </p>
   </div>
 </div>
 
-<div
-  class="flex justify-end gap-3 rounded-b-xl border-t border-[var(--border)] bg-[var(--bg-medium)] p-5"
->
+<div class="tag-form__actions dialog-bottom">
   <button type="button" onclick={onCancel} class="btn btn-ghost btn-md">
     {$t("common.cancel")}
   </button>

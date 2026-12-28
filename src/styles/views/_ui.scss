@@ -1,0 +1,115 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .confirm__panel {
+    position: relative;
+    padding: ui.$space-24;
+  }
+
+  .confirm__accent-stripe {
+    position: absolute;
+    top: 1.5rem;
+    left: 0;
+    height: 2.25rem;
+    width: 0.1875rem;
+    border-top-right-radius: 0.25rem;
+    border-bottom-right-radius: 0.25rem;
+    background-color: var(--accent);
+  }
+
+  .confirm__symbol {
+    @include ui.center;
+    @include ui.square(2.5rem);
+    flex-shrink: 0;
+    border-radius: calc(infinity * 1px);
+  }
+
+  .confirm__symbol--danger {
+    background-color: color-mix(in oklab, var(--error) 10%, transparent);
+  }
+
+  .confirm__description {
+    max-height: 48dvh;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.625;
+    word-break: break-all;
+    white-space: pre-wrap;
+    color: var(--text-secondary);
+  }
+
+  .context-menu__panel {
+    position: fixed;
+    z-index: var(--layer-context-menu);
+    min-width: 13rem;
+    animation: var(--animate-fade-in);
+  }
+
+  .context-menu__entry {
+    justify-content: space-between;
+    gap: ui.$space-16;
+    &:disabled {
+      opacity: 40%;
+    }
+  }
+
+  .dropdown__fit {
+    width: fit-content;
+  }
+
+  .dropdown__panel {
+    position: absolute;
+    z-index: var(--layer-dropdown);
+    margin-top: ui.$space-4;
+  }
+
+  .dropdown__panel--right {
+    right: 0;
+  }
+
+  .dropdown__panel--left {
+    left: 0;
+  }
+
+  .dropdown__opening {
+    animation: var(--animate-fade-in);
+  }
+
+  .dropdown__default-width {
+    min-width: 10rem;
+  }
+
+  .modal__overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    animation: var(--animate-fade-in);
+    justify-content: center;
+    background-color: var(--overlay);
+    padding: ui.$space-16;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+
+  .modal__overlay--high {
+    align-items: flex-start;
+    padding-top: 12vh;
+  }
+
+  .modal__overlay--center {
+    align-items: center;
+  }
+
+  .modal__opening {
+    animation: var(--animate-scale-in);
+  }
+
+  .modal__default-width {
+    max-width: 32rem;
+  }
+
+  .modal__scrollable {
+    max-height: 85dvh;
+    overflow-y: auto;
+  }
+}

@@ -1,0 +1,30 @@
+/* — Метки вложений в тексте промпта (этап 5.9): [IMAGE_1], [FILE_2].
+     Декорации ставит AttachmentRef; клик ловит TiptapEditor. — */
+.tiptap-prose .attachment-ref {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-sm);
+  background: var(--accent-dim);
+  border: none;
+  color: var(--accent-hover);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tiptap-prose .attachment-ref:hover {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border-color: var(--accent);
+}
+
+/* Битая метка: вложения с таким номером больше нет. */
+.tiptap-prose .attachment-ref.is-broken {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+  border-color: color-mix(in srgb, var(--error) 40%, transparent);
+  border-style: dashed;
+  color: var(--error);
+  text-decoration: line-through;
+  cursor: help;
+}

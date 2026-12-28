@@ -239,12 +239,12 @@
   }
 </script>
 
-<div class="tree-section mb-1">
-  <div class="flex items-center">
+<div class="tree-section section-block">
+  <div class="inline-controls">
     <button
       type="button"
       onclick={() => (isPromptsSectionOpen = !isPromptsSectionOpen)}
-      class="tree-section-header flex flex-1 items-center gap-1.5 px-4 py-1.5 text-left text-label font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-light)]"
+      class="tree-section-header prompts__toggle"
     >
       {#if isPromptsSectionOpen}
         <ChevronDown size={12} />
@@ -252,7 +252,7 @@
         <ChevronRight size={12} />
       {/if}
       <span>{$t("prompts.section")}</span>
-      <span class="ml-auto font-mono text-micro text-[var(--text-tertiary)]">
+      <span class="section-count">
         {$promptFiles.length}
       </span>
     </button>
@@ -264,9 +264,7 @@
       aria-pressed={isManaging}
       aria-label={$t("prompts.manage")}
       title={$t("prompts.manage")}
-      class="mr-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors {isManaging
-        ? 'bg-[var(--accent-dim)] text-[var(--accent)]'
-        : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]'}"
+      class="prompts__add {isManaging ? 'tool-selected' : 'tool-idle'}"
     >
       <ListChecks size={13} />
     </button>
@@ -275,7 +273,7 @@
   {#if isPromptsSectionOpen}
     {#if isManaging}
       <div
-        class="flex items-center gap-2 border-y border-[var(--border)] bg-[var(--bg-light)] py-1 pr-2 pl-[28px] text-label text-[var(--text-secondary)]"
+        class="prompts__controls"
         role="toolbar"
         aria-label={$t("prompts.bulkToolbar")}
       >
@@ -287,7 +285,7 @@
             ? $t("prompts.deselectAll")
             : $t("prompts.selectAll")}
         />
-        <span class="mr-auto">
+        <span class="prompts__spacer">
           {selectedFiles.length > 0
             ? $t("prompts.selectedCount", { count: selectedFiles.length })
             : $t("prompts.manage")}
@@ -296,7 +294,7 @@
           type="button"
           onclick={handleExportSelected}
           disabled={actionInProgress || selectedFiles.length === 0}
-          class="icon-btn disabled:pointer-events-none disabled:opacity-40"
+          class="icon-btn icon-action"
           title={$t("prompts.downloadZipHint")}
           aria-label={$t("prompts.downloadZip")}
         >
@@ -306,7 +304,7 @@
           type="button"
           onclick={handleDeleteSelected}
           disabled={actionInProgress || selectedFiles.length === 0}
-          class="icon-btn danger disabled:pointer-events-none disabled:opacity-40"
+          class="icon-btn danger icon-action"
           title={$t("prompts.deleteSelectedHint")}
           aria-label={$t("prompts.deleteSelected")}
         >
@@ -323,12 +321,12 @@
         </button>
       </div>
       {#if bulkError}
-        <p class="px-4 py-1 text-caption text-[var(--error)]" role="alert">
+        <p class="prompts__error" role="alert">
           {bulkError}
         </p>
       {/if}
     {/if}
-    <div class="py-1">
+    <div class="tree-rows">
       {#each $promptFiles as file (file.id)}
         <div
           use:reorderable={{
@@ -338,14 +336,13 @@
             onDrop: (dragged, target, place) =>
               void movePromptFile(dragged, target, place),
           }}
-          class="prompt-row group flex items-center gap-2 border-l-2 py-[7px] pr-4 text-ui transition-all hover:bg-[var(--bg-light)] {isManaging &&
-          selectedIds.includes(file.id)
-            ? 'border-l-[var(--accent)] bg-[var(--accent-dim)]'
-            : 'border-l-transparent'} {$activeFileId === file.id && !isManaging
-            ? 'border-l-[var(--accent)] bg-[var(--accent-dim)] font-medium text-[var(--accent)]'
+          class="prompt-row {isManaging && selectedIds.includes(file.id)
+            ? 'prompts__selected'
+            : 'prompts__idle'} {$activeFileId === file.id && !isManaging
+            ? 'highlighted-row'
             : isManaging
-              ? 'text-[var(--text-secondary)]'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}"
+              ? 'tone-secondary'
+              : 'prompts__link'}"
         >
           {#if editingFileId === file.id}
             <input
@@ -361,11 +358,11 @@
                   cancelRename();
                 }
               }}
-              class="input input-sm ml-[28px] flex-1"
+              class="input input-sm prompts__rename"
               use:autofocus
             />
           {:else if isManaging}
-            <div class="flex flex-1 items-center gap-2 self-stretch pl-[28px]">
+            <div class="prompts__label">
               <Checkbox
                 checked={selectedIds.includes(file.id)}
                 onToggle={() => toggleSelected(file.id)}
@@ -374,12 +371,14 @@
               <button
                 type="button"
                 onclick={() => toggleSelected(file.id)}
-                class="-my-[7px] flex flex-1 items-center gap-2 self-stretch truncate py-[7px] text-left"
+                class="prompts__name"
                 title={file.name}
               >
-                <FileText size={14} class="shrink-0" />
+                <FileText size={14} class="fixed-size" />
                 <span
-                  class="truncate {isFileInPreview(file.id) ? 'italic' : ''}"
+                  class="ellipsis {isFileInPreview(file.id)
+                    ? 'is-preview'
+                    : ''}"
                 >
                   {file.folder ? file.folder + "/" : ""}{file.name}
                 </span>
@@ -414,23 +413,23 @@
                     handleStartRename(file.id, file.name),
                   ),
                 )}
-              class="-my-[7px] flex flex-1 items-center gap-2 self-stretch truncate py-[7px] pl-3 text-left"
+              class="prompts__nested-name"
               title={$t("prompts.rowHint", { name: file.name })}
             >
-              <FileText size={14} class="shrink-0" />
-              <span class="truncate {isFileInPreview(file.id) ? 'italic' : ''}">
+              <FileText size={14} class="fixed-size" />
+              <span
+                class="ellipsis {isFileInPreview(file.id) ? 'is-preview' : ''}"
+              >
                 {file.folder ? file.folder + "/" : ""}{file.name}
               </span>
             </button>
 
-            <div
-              class="flex items-center gap-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-            >
+            <div class="prompts__actions">
               <button
                 type="button"
                 onclick={() => handleStartRename(file.id, file.name)}
                 disabled={actionInProgress}
-                class="icon-btn disabled:pointer-events-none disabled:opacity-40"
+                class="icon-btn icon-action"
                 title={$t("common.rename")}
                 aria-label={$t("prompts.renameFile", { name: file.name })}
               >
@@ -440,7 +439,7 @@
                 type="button"
                 onclick={() => handleDeleteFile(file)}
                 disabled={actionInProgress}
-                class="icon-btn danger disabled:pointer-events-none disabled:opacity-40"
+                class="icon-btn danger icon-action"
                 title={$t("common.delete")}
                 aria-label={$t("prompts.deleteFile", { name: file.name })}
               >
@@ -452,10 +451,8 @@
       {/each}
 
       {#if isCreatingFile}
-        <div
-          class="flex items-center gap-2 border-l-2 border-[var(--accent)] bg-[var(--accent-dim)] py-[5px] pr-4 pl-[28px]"
-        >
-          <FileText size={14} class="shrink-0 text-[var(--accent)]" />
+        <div class="prompts__create">
+          <FileText size={14} class="accent-icon" />
           <input
             use:autofocus
             type="text"
@@ -471,21 +468,21 @@
               }
             }}
             placeholder={$t("prompts.fileNamePlaceholder")}
-            class="input input-sm flex-1"
+            class="input input-sm flex-space"
           />
         </div>
       {/if}
 
       {#if $promptFiles.length === 0 && !isCreatingFile}
-        <div class="px-4 py-3 text-center">
-          <p class="text-caption text-[var(--text-tertiary)]">
+        <div class="prompts__empty">
+          <p class="muted-caption">
             {$t("prompts.empty")}
           </p>
           <button
             type="button"
             onclick={handleCreateNewFile}
             disabled={actionInProgress}
-            class="btn btn-ghost btn-sm mt-2"
+            class="btn btn-ghost btn-sm prompts__start"
           >
             <Plus size={14} />
             {$t("prompts.createFile")}

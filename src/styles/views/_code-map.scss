@@ -1,0 +1,185 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .map-folder__row {
+    @include ui.row(ui.$space-8);
+    @include ui.colors;
+    width: 100%;
+    border-radius: 8px;
+    padding-inline: ui.$space-8;
+    padding-block: ui.$space-10;
+    font-size: var(--text-ui);
+  }
+
+  .map-folder__children {
+    margin-left: ui.$space-16;
+    padding-left: ui.$space-8;
+    border-left: 1px solid var(--border);
+  }
+
+  .code-map__panel {
+    @include ui.column;
+    height: 90dvh;
+    @media (width >= 40rem) {
+      height: 80vh;
+    }
+  }
+
+  .code-map__header {
+    @include ui.row;
+    flex-shrink: 0;
+    justify-content: space-between;
+    padding-inline: ui.$space-24;
+    padding-block: ui.$space-16;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-map__narrow-title {
+    @media (width >= 40rem) {
+      display: none;
+    }
+  }
+
+  .code-map__content {
+    display: flex;
+    min-height: 224px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .code-map__sidebar {
+    display: none;
+    width: 29%;
+    min-width: 0;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    @media (width >= 40rem) {
+      display: flex;
+    }
+  }
+
+  .code-map__section-label {
+    @include ui.row;
+    min-height: 59px;
+    padding-inline: var(--panel-inset);
+    padding-block: ui.$space-12;
+    @include ui.small-text;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-map__folders {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .code-map__empty {
+    padding: var(--panel-inset);
+    text-align: center;
+    @include ui.body-text;
+    color: var(--text-tertiary);
+  }
+
+  .code-map__preview {
+    @include ui.column;
+    width: 100%;
+    min-width: 0;
+    background-color: var(--bg-darkest);
+    @media (width >= 40rem) {
+      width: 71%;
+    }
+  }
+
+  .code-map__toolbar {
+    @include ui.row(ui.$space-8);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-inline: var(--panel-inset);
+    padding-block: ui.$space-12;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-map__heading {
+    min-width: 0;
+    @include ui.small-text;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    word-break: break-all;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+  }
+
+  .code-map__body {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding: ui.$space-12;
+    @media (width >= 40rem) {
+      padding: var(--panel-inset);
+    }
+  }
+
+  .code-map__warning {
+    margin-bottom: ui.$space-12;
+    border-radius: 8px;
+    background-color: color-mix(in oklab, var(--warning) 10%, transparent);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-12;
+    @include ui.small-text;
+    color: var(--text-secondary);
+  }
+
+  .code-map__warning-text {
+    @include ui.body-text;
+    color: var(--warning);
+  }
+
+  .code-map__error-text {
+    @include ui.body-text;
+    color: var(--error);
+  }
+
+  .code-map__note {
+    @include ui.body-text;
+    color: var(--text-tertiary);
+  }
+
+  .code-map__loading {
+    @include ui.center;
+    height: 100%;
+    @include ui.body-text;
+    color: var(--text-tertiary);
+  }
+
+  .map-folder__root {
+    margin-bottom: 6px;
+    font-weight: 600;
+    &[aria-pressed="true"] {
+      background: var(--selection);
+      color: var(--accent-hover);
+    }
+    @include ui.highlight;
+  }
+  .code-map__cost {
+    font: 12px var(--font-mono);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .code-map__code {
+    display: block;
+    font-family: var(--font-mono);
+    white-space: pre-wrap;
+    color: var(--text-primary);
+    padding: var(--panel-inset);
+    margin-top: 20px;
+    background: var(--bg-medium);
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+}

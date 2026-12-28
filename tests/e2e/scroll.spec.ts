@@ -56,7 +56,7 @@ test("длинный список промптов прокручивается 
   expect(await bottomOf(page, ".app-main")).toBeLessThanOrEqual(800);
   await expect(page.getByText("0 вложений")).toBeInViewport();
 
-  const list = page.locator("aside .overflow-y-auto").first();
+  const list = page.locator("aside .sidebar__content").first();
   const scrollable = await list.evaluate(
     (el) => el.scrollHeight > el.clientHeight,
   );

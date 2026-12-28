@@ -110,27 +110,25 @@
     class:context-closed={!contextOpen}
   >
     <AppHeader />
-    <!-- overflow-clip, а не hidden: обрезка та же, но контейнер не
+    <!-- overflow: clip обрезает содержимое. Контейнер не
        прокручиваемый — фокус на элементе за краем не сдвигает колонку.
-       min-h-0 обязателен: clip не делает элемент scroll-контейнером, и без
+       min-height: 0 обязателен: clip не делает элемент scroll-контейнером, и без
        него min-height:auto не даёт flex-элементу сжаться ниже контента —
        длинный текст или дерево раздували колонку и уводили строку
        состояния за экран. -->
-    <div class="app-main flex min-h-0 flex-1 overflow-clip">
+    <div class="app-main">
       <ActivityBar />
       {#if $isDesktop}
         <ProjectTreeSidebar {editor} onInsertPlaceholder={insertPlaceholder} />
       {:else if $isProjectTreeOpen}
         <!-- Планшет и телефон (этап 9): сайдбар выезжает поверх редактора. -->
         <div
-          class="fixed inset-0 z-[var(--layer-drawer)] bg-[var(--overlay)] animate-fade-in"
+          class="shell__backdrop"
           onclick={() => isProjectTreeOpen.set(false)}
           role="presentation"
           aria-hidden="true"
         ></div>
-        <div
-          class="fixed inset-y-0 left-0 z-[var(--layer-drawer)] w-[85vw] max-w-88"
-        >
+        <div class="shell__drawer">
           <ProjectTreeSidebar
             {editor}
             onInsertPlaceholder={insertPlaceholder}
@@ -139,9 +137,7 @@
           />
         </div>
       {/if}
-      <div
-        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-darkest)]"
-      >
+      <div class="shell__workbench">
         <div class="tab-row">
           <TabsBar /><DocumentTools {editor} /><Commands {editor} /><Inspector
           />
@@ -167,7 +163,7 @@
             >{/if}
         </div>
         <EditorToolbar {editor} />
-        <main class="min-h-0 flex-1 overflow-hidden">
+        <main class="shell__document">
           <PromptEditor
             onEditorReady={handleEditorReady}
             onStatus={(next) => (info = next)}
@@ -201,10 +197,7 @@
   />
   <ContextMenuHost /><SourceView />
 {:else}
-  <div
-    class="flex flex-1 items-center justify-center text-sm text-[var(--text-tertiary)]"
-    role="status"
-  >
+  <div class="shell__loading" role="status">
     {$t("app.loading")}
   </div>
 {/if}

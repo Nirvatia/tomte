@@ -1,0 +1,161 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .surface-selected {
+    background-color: var(--selection);
+  }
+
+  .flex-content {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .popup-anchor {
+    position: relative;
+  }
+
+  .full-width {
+    width: 100%;
+  }
+
+  .tool-selected {
+    @include ui.highlight(var(--selection-hover), var(--accent-hover));
+    background-color: var(--selection);
+    color: var(--accent);
+  }
+
+  .tool-idle {
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover);
+      color: var(--text-primary);
+    }
+  }
+
+  .flex-space {
+    flex: 1;
+  }
+
+  .format-menu {
+    max-height: 60dvh;
+    width: 15rem;
+    overflow-y: auto;
+  }
+
+  .fixed-size {
+    flex-shrink: 0;
+  }
+
+  .rotate-back {
+    rotate: 180deg;
+  }
+
+  .accent-fill {
+    background-color: var(--accent);
+  }
+
+  .field-block {
+    display: block;
+  }
+
+  .field-description {
+    margin-top: ui.$space-6;
+    @include ui.small-text;
+    color: var(--text-tertiary);
+  }
+
+  .search-input {
+    width: 100%;
+    padding-left: 2.5rem;
+  }
+
+  .star-filled {
+    fill: currentcolor;
+  }
+
+  .list-empty {
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .list-empty-icon {
+    margin-inline: auto;
+    margin-bottom: ui.$space-12;
+    color: var(--text-dim);
+  }
+
+  .list-spaced {
+    @include ui.stack(ui.$space-12);
+  }
+
+  .selected-row {
+    background-color: var(--selection);
+    color: var(--text-primary);
+  }
+
+  .action-disabled {
+    &:disabled {
+      opacity: 40%;
+    }
+  }
+
+  .inline-pair {
+    @include ui.row(var(--action-gap));
+  }
+
+  .inline-actions {
+    @include ui.row(var(--action-gap));
+    flex-wrap: wrap;
+  }
+
+  .message-icon {
+    margin-top: ui.$space-2;
+    flex-shrink: 0;
+  }
+
+  .stacked-list {
+    @include ui.stack(ui.$space-12);
+  }
+
+  .inline-detail {
+    @include ui.row(ui.$space-4);
+  }
+
+  .selectable-row {
+    color: var(--text-secondary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+
+  .action-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--action-gap);
+  }
+
+  .detail-offset {
+    margin-top: ui.$space-4;
+  }
+
+  .inline-controls {
+    @include ui.row;
+  }
+
+  .accent-icon {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .metric-value {
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  .placeholder-icon {
+    margin-bottom: ui.$space-12;
+    color: var(--text-tertiary);
+    opacity: 40%;
+  }
+}

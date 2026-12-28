@@ -27,10 +27,9 @@
     <button
       type="button"
       onclick={handleSelect}
-      class="flex w-full items-center gap-2 rounded px-2 py-1 text-ui transition-colors {node.path ===
-      selectedPath
-        ? 'bg-[var(--accent-dim)] text-[var(--accent)]'
-        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--text-primary)]'}"
+      class="map-folder__row {node.path === selectedPath
+        ? 'tool-selected'
+        : 'selectable-row'}"
     >
       <span
         role="button"
@@ -45,12 +44,12 @@
           <ChevronRight size={14} />
         {/if}
       </span>
-      <Folder size={16} class="text-[var(--text-tertiary)]" />
-      <span class="truncate">{node.name}</span>
+      <Folder size={16} class="tone-muted" />
+      <span class="ellipsis">{node.name}</span>
     </button>
 
     {#if isOpen && node.children.length > 0}
-      <div class="ml-4 border-l border-[var(--border)] pl-2">
+      <div class="map-folder__children">
         {#each node.children as child (child.path)}
           {#if child.type === "directory"}
             <CodeMapFolderItem node={child} {selectedPath} {onSelect} />

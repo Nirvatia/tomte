@@ -1,0 +1,85 @@
+/* ═══════════════════════════════════════════
+   УВЕДОМЛЕНИЯ (svelte-sonner) на токенах дизайн-системы — этап 14.1.
+   Библиотека задаёт цвета своими переменными по data-sonner-theme;
+   `html` в селекторе поднимает специфичность над её правилами, не
+   завися от порядка подключения стилей.
+   ═══════════════════════════════════════════ */
+html [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--bg-raised);
+  --normal-bg-hover: var(--bg-light);
+  --normal-border: var(--border-light);
+  --normal-border-hover: var(--border-light);
+  --normal-text: var(--text-primary);
+
+  --success-bg: color-mix(in srgb, var(--success) 10%, var(--bg-raised));
+  --success-border: color-mix(in srgb, var(--success) 35%, var(--bg-raised));
+  --success-text: var(--success);
+  --info-bg: color-mix(in srgb, var(--info) 10%, var(--bg-raised));
+  --info-border: color-mix(in srgb, var(--info) 35%, var(--bg-raised));
+  --info-text: var(--info);
+  --warning-bg: color-mix(in srgb, var(--warning) 10%, var(--bg-raised));
+  --warning-border: color-mix(in srgb, var(--warning) 35%, var(--bg-raised));
+  --warning-text: var(--warning);
+  --error-bg: color-mix(in srgb, var(--error) 10%, var(--bg-raised));
+  --error-border: color-mix(in srgb, var(--error) 35%, var(--bg-raised));
+  --error-text: var(--error);
+
+  --border-radius: var(--radius-lg);
+  font-family: var(--font-ui);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  border: none;
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-ui);
+}
+html [data-sonner-toaster] [data-sonner-toast] [data-title] {
+  font-weight: 500;
+  line-height: 1.4;
+}
+html [data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: var(--text-secondary);
+}
+/* Кнопка действия («Отменить», «Повторить», «Обновить») — как btn-primary. */
+html
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--bg-darkest);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+html
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:hover {
+  background: var(--accent-hover);
+}
+html
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--bg-raised),
+    0 0 0 4px var(--accent);
+}
+html
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button] {
+  background: var(--bg-raised);
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+html
+  [data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]:hover {
+  background: var(--bg-light);
+  color: var(--text-primary);
+}

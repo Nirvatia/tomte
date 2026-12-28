@@ -53,26 +53,19 @@
   const openStates = ITEMS.map((item) => fromStore(item.open));
 </script>
 
-<div
-  data-tour="activity"
-  class="hidden w-[52px] shrink-0 flex-col items-center gap-1.5 border-r border-[var(--border)] bg-[var(--bg-dark)] py-3 lg:flex"
->
+<div data-tour="activity" class="activity__strip">
   {#each ITEMS as item, index (item.label)}
     {@const Icon = item.icon}
     {@const isActive = openStates[index].current}
     <button
       type="button"
       onclick={() => item.open.set(true)}
-      class="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-md transition-colors {isActive
-        ? 'bg-[var(--accent-dim)] text-[var(--accent)]'
-        : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]'}"
+      class="activity__button {isActive ? 'tool-selected' : 'tool-idle'}"
       aria-label={$t(item.label)}
       title={$t(item.title)}
     >
       {#if isActive}
-        <div
-          class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r bg-[var(--accent)]"
-        ></div>
+        <div class="activity__indicator"></div>
       {/if}
       <Icon size={21} strokeWidth={1.75} />
     </button>

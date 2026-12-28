@@ -98,14 +98,12 @@
   <ModalShell
     label={$t("tree.connectGithub")}
     {onClose}
-    width="max-w-md"
-    panelClass="max-h-[90dvh] p-6"
+    width="dialog-compact"
+    panelClass="github__panel"
   >
-    <div class="mb-4 flex items-center justify-between">
-      <h3
-        class="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]"
-      >
-        <FolderGit size={20} class="text-[var(--accent)]" />
+    <div class="github__header">
+      <h3 class="dialog-headline">
+        <FolderGit size={20} class="tone--accent" />
         {$t("tree.connectGithub")}
       </h3>
       <button
@@ -119,20 +117,14 @@
     </div>
 
     {#if error}
-      <div
-        class="mb-4 rounded-md bg-[var(--error)]/10 px-3 py-2 text-xs text-[var(--error)]"
-      >
+      <div class="github__error">
         {error}
       </div>
     {/if}
 
-    <div class="space-y-5">
+    <div class="github__fields">
       <div>
-        <label
-          for="github-url"
-          class="mb-1.5 block text-caption font-semibold uppercase tracking-[0.8px] text-[var(--text-tertiary)]"
-          >{$t("github.url")}</label
-        >
+        <label for="github-url" class="field-caption">{$t("github.url")}</label>
         <input
           id="github-url"
           oninput={() => {
@@ -140,40 +132,33 @@
           }}
           bind:value={githubUrl}
           placeholder="https://github.com/owner/repo"
-          class="input w-full"
+          class="input full-width"
         />
       </div>
 
       <div>
-        <label
-          for="github-branch"
-          class="mb-1.5 block text-caption font-semibold uppercase tracking-[0.8px] text-[var(--text-tertiary)]"
+        <label for="github-branch" class="field-caption"
           >{$t("github.branch")}</label
         >
         <input
           id="github-branch"
           bind:value={githubBranch}
           placeholder="main"
-          class="input w-full"
+          class="input full-width"
         />
       </div>
 
       <div>
-        <label
-          for="github-token"
-          class="mb-1.5 block text-caption font-semibold uppercase tracking-[0.8px] text-[var(--text-tertiary)]"
-        >
+        <label for="github-token" class="field-caption">
           Personal Access Token
-          <span class="normal-case tracking-normal text-[var(--text-tertiary)]"
-            >{$t("github.tokenOptional")}</span
-          >
+          <span class="github__optional">{$t("github.tokenOptional")}</span>
         </label>
         <input
           id="github-token"
           bind:value={githubToken}
           type="password"
           placeholder="ghp_xxxxxxxxxxxx"
-          class="input w-full font-mono"
+          class="input github__input"
         />
       </div>
 
@@ -181,10 +166,10 @@
         type="button"
         onclick={handleConnect}
         disabled={isLoading || !githubUrl}
-        class="btn btn-primary btn-md w-full"
+        class="btn btn-primary btn-md full-width"
       >
         {#if isLoading}
-          <LoaderCircle size={15} class="animate-spin" />
+          <LoaderCircle size={15} class="is-spinning" />
           <span>{$t("common.loading")}</span>
         {:else}
           <span>{$t("github.connect")}</span>

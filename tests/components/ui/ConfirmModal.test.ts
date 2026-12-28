@@ -137,10 +137,7 @@ describe("ConfirmModal", () => {
         hideCancel: false,
       });
       const { container } = render(ConfirmModal);
-      // Ищем элемент с классом, содержащим var(--error)
-      const dangerElement = container.querySelector(
-        '[class*="bg-[var(--error)]"]',
-      );
+      const dangerElement = container.querySelector(".dialog-danger-stripe");
       expect(dangerElement).toBeInTheDocument();
     });
 
@@ -155,9 +152,7 @@ describe("ConfirmModal", () => {
         hideCancel: false,
       });
       const { container } = render(ConfirmModal);
-      const accentElement = container.querySelector(
-        '[class*="bg-[var(--accent)]"]',
-      );
+      const accentElement = container.querySelector(".confirm__accent-stripe");
       expect(accentElement).toBeInTheDocument();
     });
   });

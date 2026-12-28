@@ -235,11 +235,11 @@
 >
 {#if $inspectorOpen}
   <ModalShell
-    width="max-w-3xl"
+    width="dialog-large"
     label={$t("workspace.context")}
     onClose={() => inspectorOpen.set(false)}
   >
-    <div class="studio">
+    <div class="studio inspector-dialog">
       <header>
         <h2>{$t("workspace.context")} · {$activeFile?.name}</h2>
         <button
@@ -270,7 +270,7 @@
         >
       </div>
       {#if $counting}<p>{$t("common.loading")}</p>{:else if $report}
-        <p>
+        <p class="inspector-summary">
           {$report.exact ? "o200k_base" : "≈"} · Markdown {$report.used.toLocaleString()}
           + {$w("studio.reserve")}
           {$report.reserve} · {$w("studio.remaining")}
@@ -283,14 +283,12 @@
         {#if $report.workerUnavailable}<p>
             {$t("studio.workerUnavailable")}
           </p>{/if}
-        <p class="text-xs text-[var(--text-secondary)]">
+        <p class="secondary-caption">
           {$t("studio.framing")} ≈ {$report.framingTokens} · {$t(
             "studio.approxParts",
           )}
         </p>
-        {#each $report.issues as issue, idx (idx)}<p
-            class="text-[var(--warning)]"
-          >
+        {#each $report.issues as issue, idx (idx)}<p class="tone--warning">
             {issue.text}
           </p>{/each}
         {#if $report.files.some((f) => f.type === "image")}<p>
@@ -299,27 +297,32 @@
       {/if}
       <details>
         <summary>{$w("studio.reserveAndCompareModels")}</summary>
-        <div class="tools">
+        <div class="tools reserve-inputs">
           {#each [$w("studio.response"), $w("studio.system"), $w("studio.conversation")] as label, i (i)}
             <label
               >{label}
               <input
                 type="number"
                 min="0"
-                style="width:7em"
                 value={reserve[i]}
                 onchange={(e) => adjust(i, +e.currentTarget.value)}
               /></label
             >
           {/each}
         </div>
-        {#each MODEL_PRESETS as model (model)}<p>
-            {model.label} · ≈ {(
-              model.contextTokens -
-              ($report?.used ?? 0) -
-              reserve.reduce((a, b) => a + b, 0)
-            ).toLocaleString()}
-          </p>{/each}
+        <dl class="model-comparison">
+          {#each MODEL_PRESETS as model (model)}
+            <div>
+              <dt>{model.label}</dt>
+              <dd>
+                ≈ {(
+                  model.contextTokens -
+                  ($report?.used ?? 0) -
+                  reserve.reduce((a, b) => a + b, 0)
+                ).toLocaleString()}
+              </dd>
+            </div>{/each}
+        </dl>
       </details>
       {#if $report && ($report.groups.size || $report.mapTokens)}
         <details>
@@ -415,7 +418,7 @@
             </div>
           {/each}
           <pre>{current.exact ? "" : "≈ "}{current.used} / {inputs.limit}</pre>
-          {#if current.used > inputs.limit}<p class="text-[var(--warning)]">
+          {#if current.used > inputs.limit}<p class="tone--warning">
               {$t("tokens.over", { count: current.used - inputs.limit })}
             </p>{/if}
         {/if}

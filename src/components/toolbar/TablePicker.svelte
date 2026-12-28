@@ -83,18 +83,15 @@
   function isHighlighted(row: number, col: number): boolean {
     return row <= hoveredRow && col <= hoveredCol;
   }
-
-  const BTN_BASE =
-    "w-8 h-8 flex items-center justify-center rounded-md text-[var(--text-secondary)] transition-all duration-150 hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] relative";
 </script>
 
 <svelte:window onpointerdown={handleClickOutside} onkeydown={handleKeydown} />
 
-<div bind:this={container} class="relative table-picker">
+<div bind:this={container} class="table-picker popup-anchor">
   <button
     type="button"
     onclick={toggle}
-    class="table-insert {BTN_BASE} {editor?.isActive('table')
+    class="table-insert table-picker__trigger {editor?.isActive('table')
       ? 'tb-active'
       : ''}"
     aria-label={$t("table.insert")}
@@ -108,15 +105,13 @@
     <div
       role="dialog"
       aria-label={$t("table.pickSize")}
-      class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-2 animate-fade-in p-3"
+      class="menu-panel table-picker__panel"
     >
-      <div
-        class="mb-2 px-1 font-mono text-micro font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-      >
+      <div class="table-picker__heading">
         {$t("table.chooseSize")}
       </div>
       <div
-        class="grid gap-1"
+        class="table-picker__grid"
         style="grid-template-columns: repeat({GRID_SIZE}, 1fr);"
       >
         {#each Array(GRID_SIZE) as _, row (row)}
@@ -125,23 +120,18 @@
               type="button"
               onmouseenter={() => handleCellHover(row, col)}
               onclick={() => handleCellClick(row, col)}
-              class="h-5 w-5 rounded-[3px] transition-all duration-75 {isHighlighted(
-                row,
-                col,
-              )
-                ? 'bg-[var(--accent)]'
-                : 'bg-[var(--bg-darkest)] hover:bg-[var(--accent)]'}"
+              class="table-picker__cell {isHighlighted(row, col)
+                ? 'accent-fill'
+                : 'table-picker__idle'}"
               aria-label={$t("table.cell", { rows: row + 1, cols: col + 1 })}
             ></button>
           {/each}
         {/each}
       </div>
-      <div
-        class="mt-2 text-center font-mono text-xs font-medium text-[var(--text-secondary)]"
-      >
+      <div class="table-picker__dimensions">
         {hoveredRow + 1} × {hoveredCol + 1}
       </div>
-      <label class="mt-2 flex items-center gap-2 text-ui"
+      <label class="table-picker__fields"
         ><input type="checkbox" bind:checked={header} />{$t(
           "editing.header",
         )}</label

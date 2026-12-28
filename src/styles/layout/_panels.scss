@@ -1,0 +1,310 @@
+.workspace .more-format {
+  border: none;
+  background: none;
+  width: 32px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.more-format .chev {
+  display: none;
+}
+@container (min-width:455px) {
+  .menu-item.fallback-code {
+    display: none;
+  }
+}
+@container (min-width:650px) {
+  .menu-item.fallback-lists {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  @container (min-width:750px) {
+    .menu-item.fallback-heading {
+      display: none;
+    }
+  }
+}
+@media (min-width: 621px) {
+  .workspace
+    [data-tour="toolbar"]
+    button:is(
+      .format-tool__button,
+      .toolbar__tree-toggle,
+      .font-picker__trigger,
+      .table-picker__trigger
+    ) {
+    width: clamp(30px, 4.5cqw, 36px);
+    // В полном составе остаётся место для разделителей и меню.
+    @container (width >= 750px) {
+      width: clamp(29px, calc(3.5cqw + 3.2px), 36px);
+    }
+    height: 34px;
+  }
+}
+
+.tree-root {
+  gap: 5px;
+  margin: 8px 0 12px;
+  padding-inline: var(--tree-inset) 12px;
+}
+.tree-scope,
+.tree-search,
+.empty-source {
+  padding-inline: var(--tree-inset);
+  margin-top: 12px;
+}
+.tree-search {
+  margin-bottom: 12px;
+}
+.tree-scope .input,
+.tree-search .input,
+.empty-source .input {
+  background: var(--bg-darkest);
+  height: 38px;
+  &:enabled:hover:not(:focus) {
+    background: var(--hover);
+  }
+}
+.tree-scope select {
+  padding-inline: 12px;
+}
+.empty-source .input {
+  margin-bottom: 12px;
+}
+.empty-source .btn {
+  background: var(--bg-darkest);
+  flex: 1;
+  &:enabled:hover {
+    background: var(--hover-strong);
+  }
+}
+.empty-source p,
+.empty-drop {
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.empty-source p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+  svg {
+    flex: none;
+  }
+}
+.empty-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 18px 14px;
+  margin: 12px var(--tree-inset) 0;
+  background: var(--bg-darkest);
+  border-radius: 12px;
+  .btn {
+    color: var(--accent);
+    background: var(--selection);
+  }
+  .btn:enabled:hover {
+    background: var(--selection-hover);
+    color: var(--accent-hover);
+  }
+}
+.is-drag-over .empty-drop {
+  background: var(--selection);
+  color: var(--accent);
+}
+.selected-paths {
+  margin: 12px var(--tree-inset) 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  summary {
+    padding: 8px 10px;
+    background: var(--bg-light);
+    border-radius: 8px;
+    font-weight: 550;
+    &:hover {
+      background: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+  &[open] {
+    padding-bottom: 4px;
+  }
+  p {
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+  }
+  .btn {
+    margin-top: 8px;
+  }
+}
+@container (max-width: 260px) {
+  .sidebar__content {
+    --tree-inset: 12px;
+  }
+  .tree-root {
+    gap: 2px;
+    padding-right: 6px;
+  }
+  .tree-section .tree-section__tool {
+    width: 27px;
+  }
+  .empty-source .btn {
+    padding-inline: 6px;
+  }
+  .tree-search .project-files__query {
+    font-size: 12px;
+    padding-right: 6px;
+  }
+}
+.tree-section .attachment-actions:has(+ div .empty-drop) {
+  position: absolute;
+  top: 14px;
+  right: 9px;
+  padding: 0;
+  border: none;
+  gap: 4px;
+}
+.tree-section[data-tour="attachments"] {
+  position: relative;
+}
+.tree-section[data-tour="attachments"]:has(.empty-drop) .tree-section-header {
+  width: calc(100% - 77px);
+}
+.tree-section .attachment-actions:has(+ div .empty-drop) button:first-child {
+  display: none;
+}
+.tree-section[data-tour="attachments"] .file-item__row {
+  gap: 10px;
+  padding: 12px 10px;
+}
+.tree-section[data-tour="attachments"] .file-item__row > div:nth-child(2) {
+  height: 28px;
+  width: 28px;
+}
+.tree-section[data-tour="attachments"] .file-item__row > div:last-child {
+  gap: 4px;
+}
+.tree-section[data-tour="attachments"] .file-item__row > div:last-child button {
+  padding: 6px;
+}
+@media (max-width: 620px) {
+  .project-switch svg:first-child {
+    display: block;
+  }
+  .project-switch span {
+    display: none;
+  }
+  .app-header .prompt-search {
+    display: flex;
+  }
+}
+
+.model-caption {
+  margin: 6px -6px 0;
+  padding: 6px;
+  text-align: left;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.model-caption + .dial {
+  margin-top: 16px;
+}
+.sidebar-content {
+  container-type: inline-size;
+}
+.project-card > div:first-child {
+  padding-right: 146px;
+}
+@media (hover: none), (max-width: 620px) {
+  .project-card .project-actions {
+    position: static;
+    opacity: 1;
+    justify-content: flex-end;
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .project-card .project-actions button {
+    width: 34px;
+    height: 34px;
+  }
+  .project-card > div:first-child {
+    padding-right: 0;
+  }
+}
+
+.model-caption:hover,
+.workspace .more-format:hover {
+  background: var(--hover);
+  color: var(--accent-hover);
+}
+.dial:hover .dial-caption strong,
+.dial:focus-within .dial-caption strong {
+  color: var(--accent-hover);
+}
+.dial > .open-budget:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.tree-section-header {
+  min-height: 36px;
+}
+.tree-section .tree-section-header:hover {
+  background: var(--hover);
+  color: var(--text-primary);
+}
+.tree-section :is(.node-row, .prompt-row):is(:hover, :focus-within) {
+  background: var(--hover);
+  color: var(--text-primary);
+}
+.tree-section
+  :is(.highlighted-row, .prompts__selected):is(:hover, :focus-within) {
+  background: var(--selection-hover);
+}
+.tree-section .tree-section__tool:enabled:hover,
+.node-row .icon-btn:enabled:hover,
+.prompt-row .icon-btn:enabled:hover {
+  background: var(--hover-strong);
+  color: var(--accent-hover);
+}
+.tree-section :is(.icon-btn.danger, .project-files__remove):enabled:hover {
+  background: var(--danger-hover);
+  color: var(--danger-ink);
+}
+.tree-section .tree-section__tool.tone--success {
+  color: var(--success);
+}
+.tree-section .tree-search .tree-filter__trigger {
+  height: 38px;
+  width: 36px;
+}
+.tree-section .tree-filter__panel {
+  padding: 16px;
+  max-height: min(52dvh, 400px);
+}
+
+.tree-section[data-tour="attachments"] .file-item__row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  .file-item__actions {
+    grid-column: 2/-1;
+    justify-content: flex-end;
+    gap: 8px;
+    opacity: 1;
+  }
+  .file-item__meta {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+@container (min-width:380px) {
+  .tree-section[data-tour="attachments"] .file-item__row {
+    display: flex;
+  }
+}

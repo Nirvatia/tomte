@@ -117,13 +117,13 @@
         </svg>
         {#each layout.nodes as n (n.path)}
           <div
-            class="flex items-center"
+            class="inline-controls"
             style="position:absolute;width:190px;height:40px"
             style:top={n.y + "px"}
             style:left={n.x + "px"}
           >
             <button
-              class="truncate flex-1"
+              class="dependencies__name"
               title={n.path}
               onclick={() => sourceView.set({ path: n.path })}>{n.path}</button
             >

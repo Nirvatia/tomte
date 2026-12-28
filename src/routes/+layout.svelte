@@ -5,7 +5,7 @@
   import "@fontsource-variable/inter/wght.css";
   import "@fontsource-variable/inter/wght-italic.css";
   import "@fontsource-variable/jetbrains-mono/wght.css";
-  import "../app.css";
+  import "../styles/main.scss";
   import { onMount } from "svelte";
   import { Toaster } from "svelte-sonner";
   import ConfirmModal from "../components/ui/ConfirmModal.svelte";
@@ -51,7 +51,7 @@
   />
 </svelte:head>
 
-<div class="app-root flex flex-col bg-[var(--bg-darkest)]">
+<div class="app-root">
   {@render children()}
 </div>
 

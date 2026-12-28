@@ -1,0 +1,65 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .section-block {
+    margin-bottom: ui.$space-4;
+  }
+
+  .section-toggle {
+    @include ui.row(ui.$space-6);
+    @include ui.colors;
+    width: 100%;
+    padding-inline: ui.$space-16;
+    padding-block: ui.$space-10;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--text-secondary);
+    @include ui.hover {
+      background-color: var(--bg-light);
+    }
+  }
+
+  .section-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--text-tertiary);
+  }
+
+  .section-error {
+    margin-inline: ui.$space-12;
+    margin-top: ui.$space-8;
+    display: flex;
+    align-items: flex-start;
+    gap: ui.$space-8;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--error) 10%, transparent);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    @include ui.small-text;
+    color: var(--error);
+  }
+
+  .tree-rows {
+    padding-block: ui.$space-4;
+  }
+
+  .tree-more {
+    margin-inline: ui.$space-16;
+  }
+
+  .highlighted-row {
+    background-color: var(--selection);
+    font-weight: 500;
+  }
+  .node-row.highlighted-row {
+    border-left-color: var(--accent);
+  }
+  .prompt-row.highlighted-row {
+    color: var(--accent);
+  }
+
+  .is-preview {
+    font-style: italic;
+  }
+}

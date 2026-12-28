@@ -1,0 +1,197 @@
+/* Шрифты лежат в сборке (src/routes/+layout.svelte, пакеты @fontsource-variable):
+   офлайн они кэшируются сервис-воркером вместе с приложением. */
+@layer theme {
+  :root,
+  :host {
+    /* Backgrounds & Borders */
+    --bg-darkest: #11151a;
+    --bg-dark: #171c22;
+    --bg-medium: #1b2129;
+    --bg-light: #282f3a;
+    --bg-lighter: #333d4b;
+    --border: #303a46;
+    --border-light: #475669;
+    /* Всплывающие поверхности (меню, подсказки тура). В тёмной теме они
+     светлее фона, в светлой — белые с тенью. */
+    --bg-raised: #232b35;
+    /* Слои (z-index), этап 14.3. Снизу вверх: поднятый элемент внутри
+     блока, выезжающий сайдбар, меню и поповеры, тур, модалки (каждая
+     вложенная на 1 выше), контекстное меню, подтверждения. Уведомления
+     svelte-sonner выше всего — у библиотеки свой слой. */
+    --layer-raised: 10;
+    --layer-drawer: 40;
+    --layer-dropdown: 50;
+    --layer-tour: 85;
+    --layer-modal: 90;
+    --layer-context-menu: 95;
+    --layer-alert: 100;
+
+    /* Затемнение под модалками и туром. */
+    --overlay: rgba(5, 8, 9, 0.66);
+
+    /* Text Colors */
+    --text-primary: #f5f8fc;
+    --text-secondary: #d4dde8;
+    /* Включая вторичный текст и подсказки на полях и панелях. */
+    --text-tertiary: #b4c3d3;
+    --text-dim: #afbece;
+
+    /* Accent & Status Colors */
+    --accent: #62e4c6;
+    --violet: #c9b9ff;
+    --blue: #98c5ff;
+    --apricot: #ffc191;
+    --accent-hover: #92f6df;
+    --accent-dim: rgba(62, 215, 176, 0.14);
+    --hover: #30434e;
+    --hover-strong: #324d57;
+    --selection: #1b403e;
+    --selection-hover: #24534e;
+    --danger-hover: #512834;
+    --danger-ink: #ffb1ba;
+    --on-accent: #09221d;
+    --success: #65dfb6;
+    --warning: #ffd17a;
+    --error: #ffa5b2;
+    --info: #75d3ff;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    /* Radii: единая шкала (этап 8).
+     sm — чекбоксы, теги; md — кнопки, поля, пункты меню;
+     lg — модалки, блоки кода. */
+    --radius-sm: 4px;
+    --radius-md: 9px;
+    --radius-lg: 14px;
+
+    /* Размеры текста интерфейса. Документ использует свою типографику. */
+    --text-micro: 11px;
+    --text-caption: 12px;
+    --text-label: 13px;
+    --text-ui: 13px;
+    --text-title: 16px;
+    --line-small: calc(16 / 12);
+    --line-body: calc(20 / 14);
+    --line-heading: calc(28 / 18);
+
+    /* Typography */
+    --font-ui: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+    --font-mono:
+      "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono",
+      monospace;
+
+    /* Animations */
+    --animate-fade-in: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-scale-in: scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+
+    --font-system:
+      ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+      "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+/* ═══════════════════════════════════════════
+   СВЕТЛАЯ ТЕМА
+   Те же токены, другие значения. data-theme на <html> ставит
+   src/lib/theme.ts (и скрипт в app.html до первой отрисовки).
+   Белый лист, серо-зелёные панели, более насыщенный акцент для действий.
+    Контраст по WCAG 2.1: tertiary — не ниже 4.5:1 на фонах darkest…light,
+   dim (декоративные иконки) — не ниже 3:1 на darkest…lighter, текст на
+   кнопке акцента — не ниже 4.5:1. Пересчитывать при смене фонов.
+   ═══════════════════════════════════════════ */
+:root {
+  color-scheme: dark;
+  --control-height: 40px;
+  --control-small: 34px;
+  --icon-size: 32px;
+  --panel-inset: 20px;
+  --dialog-inset: 28px;
+  --group-gap: 16px;
+  --action-gap: 10px;
+  --interaction:
+    background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  --surface: #1e252e;
+  --field: #12181f;
+  --elevation: 0 20px 70px #0005, 0 5px 16px #0003;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #ffffff;
+  --field: #edf2f7;
+  --elevation: 0 24px 70px #153d4026, 0 4px 14px #153d4012;
+
+  --bg-darkest: #ffffff;
+  --bg-dark: #f7f9fc;
+  --bg-medium: #f0f4f8;
+  --bg-light: #e5ebf2;
+  --bg-lighter: #d8e1eb;
+  --bg-raised: #ffffff;
+  --border: #d8e1e9;
+  --border-light: #bccbda;
+  --overlay: rgba(15, 35, 40, 0.32);
+
+  --text-primary: #152336;
+  --text-secondary: #2d4156;
+  --text-tertiary: #42576e;
+  --text-dim: #475b70;
+
+  --accent: #006458;
+  --violet: #62408d;
+  --blue: #204f89;
+  --apricot: #884012;
+  --accent-hover: #00493f;
+  --accent-dim: rgba(10, 161, 130, 0.125);
+  --hover: #d3e5e9;
+  --hover-strong: #bddbdc;
+  --selection: #cfefe7;
+  --selection-hover: #b6e4da;
+  --danger-hover: #ffdee3;
+  --danger-ink: #911530;
+  --on-accent: #ffffff;
+  --success: #105d3b;
+  --warning: #784506;
+  --error: #a01b37;
+  --info: #005591;
+
+  --shadow-sm: 0 1px 2px rgba(20, 32, 32, 0.07);
+  --shadow-md: 0 4px 14px rgba(20, 32, 32, 0.11);
+  --shadow-lg: 0 10px 28px rgba(20, 32, 32, 0.15);
+}
+
+:root.compact {
+  --control-height: 36px;
+  --control-small: 30px;
+  --icon-size: 28px;
+  --panel-inset: 16px;
+  --group-gap: 12px;
+  --action-gap: 8px;
+}
+@media (max-width: 620px) {
+  :root {
+    --dialog-inset: 16px;
+    --panel-inset: 16px;
+    --group-gap: 12px;
+    --action-gap: 8px;
+  }
+}

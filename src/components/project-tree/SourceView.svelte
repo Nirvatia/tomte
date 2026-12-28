@@ -128,7 +128,7 @@
 {#if $sourceView}
   {@const src = $sourceView}
   <ModalShell
-    width="max-w-5xl"
+    width="dialog-wide"
     label={src.path}
     onClose={() => sourceView.set(null)}
   >
@@ -216,7 +216,7 @@
         {:else}{src.paths.length} · {src.paths.slice(0, 20).join(", ")}{/if}
       {:else if error}{error}
       {:else if text !== null}
-        {#if changed}<p class="text-[var(--warning)]">
+        {#if changed}<p class="tone--warning">
             {$t("studio.fileChangedCheckLines")}
           </p>
           {#each suggested as suggestion, i (i)}
@@ -289,11 +289,11 @@
   >
 {/if}
 
-<style>
+<style lang="scss">
   .compare-snippet {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 10px;
+    gap: 16px;
   }
   .compare-snippet pre {
     overflow: auto;
@@ -312,15 +312,20 @@
     font: 13px/1.6 var(--font-mono);
     background: none;
     border-radius: 0;
-    padding: 0;
+    padding: 3px 8px;
+    max-width: none;
   }
   .source-lines b {
     display: inline-block;
     width: 5em;
     text-align: right;
     padding-right: 1em;
-    opacity: 0.7;
+    color: var(--text-tertiary);
     user-select: none;
+  }
+  .source-lines button:hover {
+    background: var(--hover);
+    color: var(--text-primary);
   }
   .source-lines .chosen {
     background: var(--accent-dim);

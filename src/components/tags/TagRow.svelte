@@ -32,7 +32,7 @@
 </script>
 
 <div class="tag-row" class:selected>
-  <div class="shrink-0">
+  <div class="fixed-size">
     <Checkbox
       checked={selected}
       onToggle={onToggleSelect}
@@ -40,14 +40,11 @@
     />
   </div>
 
-  <div class="min-w-0 flex-1">
-    <p class="truncate text-sm font-medium text-[var(--text-primary)]">
+  <div class="flex-content">
+    <p class="item-title">
       {tag.name}
     </p>
-    <p
-      class="mt-1 line-clamp-2 text-ui leading-relaxed break-words text-[var(--text-tertiary)]"
-      title={tag.value}
-    >
+    <p class="tag-entry__description" title={tag.value}>
       {tag.value}
     </p>
   </div>
@@ -55,21 +52,21 @@
   <button
     type="button"
     onclick={onToggleFavorite}
-    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors {tag.favorite
-      ? 'text-[var(--apricot)] hover:bg-[var(--accent-dim)]'
-      : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-lighter)] hover:text-[var(--accent-hover)]'}"
+    class="tag-entry__star {tag.favorite
+      ? 'tag-entry__star--active'
+      : 'tag-entry__star--idle'}"
     title={favoriteLabel}
     aria-label={favoriteLabel}
     aria-pressed={tag.favorite}
   >
-    <Star size={16} class={tag.favorite ? "fill-current" : ""} />
+    <Star size={16} class={tag.favorite ? "star-filled" : ""} />
   </button>
 
-  <div class="row-actions flex shrink-0 items-center gap-0.5">
+  <div class="row-actions tag-entry__actions">
     <button
       type="button"
       onclick={onApply}
-      class="icon-btn hover:bg-[var(--accent-dim)] hover:text-[var(--accent)]"
+      class="icon-btn tag-entry__edit"
       title={$t("tags.apply")}
       aria-label={$t("tags.applyTag", { name: tag.name })}
     >
@@ -96,31 +93,35 @@
   </div>
 </div>
 
-<style>
+<style lang="scss">
   .tag-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 12px;
-    padding: 14px;
-    background: var(--bg-dark);
+    gap: 16px;
+    padding: 18px 16px;
+    background: var(--field);
     border-radius: 12px;
     transition: background-color 0.15s ease;
   }
-  .tag-row:hover {
-    background: var(--bg-light);
+  .tag-row:hover,
+  .tag-row:focus-within {
+    background: var(--hover);
   }
   .tag-row.selected {
-    background: var(--accent-dim);
+    background: var(--selection);
+  }
+  .tag-row.selected:hover {
+    background: var(--selection-hover);
   }
   .row-actions {
-    gap: 4px;
+    gap: 6px;
   }
   @media (max-width: 620px) {
     .tag-row {
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: start;
-      padding: 12px 10px;
+      padding: 14px 12px;
       gap: 8px;
     }
     .tag-row > div:first-child {

@@ -18,7 +18,7 @@ test("удаление промпта с текстом спрашивает п�
   const toggle = page.getByRole("button", {
     name: "Открыть панель структуры проекта",
   });
-  if ((await toggle.getAttribute("class"))?.includes("accent-dim") !== true) {
+  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
     await toggle.click();
   }
   const fileRow = page.getByRole("button", { name: "main", exact: true });

@@ -62,9 +62,6 @@
       isOpen = false;
     }
   }
-
-  const BTN_BASE =
-    "w-8 h-8 flex items-center justify-center rounded-md text-[var(--text-secondary)] transition-all duration-150 hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]";
 </script>
 
 <svelte:window
@@ -78,12 +75,12 @@
   }}
 />
 
-<div bind:this={container} class="relative">
+<div bind:this={container} class="popup-anchor">
   <button
     type="button"
     onclick={toggle}
     aria-expanded={isOpen}
-    class={BTN_BASE}
+    class="font-picker__trigger"
     aria-label={$t("fontSize.label")}
     title={$t("fontSize.label")}
   >
@@ -93,44 +90,34 @@
     <div
       role="dialog"
       aria-label={$t("fontSize.pick")}
-      class="menu-panel absolute left-0 top-full z-[var(--layer-dropdown)] mt-2 w-56 max-h-[55dvh] overflow-y-auto animate-fade-in"
+      class="menu-panel font-picker__panel"
     >
-      {#if currentSize === "mixed"}<div
-          class="px-3 py-1 text-label text-[var(--text-secondary)]"
-        >
+      {#if currentSize === "mixed"}<div class="font-picker__heading">
           {$t("editing.mixed")}
         </div>{/if}
       <button
         type="button"
         aria-pressed={!currentSize}
         onclick={resetSize}
-        class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-[var(--bg-lighter)]"
+        class="font-picker__option"
       >
-        <Type size={16} class="shrink-0 text-[var(--text-tertiary)]" />
-        <span class="text-ui text-[var(--text-secondary)]"
-          >{$t("fontSize.default")}</span
-        >
+        <Type size={16} class="font-picker__icon" />
+        <span class="font-picker__label">{$t("fontSize.default")}</span>
       </button>
-      <div class="mx-1 my-1 h-px bg-[var(--border)]"></div>
+      <div class="font-picker__separator"></div>
       {#each FONT_SIZES as size (size)}
         <button
           type="button"
           onclick={() => setSize(size.value)}
           aria-pressed={currentSize === size.value}
-          class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-[var(--bg-lighter)] {currentSize ===
-          size.value
-            ? 'bg-[var(--accent-dim)]'
+          class="font-picker__option {currentSize === size.value
+            ? 'surface-selected'
             : ''}"
         >
-          <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[var(--bg-darkest)] font-mono text-micro text-[var(--text-tertiary)]"
-          >
+          <span class="font-picker__sample">
             {size.label}
           </span>
-          <span
-            style="font-size: {size.value}"
-            class="truncate text-[var(--text-primary)]"
-          >
+          <span style="font-size: {size.value}" class="font-picker__name">
             {$t("fontSize.sample")}
           </span>
         </button>

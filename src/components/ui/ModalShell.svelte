@@ -24,9 +24,9 @@
      * (переименование, создание) сначала выходит из них.
      */
     onEscape?: () => void;
-    /** Ширина панели (класс Tailwind). */
+    /** Класс ширины панели. */
     width?: string;
-    /** Раскладка и высота панели: по умолчанию overflow-hidden. */
+    /** Раскладка и высота панели. По умолчанию содержимое прокручивается. */
     panelClass?: string;
     /** Отступ сверху: палитры команд обычно ближе к верху экрана. */
     placement?: "center" | "top";
@@ -41,8 +41,8 @@
     label,
     onClose,
     onEscape,
-    width = "max-w-lg",
-    panelClass = "max-h-[85dvh] overflow-y-auto",
+    width = "modal__default-width",
+    panelClass = "modal__scrollable",
     placement = "center",
     role = "dialog",
     closeOnBackdrop = true,
@@ -133,10 +133,9 @@
 
 <div
   bind:this={dialog}
-  class="fixed inset-0 flex animate-fade-in justify-center bg-[var(--overlay)] p-4 backdrop-blur-[2px] {placement ===
-  'top'
-    ? 'items-start pt-[12vh]'
-    : 'items-center'}"
+  class="modal__overlay {placement === 'top'
+    ? 'modal__overlay--high'
+    : 'modal__overlay--center'}"
   style="z-index: {zIndex}"
   onclick={handleBackdropClick}
   onkeydown={() => {}}
@@ -145,7 +144,7 @@
   aria-label={label}
   tabindex="-1"
 >
-  <div class="dialog-surface w-full {width} {panelClass} animate-scale-in">
+  <div class="dialog-surface full-width {width} {panelClass} modal__opening">
     {@render children()}
   </div>
 </div>

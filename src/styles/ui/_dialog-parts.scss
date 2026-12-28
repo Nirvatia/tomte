@@ -1,0 +1,128 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .dialog-compact {
+    max-width: 28rem;
+  }
+
+  .dialog-danger-stripe {
+    position: absolute;
+    top: 1.5rem;
+    left: 0;
+    height: 2.25rem;
+    width: 0.1875rem;
+    border-top-right-radius: 0.25rem;
+    border-bottom-right-radius: 0.25rem;
+    background-color: var(--error);
+  }
+
+  .dialog-message {
+    display: flex;
+    align-items: flex-start;
+    gap: ui.$space-16;
+  }
+
+  .dialog-message-title {
+    margin-bottom: ui.$space-10;
+    font-size: var(--text-title);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .dialog-actions {
+    margin-top: ui.$space-24;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--action-gap);
+    flex-wrap: wrap;
+  }
+
+  .dialog-inset {
+    padding: var(--dialog-inset);
+  }
+
+  .dialog-standard {
+    max-width: 36rem;
+  }
+
+  .dialog-stack {
+    @include ui.column;
+    max-height: 85dvh;
+  }
+
+  .dialog-large {
+    max-width: 48rem;
+  }
+
+  .dialog-medium {
+    max-width: 42rem;
+  }
+
+  .dialog-column {
+    @include ui.column;
+    max-height: 85vh;
+  }
+
+  .dialog-section {
+    background-color: var(--bg-medium);
+    padding-inline: var(--dialog-inset);
+    padding-block: ui.$space-20;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dialog-wide {
+    max-width: 64rem;
+  }
+
+  .dialog-headline {
+    @include ui.row(ui.$space-8);
+    @include ui.heading;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .dialog-tall {
+    @include ui.column;
+    max-height: 90vh;
+  }
+
+  .dialog-expanded {
+    max-width: 56rem;
+  }
+
+  .file-header {
+    @include ui.row;
+    justify-content: space-between;
+    padding: var(--dialog-inset);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .file-heading {
+    @include ui.heading;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .file-meta {
+    margin-top: ui.$space-6;
+    font-family: var(--font-mono);
+    @include ui.small-text;
+    color: var(--text-tertiary);
+  }
+
+  .code-sample {
+    overflow: auto;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-darkest);
+    padding: ui.$space-16;
+    font-family: var(--font-mono);
+    @include ui.body-text;
+    white-space: pre-wrap;
+    color: var(--text-secondary);
+  }
+
+  .dialog-empty {
+    padding-block: 5rem;
+    text-align: center;
+  }
+}

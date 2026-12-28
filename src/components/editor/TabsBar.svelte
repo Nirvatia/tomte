@@ -58,7 +58,7 @@
 
   // Вертикальное колёсико мыши прокручивает табы по горизонтали.
   // preventDefault не вызываем намеренно: все предки контейнера
-  // имеют overflow-hidden, поэтому вертикальная прокрутка страницы
+  // используют overflow: hidden, поэтому вертикальная прокрутка страницы
   // не пострадает, а обработчик работает и с passive-слушателем.
   function handleWheel(event: WheelEvent) {
     const el = tabsContainer;
@@ -150,16 +150,14 @@
 <div
   bind:this={tabsContainer}
   onwheel={handleWheel}
-  class="tabsbar-scroll flex h-[44px] shrink-0 items-end overflow-x-auto border-b border-[var(--border)] bg-[var(--bg-dark)]"
+  class="tabsbar-scroll"
   role="tablist"
   aria-label={$t("tabs.list")}
 >
   {#each displayFiles as file (file.id)}
     {@const isActive = $activeFileId === file.id}
     <div
-      class="group flex h-[43px] cursor-pointer items-center gap-2 border-r border-[var(--border)] px-3.5 whitespace-nowrap transition-all {isActive
-        ? 'bg-[var(--bg-darkest)]'
-        : 'bg-[var(--bg-dark)] hover:bg-[var(--bg-medium)] hover:text-[var(--text-secondary)]'}"
+      class="tabs__tab {isActive ? 'tabs__active' : 'tabs__idle'}"
       style={isActive
         ? "border-top: 2px solid var(--accent); margin-top: -1px;"
         : ""}
@@ -187,9 +185,7 @@
     >
       <FileText
         size={14}
-        class="shrink-0 {isActive
-          ? 'text-[var(--accent)]'
-          : 'text-[var(--text-tertiary)]'}"
+        class="fixed-size {isActive ? 'tone--accent' : 'tone-muted'}"
       />
       {#if renamingFileId === file.id}
         <input
@@ -204,16 +200,14 @@
             if (event.key === "Escape") cancelRename();
           }}
           aria-label={$t("tabs.renameInput", { name: file.name })}
-          class="input input-sm w-28 font-medium"
+          class="input input-sm tab-input"
           maxlength="50"
         />
       {:else}
         <span
-          class="max-w-52 truncate text-ui {isActive
-            ? 'font-medium text-[var(--text-primary)]'
-            : 'text-[var(--text-tertiary)]'} {isPreviewTab(file.id)
-            ? 'italic'
-            : ''}"
+          class="tabs__label {isActive
+            ? 'tabs__selected'
+            : 'tone-muted'} {isPreviewTab(file.id) ? 'is-preview' : ''}"
         >
           {file.name}
         </span>
@@ -221,7 +215,7 @@
       <button
         type="button"
         onclick={(event) => handleCloseFile(event, file.id)}
-        class="ml-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] opacity-70 transition-all group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-[var(--bg-lighter)]"
+        class="tabs__close"
         aria-label={$t("tabs.closeTab", { name: file.name })}
         title={$t("common.close")}
       >
@@ -232,10 +226,10 @@
 
   {#if isCreatingFile}
     <div
-      class="flex h-[43px] items-center gap-2 border-r border-[var(--border)] bg-[var(--bg-darkest)] px-3.5 whitespace-nowrap"
+      class="tabs__create"
       style="border-top: 2px solid var(--accent); margin-top: -1px;"
     >
-      <FileText size={14} class="shrink-0 text-[var(--accent)]" />
+      <FileText size={14} class="accent-icon" />
       <input
         use:autofocus
         bind:value={newFileName}
@@ -249,7 +243,7 @@
             cancelNewFile();
           }
         }}
-        class="input input-sm w-28 font-medium"
+        class="input input-sm tab-input"
         placeholder={$t("prompts.fileNamePlaceholder")}
         maxlength="50"
       />
@@ -260,7 +254,7 @@
     type="button"
     onclick={handleCreateNewFile}
     disabled={actionInProgress}
-    class="flex h-[43px] w-[39px] shrink-0 items-center justify-center text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
+    class="tabs__add"
     aria-label={$t("tabs.newFile")}
     title={$t("tabs.newFileHint")}
   >
@@ -268,7 +262,7 @@
   </button>
 </div>
 
-<style>
+<style lang="scss">
   /* Скрываем нативный скроллбар, но оставляем возможность прокрутки */
   .tabsbar-scroll {
     scrollbar-width: none; /* Firefox */

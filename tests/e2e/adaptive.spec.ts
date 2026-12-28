@@ -201,3 +201,24 @@ test.describe("Телефон: высота окна", () => {
     expect(status!.y + status!.height).toBeLessThanOrEqual(340);
   });
 });
+
+test("при смене ширины окна крайние команды редактора остаются в пределах панели", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedSidebarOpen(page, true);
+  await waitApp(page);
+  const strip = page.locator(".toolbar__strip");
+  for (const width of [
+    320, 390, 456, 620, 768, 834, 1024, 1200, 1280, 1310, 1366, 1380, 1440,
+    1520, 1580, 1600,
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(strip.locator(".more-format")).toBeVisible();
+    await expect
+      .poll(() => strip.evaluate((el) => el.scrollWidth - el.clientWidth), {
+        message: "Ширина окна " + width + "px",
+      })
+      .toBeLessThanOrEqual(1);
+  }
+});

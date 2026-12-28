@@ -80,7 +80,7 @@
 
 <svelte:window onpointerdown={handlePointerDown} onkeydown={handleKeydown} />
 
-<div bind:this={container} class="relative">
+<div bind:this={container} class="popup-anchor">
   <button
     bind:this={trigger}
     type="button"
@@ -88,19 +88,17 @@
     aria-expanded={isOpen}
     aria-label={$t("treeFilter.button")}
     title={$t("treeFilter.button")}
-    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors {filterActive
-      ? 'bg-[var(--accent-dim)] text-[var(--accent)]'
-      : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]'}"
+    class="tree-filter__trigger {filterActive ? 'tool-selected' : 'tool-idle'}"
   >
     <Funnel size={14} />
   </button>
   {#if isOpen}
     <div
-      class="menu-panel absolute right-0 top-full z-[var(--layer-dropdown)] mt-1 w-72 max-w-[calc(100cqw-26px)] space-y-3 p-3 animate-fade-in"
+      class="menu-panel tree-filter__panel"
       role="dialog"
       aria-label={$t("treeFilter.title")}
     >
-      <p class="text-caption leading-snug text-[var(--text-tertiary)]">
+      <p class="tree-filter__hint">
         {$t("treeFilter.hint")}
       </p>
       <Checkbox
@@ -108,24 +106,24 @@
         onToggle={() =>
           void patchTreeFilter({ useGitignore: !treeFilter.useGitignore })}
       >
-        <span class="text-label text-[var(--text-secondary)]">
+        <span class="field-label">
           {$t("treeFilter.gitignore")}
         </span>
       </Checkbox>
-      <div class="space-y-1.5">
+      <div class="list-spaced">
         {#each PRESETS as [id, labelKey] (id)}
           <Checkbox
             checked={treeFilter.presets.includes(id)}
             onToggle={() => togglePreset(id)}
           >
-            <span class="text-label text-[var(--text-secondary)]">
+            <span class="field-label">
               {$t(labelKey)}
             </span>
           </Checkbox>
         {/each}
       </div>
-      <label class="block">
-        <span class="mb-1 block text-caption text-[var(--text-tertiary)]">
+      <label class="field-block">
+        <span class="tree-filter__caption">
           {$t("treeFilter.customLabel")}
         </span>
         <textarea
@@ -133,7 +131,7 @@
           bind:value={customDraft}
           onblur={commitCustom}
           placeholder={$t("treeFilter.customPlaceholder")}
-          class="input w-full resize-none font-mono text-label"></textarea>
+          class="input tree-filter__text"></textarea>
       </label>
     </div>
   {/if}

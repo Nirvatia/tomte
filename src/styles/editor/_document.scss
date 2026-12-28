@@ -1,0 +1,286 @@
+/* ═══════════════════════════════════════════
+   TIPTAP EDITOR
+   ═══════════════════════════════════════════ */
+.tiptap-wrapper {
+  cursor: text;
+}
+
+.tiptap-prose {
+  cursor: text;
+  min-height: 100%;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  line-height: 1.75;
+  font-size: 15px;
+}
+
+.tiptap-prose:empty {
+  cursor: text;
+}
+
+.tiptap-prose:empty::before {
+  cursor: text;
+}
+
+.tiptap-prose:focus-visible {
+  outline: none;
+}
+
+/* Плейсхолдер пустого редактора. Абсолютное позиционирование, а не
+   float: подсказка в две строки делала плавающий блок шириной ~620px, и в
+   Firefox и Safari каретка и вводимый текст вставали справа от него.
+   Абсолютный блок в раскладку строки не входит ни в одном браузере. */
+.tiptap-prose p.is-editor-empty:first-child {
+  position: relative;
+}
+.tiptap-prose p.is-editor-empty:first-child::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  color: var(--text-tertiary);
+  pointer-events: none;
+  white-space: pre-wrap;
+  content: attr(data-placeholder);
+}
+
+.tiptap-prose h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap-prose h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.tiptap-prose h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.tiptap-prose p {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.tiptap-prose strong {
+  font-weight: 700;
+}
+
+.tiptap-prose em {
+  font-style: italic;
+}
+
+.tiptap-prose u {
+  text-decoration: underline;
+}
+
+.tiptap-prose a {
+  color: var(--info);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tiptap-prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.5rem 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: var(--text-secondary);
+  background-color: var(--accent-dim);
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+/* Выделение маркером: без своего стиля браузер рисовал системный #ff0. */
+.tiptap-prose mark {
+  background-color: color-mix(in srgb, var(--warning) 32%, transparent);
+  color: inherit;
+  padding: 0.05em 0.15em;
+  border-radius: var(--radius-sm);
+}
+
+.tiptap-prose code {
+  background-color: var(--bg-light);
+  color: var(--warning);
+  border: none;
+  border-radius: 0.3rem;
+  padding: 0.125rem 0.4rem;
+  font-size: 0.875rem;
+  font-family: var(--font-mono);
+}
+
+.tiptap-prose pre {
+  background-color: var(--bg-medium);
+  color: var(--text-primary);
+  border: none;
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.tiptap-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* Блок «Дерево проекта»: подпись и кнопка удаления над обычным pre. */
+.tiptap-prose .project-tree-block {
+  margin: 1rem 0;
+}
+
+.tiptap-prose .project-tree-block pre {
+  margin: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.tiptap-prose .project-tree-block__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border: none;
+  border-bottom: none;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background-color: var(--bg-light);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  user-select: none;
+}
+
+.tiptap-prose .project-tree-block__remove {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tiptap-prose .project-tree-block__remove:hover,
+.tiptap-prose .project-tree-block__remove:focus-visible {
+  background-color: var(--danger-hover);
+  color: var(--danger-ink);
+}
+
+.tiptap-prose table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  border: 1px solid var(--border-light);
+}
+
+.tiptap-prose th,
+.tiptap-prose td {
+  position: relative;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-light);
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  min-width: 50px;
+}
+
+.tiptap-prose th {
+  background-color: var(--bg-medium);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  text-transform: none;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.tiptap-prose td {
+  background-color: var(--bg-dark);
+}
+
+@media (hover: hover) {
+  .tiptap-prose tr:hover td {
+    background-color: var(--hover);
+  }
+}
+
+.tiptap-prose .selectedCell {
+  background-color: var(--selection) !important;
+}
+
+.tiptap-prose :is(td, th).active-cell {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tiptap-prose.resize-cursor {
+  cursor: col-resize;
+}
+.tiptap-prose .column-resize-handle {
+  z-index: 2;
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background-color: var(--accent);
+  pointer-events: none;
+}
+
+.tiptap-prose .tableWrapper {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.tiptap-prose table .tableWrapper {
+  margin: 0;
+}
+
+.tiptap-prose ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.tiptap-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.tiptap-prose ul ul,
+.tiptap-prose ol ol,
+.tiptap-prose ul ol,
+.tiptap-prose ol ul {
+  margin: 0.25rem 0;
+}
+
+.tiptap-prose ol[start] {
+  padding-left: 3.2em;
+}
+.tiptap-prose ul ul {
+  list-style-type: circle;
+}
+.tiptap-prose ul ul ul {
+  list-style-type: square;
+}
+.tiptap-prose li {
+  margin: 0.25rem 0;
+}
+
+.tiptap-prose li > p {
+  margin: 0;
+}
+
+.tiptap-prose li::marker {
+  color: var(--accent);
+}

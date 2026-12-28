@@ -28,16 +28,12 @@
 
 <Dropdown
   label={$t("settings.title")}
-  widthClass="w-56"
+  widthClass="settings__panel"
   align="right"
-  triggerClass="h-9"
+  triggerClass="settings__trigger"
 >
   {#snippet trigger()}
-    <Settings
-      size={20}
-      class="text-[var(--text-secondary)]"
-      aria-hidden="true"
-    />
+    <Settings size={20} class="tone-secondary" aria-hidden="true" />
   {/snippet}
 
   <div role="group" aria-label={$t("theme.label")}>
@@ -51,10 +47,10 @@
         class="menu-item"
         onclick={() => themePreference.set(option)}
       >
-        <Icon size={14} class="shrink-0" aria-hidden="true" />
-        <span class="flex-1">{$t(`theme.${option}` as MessageKey)}</span>
+        <Icon size={14} class="fixed-size" aria-hidden="true" />
+        <span class="flex-space">{$t(`theme.${option}` as MessageKey)}</span>
         {#if $themePreference === option}
-          <Check size={14} class="text-[var(--accent)]" aria-hidden="true" />
+          <Check size={14} class="tone--accent" aria-hidden="true" />
         {/if}
       </button>
     {/each}
@@ -72,13 +68,10 @@
         class="menu-item"
         onclick={() => locale.set(option.id)}
       >
-        <span
-          class="w-[14px] shrink-0 font-mono text-micro font-semibold uppercase"
-          aria-hidden="true">{option.id}</span
-        >
-        <span class="flex-1">{option.label}</span>
+        <span class="settings__locale" aria-hidden="true">{option.id}</span>
+        <span class="flex-space">{option.label}</span>
         {#if $locale === option.id}
-          <Check size={14} class="text-[var(--accent)]" aria-hidden="true" />
+          <Check size={14} class="tone--accent" aria-hidden="true" />
         {/if}
       </button>
     {/each}
@@ -92,8 +85,8 @@
     class="menu-item"
     onclick={() => isTourOpen.set(true)}
   >
-    <GraduationCap size={14} class="shrink-0" aria-hidden="true" />
-    <span class="flex-1">{$t("toolbar.tour")}</span>
+    <GraduationCap size={14} class="fixed-size" aria-hidden="true" />
+    <span class="flex-space">{$t("toolbar.tour")}</span>
   </button>
   <button
     type="button"
@@ -101,8 +94,8 @@
     class="menu-item"
     onclick={() => isShortcutsOpen.set(true)}
   >
-    <Keyboard size={14} class="shrink-0" aria-hidden="true" />
-    <span class="flex-1">{$t("shortcuts.title")}</span>
-    <kbd class="font-mono text-caption text-[var(--text-tertiary)]">?</kbd>
+    <Keyboard size={14} class="fixed-size" aria-hidden="true" />
+    <span class="flex-space">{$t("shortcuts.title")}</span>
+    <kbd class="shortcut-hint">?</kbd>
   </button>
 </Dropdown>

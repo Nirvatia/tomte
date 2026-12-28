@@ -93,16 +93,16 @@
   <ModalShell
     label={$t("extractor.dialog")}
     onClose={close}
-    width="max-w-5xl"
-    panelClass="flex h-[90vh] flex-col"
+    width="dialog-wide"
+    panelClass="extractor__panel"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><FileOutput size={20} /></span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-content">
         <h2>
           {$t("extractor.dialog")}
         </h2>
-        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
+        <p class="item-description">
           {$t("extractor.subtitle")}
         </p>
       </div>
@@ -116,13 +116,9 @@
       </button>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col">
-      <div
-        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-medium)] px-4 py-2"
-      >
-        <span
-          class="font-mono text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-        >
+    <div class="extractor__content">
+      <div class="extractor__pane-header">
+        <span class="extractor__pane-title">
           {$t("extractor.step1")}
         </span>
         <button
@@ -134,30 +130,24 @@
           {$t("extractor.parse")}
         </button>
       </div>
-      <div class="flex min-h-0 flex-1 flex-col p-4">
+      <div class="extractor__source">
         <textarea
           id="markdown-input"
           bind:value={markdownInput}
           placeholder={$t("extractor.inputPlaceholder")}
-          class="input min-h-0 w-full flex-1 resize-none px-4 py-3 font-mono"
+          class="input extractor__input"
           aria-label={$t("extractor.input")}></textarea>
       </div>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col border-t border-[var(--border)]">
-      <div
-        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-medium)] px-4 py-2"
-      >
-        <span
-          class="font-mono text-caption font-semibold uppercase tracking-wider text-[var(--text-tertiary)]"
-        >
+    <div class="extractor__results">
+      <div class="extractor__pane-header">
+        <span class="extractor__pane-title">
           {$t("extractor.step2")}
-          <span class="text-[var(--accent-hover)]"
-            >({extractedFiles.length})</span
-          >
+          <span class="tone-bright">({extractedFiles.length})</span>
         </span>
         {#if extractedFiles.length > 0}
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-actions">
             <button
               type="button"
               onclick={handleDownloadAll}
@@ -188,38 +178,27 @@
           </div>
         {/if}
       </div>
-      <div class="min-h-0 flex-1 overflow-y-auto p-4">
+      <div class="extractor__list">
         {#if extractedFiles.length === 0}
-          <div
-            class="flex h-full flex-col items-center justify-center py-10 text-center"
-          >
-            <Plus
-              size={40}
-              class="mb-3 text-[var(--text-tertiary)] opacity-40"
-            />
-            <p class="text-sm font-medium text-[var(--text-secondary)]">
+          <div class="extractor__empty">
+            <Plus size={40} class="placeholder-icon" />
+            <p class="empty-heading">
               {$t("extractor.empty")}
             </p>
-            <p class="mt-1.5 max-w-md text-xs text-[var(--text-tertiary)]">
+            <p class="extractor__hint">
               {$t("extractor.emptyHint")}
             </p>
           </div>
         {:else}
-          <div class="space-y-2">
+          <div class="stacked-list">
             {#each extractedFiles as file, index (file.id)}
-              <div
-                class="group flex items-center gap-3 rounded-lg bg-[var(--bg-medium)] p-3 transition-all hover:bg-[var(--bg-lighter)]"
-              >
-                <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-darkest)]"
-                >
-                  <span
-                    class="font-mono text-xs font-bold text-[var(--accent-hover)]"
-                  >
+              <div class="extractor__item">
+                <div class="extractor__icon">
+                  <span class="extractor__extension">
                     {file.lang.toUpperCase()}
                   </span>
                 </div>
-                <div class="min-w-0 flex-1">
+                <div class="flex-content">
                   {#if editingIndex === index}
                     <input
                       bind:value={editName}
@@ -228,27 +207,23 @@
                         if (event.key === "Enter") saveRename();
                         if (event.key === "Escape") cancelRename();
                       }}
-                      class="input input-sm w-full"
+                      class="input input-sm full-width"
                     />
                   {:else}
-                    <p
-                      class="truncate text-sm font-medium text-[var(--text-primary)]"
-                    >
+                    <p class="item-title">
                       {file.name}
                     </p>
-                    <p class="mt-0.5 text-xs text-[var(--text-tertiary)]">
+                    <p class="extractor__detail">
                       {$t("common.chars", { count: file.code.length })}
                     </p>
                   {/if}
                 </div>
-                <div
-                  class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                >
+                <div class="extractor__actions">
                   {#if editingIndex === index}
                     <button
                       type="button"
                       onclick={saveRename}
-                      class="icon-btn text-[var(--success)] hover:bg-[var(--success)]/10"
+                      class="icon-btn extractor__save"
                       title={$t("common.save")}
                     >
                       <Plus size={16} />
@@ -309,18 +284,16 @@
   <ModalShell
     label={$t("extractor.previewFile", { name: previewFile.name })}
     onClose={closePreview}
-    width="max-w-4xl"
-    panelClass="flex max-h-[85vh] flex-col"
+    width="dialog-expanded"
+    panelClass="dialog-column"
   >
-    <div
-      class="flex items-center justify-between border-b border-[var(--border)] p-6"
-    >
+    <div class="file-header dialog-top">
       <div>
-        <h3 class="text-lg font-bold text-[var(--text-primary)]">
+        <h3 class="file-heading">
           {previewFile.name}
         </h3>
-        <p class="mt-0.5 font-mono text-xs text-[var(--text-tertiary)]">
-          <span class="font-semibold text-[var(--accent-hover)]">
+        <p class="file-meta">
+          <span class="metric-value">
             {previewFile.lang.toUpperCase()}
           </span>
           · {$t("common.chars", { count: previewFile.code.length })}
@@ -335,9 +308,8 @@
         <X size={20} />
       </button>
     </div>
-    <div class="min-h-0 flex-1 overflow-auto p-6">
-      <pre
-        class="overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--bg-darkest)] p-4 font-mono text-sm text-[var(--text-secondary)]">
+    <div class="extractor__body dialog-padded">
+      <pre class="code-sample">
           {previewFile.code}
         </pre>
     </div>

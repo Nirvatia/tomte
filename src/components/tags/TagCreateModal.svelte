@@ -39,12 +39,12 @@
   <ModalShell
     label={title}
     {onClose}
-    width="max-w-xl"
-    panelClass="flex max-h-[85dvh] flex-col"
+    width="dialog-standard"
+    panelClass="dialog-stack"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><TagIcon size={20} /></span>
-      <h2 class="min-w-0 flex-1">{title}</h2>
+      <h2 class="flex-content">{title}</h2>
       <button
         type="button"
         onclick={onClose}

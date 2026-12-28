@@ -1,0 +1,110 @@
+@forward "./spacing";
+
+@mixin row($gap: null) {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+}
+
+@mixin center($gap: null) {
+  @include row($gap);
+  justify-content: center;
+}
+
+@mixin column {
+  display: flex;
+  flex-direction: column;
+}
+
+@mixin square($size) {
+  width: $size;
+  height: $size;
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin stack($gap) {
+  :where(& > :not(:last-child)) {
+    margin-block: 0 $gap;
+  }
+}
+
+@mixin transition($properties, $duration: 150ms) {
+  transition-property: $properties;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: $duration;
+}
+
+@mixin colors {
+  @include transition(
+    (
+      color,
+      background-color,
+      border-color,
+      outline-color,
+      text-decoration-color,
+      fill,
+      stroke
+    )
+  );
+}
+
+@mixin hover {
+  @media (hover: hover) {
+    &:hover:where(:not(:disabled)) {
+      @content;
+    }
+  }
+}
+
+@mixin disabled-action($opacity: 0.4) {
+  &:disabled {
+    pointer-events: none;
+    opacity: $opacity;
+  }
+}
+
+@mixin small-text {
+  font-size: 0.75rem;
+  line-height: var(--line-small);
+}
+
+@mixin body-text {
+  font-size: 0.875rem;
+  line-height: var(--line-body);
+}
+
+@mixin heading {
+  font-size: 1.125rem;
+  line-height: var(--line-heading);
+}
+
+// Действия строки доступны и при перемещении по клавиатуре.
+@mixin reveal-actions($parent, $opacity: 0) {
+  opacity: $opacity;
+  :where(#{$parent}):focus-within & {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    :where(#{$parent}):hover & {
+      opacity: 1;
+    }
+  }
+}
+
+@mixin highlight($background: var(--hover), $ink: var(--text-primary)) {
+  @media (hover: hover) {
+    &:enabled:hover {
+      background-color: $background;
+      color: $ink;
+    }
+  }
+}
+
+@mixin destructive {
+  @include highlight(var(--danger-hover), var(--danger-ink));
+}

@@ -45,20 +45,22 @@
   }
 </script>
 
-<ModalShell label={$t("templates.title")} onClose={onCancel} width="max-w-md">
-  <form novalidate onsubmit={handleSubmit} class="p-6">
-    <p class="text-sm text-[var(--text-secondary)]">
+<ModalShell
+  label={$t("templates.title")}
+  onClose={onCancel}
+  width="dialog-compact"
+>
+  <form novalidate onsubmit={handleSubmit} class="dialog-inset">
+    <p class="template-fill__description">
       {$t("templates.hint")}
     </p>
 
-    <div class="mt-4 space-y-3">
+    <div class="template-fill__form">
       {#each variables as name, index (name)}
         {@const error =
           submitted && requiredError(name, $promptContext, values[name])}
-        <label class="block">
-          <span
-            class="mb-1.5 block font-mono text-label text-[var(--text-secondary)]"
-          >
+        <label class="field-block">
+          <span class="template-fill__label">
             <span class="chip accent">{variableLabel(name)}</span>
             {$promptContext.variables?.[name]?.label}
             {#if $promptContext.variables?.[name]?.required}
@@ -66,7 +68,7 @@
           </span>
           <input
             type="text"
-            class="input w-full"
+            class="input full-width"
             aria-invalid={!!error}
             aria-describedby={error ? "required-" + index : undefined}
             required={$promptContext.variables?.[name]?.required}
@@ -81,13 +83,13 @@
           {#if error}<span
               role="alert"
               id={"required-" + index}
-              class="mt-1 block text-label text-[var(--error)]">{error}</span
+              class="template-fill__error">{error}</span
             >{/if}
         </label>
       {/each}
     </div>
 
-    <div class="mt-6 flex justify-end gap-2">
+    <div class="dialog-actions">
       <button type="button" class="btn btn-outline btn-md" onclick={onCancel}>
         {$t("common.cancel")}
       </button>

@@ -1,0 +1,184 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .commands__panel {
+    position: fixed;
+    z-index: 50;
+  }
+
+  .editor-popover {
+    position: fixed;
+    top: 4rem;
+    right: 0.75rem;
+    z-index: 40;
+    max-width: 94vw;
+  }
+
+  .document-tools__panel {
+    position: fixed;
+    z-index: 40;
+  }
+
+  .editor-canvas {
+    @include ui.column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .prompt-editor__body {
+    @include ui.transition(all, 300ms);
+    position: relative;
+    display: flex;
+    min-height: 6rem;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    background-color: var(--bg-darkest);
+    @media (width < 40rem) {
+      flex-direction: column;
+    }
+  }
+
+  .prompt-editor__drop-target {
+    box-shadow: inset 0 0 0 2px var(--warning);
+  }
+
+  .document-scroll {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .prompt-editor__overlay {
+    @include ui.center;
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    animation: var(--animate-fade-in);
+    background-color: var(--overlay);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .centered {
+    text-align: center;
+  }
+
+  .prompt-editor__warning {
+    margin-inline: auto;
+    margin-bottom: ui.$space-12;
+    color: var(--warning);
+  }
+
+  .prompt-editor__title {
+    @include ui.heading;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .prompt-editor__empty {
+    @include ui.center;
+    height: 100%;
+    background-color: var(--bg-darkest);
+  }
+
+  .prompt-editor__icon {
+    margin-inline: auto;
+    margin-bottom: ui.$space-16;
+    color: var(--text-dim);
+  }
+
+  .prompt-editor__hint {
+    margin-top: ui.$space-6;
+    max-width: 16rem;
+    @include ui.small-text;
+    color: var(--text-tertiary);
+  }
+
+  .tabsbar-scroll {
+    display: flex;
+    height: var(--strip-height);
+    flex-shrink: 0;
+    align-items: flex-end;
+    overflow-x: auto;
+    background-color: var(--bg-dark);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tabs__tab {
+    @include ui.row(ui.$space-8);
+    @include ui.colors;
+    height: calc(var(--strip-height) - 1px);
+    cursor: pointer;
+    padding-inline: ui.$space-14;
+    white-space: nowrap;
+    border-right: 1px solid var(--border);
+  }
+
+  .tabs__active {
+    background-color: var(--bg-darkest);
+  }
+
+  .tabs__idle {
+    background-color: var(--bg-dark);
+    @include ui.hover {
+      background-color: var(--hover);
+      color: var(--text-primary);
+    }
+  }
+
+  .tab-input {
+    width: 7rem;
+    font-weight: 500;
+  }
+
+  .tabs__label {
+    @include ui.ellipsis;
+    max-width: 13rem;
+    font-size: var(--text-ui);
+  }
+
+  .tabs__selected {
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .tabs__close {
+    @include ui.center;
+    @include ui.square(24px);
+    @include ui.colors;
+    margin-left: ui.$space-4;
+    flex-shrink: 0;
+    border-radius: 6px;
+    @include ui.reveal-actions(".tabs__tab", 0.7);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+
+  .tabs__create {
+    @include ui.row(ui.$space-8);
+    height: calc(var(--strip-height) - 1px);
+    background-color: var(--bg-darkest);
+    padding-inline: ui.$space-14;
+    white-space: nowrap;
+    border-right: 1px solid var(--border);
+  }
+
+  .tabs__add {
+    @include ui.center;
+    @include ui.colors;
+    height: calc(var(--strip-height) - 1px);
+    width: 44px;
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover);
+      color: var(--text-primary);
+    }
+    @include ui.disabled-action;
+  }
+}

@@ -1,0 +1,87 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .tone--error {
+    color: var(--error);
+  }
+
+  .tone--accent {
+    color: var(--accent);
+  }
+
+  .shortcut-hint {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .empty-heading {
+    @include ui.body-text;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .empty-caption {
+    margin-top: ui.$space-8;
+    @include ui.small-text;
+    color: var(--text-tertiary);
+  }
+
+  .item-title {
+    @include ui.ellipsis;
+    @include ui.body-text;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .tone-secondary {
+    color: var(--text-secondary);
+  }
+
+  .ellipsis {
+    @include ui.ellipsis;
+  }
+
+  .key-description {
+    display: block;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .item-description {
+    margin-top: ui.$space-6;
+    font-size: var(--text-label);
+    color: var(--text-tertiary);
+  }
+
+  .label-strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .tone-muted {
+    color: var(--text-tertiary);
+  }
+
+  .tone--success {
+    color: var(--success);
+  }
+
+  .muted-caption {
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .tone--warning {
+    color: var(--warning);
+  }
+
+  .tone-bright {
+    color: var(--accent-hover);
+  }
+
+  .secondary-caption {
+    @include ui.small-text;
+    color: var(--text-secondary);
+  }
+}

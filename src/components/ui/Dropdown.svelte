@@ -15,7 +15,7 @@
     label: string;
     trigger: Snippet;
     children: Snippet;
-    /** Классы ширины выпадашки, например "w-56". */
+    /** Класс ширины выпадающего меню. */
     widthClass?: string;
     align?: "left" | "right";
     /** Растянуть триггер на ширину контейнера (панели). */
@@ -28,7 +28,7 @@
     label,
     trigger,
     children,
-    widthClass = "min-w-40",
+    widthClass = "dropdown__default-width",
     align = "left",
     fullWidth = false,
     triggerClass = "",
@@ -76,11 +76,15 @@
 
 <svelte:window onpointerdown={handleWindowPointerDown} />
 
-<div class="relative" class:w-full={fullWidth} class:w-fit={!fullWidth}>
+<div
+  class="popup-anchor"
+  class:full-width={fullWidth}
+  class:dropdown__fit={!fullWidth}
+>
   <button
     type="button"
     class="dropdown-trigger {triggerClass}"
-    class:w-full={fullWidth}
+    class:full-width={fullWidth}
     bind:this={triggerEl}
     aria-haspopup="menu"
     aria-expanded={open}
@@ -97,10 +101,9 @@
       use:menu={{ onClose: close, returnFocus: triggerEl }}
       role="menu"
       aria-label={label}
-      class="menu-panel absolute z-[var(--layer-dropdown)] mt-1 {widthClass} {align ===
-      'right'
-        ? 'right-0'
-        : 'left-0'} animate-fade-in"
+      class="menu-panel dropdown__panel {widthClass} {align === 'right'
+        ? 'dropdown__panel--right'
+        : 'dropdown__panel--left'} dropdown__opening"
     >
       {@render children()}
     </div>

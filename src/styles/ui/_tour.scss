@@ -1,0 +1,311 @@
+/* ═══════════════════════════════════════════
+   ОБУЧАЮЩИЙ ТУР (этап 5.8)
+   Слой поверх интерфейса: «окно» вокруг цели, подсказка со стрелкой,
+   метка «Нажмите сюда». Разметка — src/components/tour/OnboardingTour.svelte
+   ═══════════════════════════════════════════ */
+
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-tour);
+  /* Сам слой прозрачен для кликов: их ловят только блокеры и подсказка,
+     а «окно» вокруг цели пропускает клики в интерфейс. */
+  pointer-events: none;
+}
+.tour-layer.is-suspended {
+  /* Пользователь открыл модалку прямо из тура: уступаем ей экран. */
+  visibility: hidden;
+}
+
+.tour-blocker {
+  position: absolute;
+  pointer-events: auto;
+}
+.tour-dim {
+  background: var(--overlay);
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Вырез в затемнении. Подсветка повторяет форму цели,
+   форму (скругления) задаёт компонент тура по CSS самой цели. */
+.tour-spot {
+  position: absolute;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 54%, transparent),
+    0 0 0 9999px var(--overlay);
+  transition:
+    top 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.22s ease;
+}
+
+.tour-popover {
+  position: absolute;
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  border-radius: 18px;
+  box-shadow: var(--elevation);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  transition:
+    top 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tour-popover:focus {
+  /* Фокус сюда ставится программно при работе мышью: кольцо не нужно. */
+  outline: none;
+}
+.tour-popover.is-sheet {
+  max-width: none;
+  transition: none;
+}
+.tour-popover.is-nudging {
+  animation: tourNudge 0.32s ease-in-out;
+}
+
+/* Три зоны: шапка (шаг, прогресс, закрыть), содержимое, подвал с кнопками. */
+.tour-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 0 24px;
+}
+.tour-step {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tour-meter {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.tour-meter > span {
+  flex: 1;
+  height: 4px;
+  border-radius: 8px;
+  background: var(--bg-lighter);
+  transition: background-color 0.2s ease;
+}
+.tour-meter > .passed {
+  background: var(--accent);
+}
+.tour-close {
+  flex-shrink: 0;
+}
+.tour-content {
+  overflow-y: auto;
+  padding: 20px 24px 24px;
+  animation: fadeIn 0.18s ease-out;
+}
+.tour-title {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 670;
+  line-height: 1.28;
+}
+.tour-text {
+  margin-top: 9px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.tour-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--success);
+  animation: scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 24px 22px 14px;
+}
+.tour-actions .btn {
+  min-height: 38px;
+  font-size: 13px;
+}
+.tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+.tour-arrow[data-side="bottom"] {
+  top: -6px;
+  margin-left: -7px;
+}
+.tour-arrow[data-side="top"] {
+  bottom: -6px;
+  margin-left: -7px;
+}
+.tour-arrow[data-side="right"] {
+  left: -6px;
+  margin-top: -7px;
+}
+.tour-arrow[data-side="left"] {
+  right: -6px;
+  margin-top: -7px;
+}
+@media (max-width: 480px), (max-height: 490px) {
+  .tour-head {
+    padding: 12px 12px 0 16px;
+    gap: 8px;
+  }
+  .tour-content {
+    padding: 10px 17px 15px;
+  }
+  .tour-title {
+    font-size: 17px;
+  }
+  .tour-text {
+    font-size: 13px;
+  }
+  .tour-actions {
+    padding: 0 14px 14px 8px;
+  }
+  .tour-actions .btn {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}
+
+/* Метка «Нажмите сюда» у цели. */
+.tour-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg-darkest);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.tour-badge::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+.tour-badge[data-side="top"] {
+  animation: tourBounceDown 1.2s ease-in-out infinite;
+}
+.tour-badge[data-side="top"]::after {
+  bottom: -4px;
+  left: calc(50% - 4px);
+}
+.tour-badge[data-side="bottom"] {
+  animation: tourBounceUp 1.2s ease-in-out infinite;
+}
+.tour-badge[data-side="bottom"]::after {
+  top: -4px;
+  left: calc(50% - 4px);
+}
+.tour-badge[data-side="left"] {
+  animation: tourBounceRight 1.2s ease-in-out infinite;
+}
+.tour-badge[data-side="left"]::after {
+  right: -4px;
+  top: calc(50% - 4px);
+}
+.tour-badge[data-side="right"] {
+  animation: tourBounceLeft 1.2s ease-in-out infinite;
+}
+.tour-badge[data-side="right"]::after {
+  left: -4px;
+  top: calc(50% - 4px);
+}
+.tour-badge[data-side="inside"]::after {
+  display: none;
+}
+
+@keyframes tourNudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -6px 0;
+  }
+  75% {
+    translate: 6px 0;
+  }
+}
+@keyframes tourBounceDown {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 4px;
+  }
+}
+@keyframes tourBounceUp {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes tourBounceRight {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 4px 0;
+  }
+}
+@keyframes tourBounceLeft {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: -4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-popover,
+  .tour-meter > span {
+    transition: none;
+  }
+  .tour-badge,
+  .tour-popover.is-nudging,
+  .tour-content,
+  .tour-done,
+  .tour-dim {
+    animation: none;
+  }
+}

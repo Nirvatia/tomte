@@ -246,7 +246,7 @@
 
 {#if term && results.length}
   <div
-    class="studio menu-panel fixed z-50"
+    class="studio menu-panel commands__panel"
     style={pos + ";max-height:270px;max-width:95vw;width:350px;padding:8px"}
   >
     {#if term.startsWith("@")}<select

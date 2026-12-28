@@ -354,11 +354,11 @@
 <svelte:window onbeforeunload={handleBeforeUnload} />
 
 {#if $activeFile}
-  <div class="editor-canvas flex h-full flex-col overflow-hidden">
+  <div class="editor-canvas">
     <div
       use:dropzone={handleFilesDropped}
-      class="relative flex max-sm:flex-col min-w-0 min-h-24 flex-1 overflow-hidden bg-[var(--bg-darkest)] transition-all duration-300 {dropZoneActive
-        ? 'ring-2 ring-inset ring-[var(--warning)]'
+      class="prompt-editor__body {dropZoneActive
+        ? 'prompt-editor__drop-target'
         : ''}"
       role="region"
       aria-label={$t("editor.region")}
@@ -368,10 +368,7 @@
           editor={editorInstance}
           html={currentHtml}
         />{/if}
-      <div
-        class="document-scroll h-full min-h-0 min-w-0 flex-1 overflow-y-auto"
-        class:hidden={$markdownMode === "md"}
-      >
+      <div class="document-scroll" class:is-hidden={$markdownMode === "md"}>
         {#key JSON.stringify( [$activeProject?.id, $activeFile.id, appliedRestoreNonce] )}
           <TiptapEditor
             content={loadedFileId === $activeFile.id
@@ -386,12 +383,10 @@
         {/key}
       </div>
       {#if dropZoneActive}
-        <div
-          class="pointer-events-none absolute inset-0 flex animate-fade-in items-center justify-center bg-[var(--overlay)] backdrop-blur-sm"
-        >
-          <div class="text-center">
-            <Upload size={44} class="mx-auto mb-3 text-[var(--warning)]" />
-            <p class="text-lg font-semibold text-[var(--text-primary)]">
+        <div class="prompt-editor__overlay">
+          <div class="centered">
+            <Upload size={44} class="prompt-editor__warning" />
+            <p class="prompt-editor__title">
               {$t("editor.dropHere")}
             </p>
           </div>
@@ -400,13 +395,13 @@
     </div>
   </div>
 {:else}
-  <div class="flex h-full items-center justify-center bg-[var(--bg-darkest)]">
-    <div class="text-center">
-      <FileText size={48} class="mx-auto mb-4 text-[var(--text-dim)]" />
-      <p class="text-sm font-medium text-[var(--text-secondary)]">
+  <div class="prompt-editor__empty">
+    <div class="centered">
+      <FileText size={48} class="prompt-editor__icon" />
+      <p class="empty-heading">
         {$t("editor.noFiles")}
       </p>
-      <p class="mt-1.5 max-w-64 text-xs text-[var(--text-tertiary)]">
+      <p class="prompt-editor__hint">
         {$t("editor.noFilesHint")}
       </p>
     </div>

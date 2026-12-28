@@ -83,16 +83,13 @@
 </script>
 
 <!-- @container: группы и подписи прячутся, когда тулбару не хватает ширины. -->
-<div
-  data-tour="toolbar"
-  class="@container flex h-[44px] shrink-0 items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-medium)] px-4"
->
+<div data-tour="toolbar" class="toolbar__strip">
   <button
     type="button"
     onclick={() => isProjectTreeOpen.update((open) => !open)}
-    class="flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 {$isProjectTreeOpen
-      ? 'bg-[var(--accent-dim)] text-[var(--accent)]'
-      : 'text-[var(--text-tertiary)] hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]'}"
+    class="toolbar__tree-toggle {$isProjectTreeOpen
+      ? 'tool-selected'
+      : 'tool-idle'}"
     aria-label={$t("toolbar.openTree")}
     aria-pressed={$isProjectTreeOpen}
     title={$t("toolbar.treeTitle")}
@@ -100,8 +97,8 @@
     <PanelLeft size={18} />
   </button>
 
-  <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
-  <div class="flex items-center gap-0.5">
+  <div class="toolbar__divider"></div>
+  <div class="toolbar__cluster">
     <ToolbarButton
       label={$t("common.undo")}
       hint={$t("toolbar.undoHint")}
@@ -121,10 +118,8 @@
   </div>
 
   {#if $isDesktop}
-    <div
-      class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[750px]:block"
-    ></div>
-    <div class="hidden items-center gap-0.5 @min-[750px]:flex">
+    <div class="toolbar__divider-wide"></div>
+    <div class="toolbar__wide-tools">
       <ToolbarButton
         label={$t("toolbar.h1")}
         active={isOn("h1")}
@@ -140,16 +135,14 @@
         <Heading2 size={18} />
       </ToolbarButton>
     </div>
-    <div
-      class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[750px]:block"
-    ></div>
-    <div class="hidden items-center @min-[750px]:flex">
+    <div class="toolbar__divider-wide"></div>
+    <div class="toolbar__wide-control">
       <FontSizePicker {editor} />
     </div>
   {/if}
 
-  <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
-  <div class="flex items-center gap-0.5">
+  <div class="toolbar__divider"></div>
+  <div class="toolbar__cluster">
     <ToolbarButton
       label={$t("toolbar.bold")}
       hint={$t("toolbar.boldHint")}
@@ -177,7 +170,7 @@
     <ToolbarButton
       label={$t("toolbar.strike")}
       active={isOn("strike")}
-      class="hidden @min-[455px]:flex"
+      class="toolbar__medium-control"
       onclick={() => run((c) => c.toggleStrike())}
     >
       <Strikethrough size={18} />
@@ -185,7 +178,7 @@
     <ToolbarButton
       label={$t("toolbar.highlight")}
       active={isOn("highlight")}
-      class="hidden @min-[455px]:flex"
+      class="toolbar__medium-control"
       onclick={() => run((c) => c.toggleHighlight())}
     >
       <Highlighter size={18} />
@@ -193,17 +186,15 @@
     <ToolbarButton
       label={$t("toolbar.code")}
       active={isOn("code")}
-      class="hidden @min-[455px]:flex"
+      class="toolbar__medium-control"
       onclick={() => run((c) => c.toggleCode())}
     >
       <Code size={18} />
     </ToolbarButton>
   </div>
 
-  <div
-    class="mx-1.5 hidden h-6 w-px shrink-0 bg-[var(--border)] @min-[650px]:block"
-  ></div>
-  <div class="hidden items-center gap-0.5 @min-[650px]:flex">
+  <div class="toolbar__divider-medium"></div>
+  <div class="toolbar__medium-tools">
     <ToolbarButton
       label={$t("toolbar.bulletList")}
       active={isOn("bulletList")}
@@ -242,9 +233,9 @@
   </div>
   <TablePicker bind:this={picker} {editor} />
 
-  <span class="flex-1"></span>
-  <div class="mx-1.5 h-6 w-px shrink-0 bg-[var(--border)]"></div>
-  <div class="items-center gap-0.5 flex">
+  <span class="flex-space"></span>
+  <div class="toolbar__divider"></div>
+  <div class="toolbar__end-tools">
     <ToolbarButton
       label={$t("toolbar.copyText")}
       onclick={() => copyEditorText(editor)}
@@ -253,17 +244,17 @@
     </ToolbarButton>
     <ToolbarButton
       label={$t("toolbar.clearText.button")}
-      class="hover:bg-[var(--error)]/10"
+      class="toolbar__destructive"
       onclick={() => void confirmClearText(editor)}
     >
-      <Trash2 size={18} class="hover:text-[var(--error)]" />
+      <Trash2 size={18} class="toolbar__danger-label" />
     </ToolbarButton>
   </div>
   <Dropdown
     label={$t("workspace.format")}
     align="right"
     triggerClass="more-format"
-    widthClass="w-60 max-h-[60dvh] overflow-y-auto"
+    widthClass="format-menu"
   >
     {#snippet trigger()}<Ellipsis size={17} />{/snippet}
     <button
@@ -463,7 +454,7 @@
         onclick={() => setNumber(editor!, 1)}>{$t("editing.restart")}</button
       >
       <form
-        class="flex shrink-0 items-center"
+        class="toolbar__trailing"
         onsubmit={(e) => {
           e.preventDefault();
           if (number) setNumber(editor!, number);

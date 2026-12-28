@@ -98,9 +98,6 @@ export function buildExtensions(
     Image.configure({ inline: false, allowBase64: true }),
     Link.configure({
       openOnClick: false,
-      HTMLAttributes: {
-        class: "text-brand-600 underline hover:text-brand-700",
-      },
     }),
     Table.configure({
       resizable: true,

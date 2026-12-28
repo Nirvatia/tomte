@@ -1,0 +1,188 @@
+/* Shared surfaces across all tools. */
+.dialog-surface {
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--elevation);
+  overflow: auto;
+}
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: var(--dialog-inset) var(--dialog-inset) 22px;
+}
+.dialog-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-dim);
+  color: var(--accent);
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.dialog-heading + .dialog-top {
+  padding-top: 0;
+  background: transparent;
+  border-bottom: none;
+}
+.dialog-surface :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.dialog-surface h2 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.dialog-surface h2 svg {
+  width: 20px;
+  height: 20px;
+}
+.dialog-surface > div:first-child.dialog-top {
+  padding: 24px var(--dialog-inset) 20px;
+  border-bottom: none;
+  background: transparent;
+}
+
+.dialog-surface > div:last-child.dialog-bottom {
+  padding: 18px var(--dialog-inset);
+  border-top: none;
+  background: var(--bg-dark);
+}
+.dialog-surface label:not(.checkbox-wrapper) {
+  text-transform: none;
+  letter-spacing: normal;
+  font: 600 13px/1.5 var(--font-ui);
+  color: var(--text-secondary);
+}
+.dialog-surface :is(button, input, textarea):not(:disabled):focus-visible {
+  outline-color: var(--accent);
+}
+@media (max-width: 620px) {
+  [aria-modal="true"] {
+    padding: 8px;
+  }
+  .dialog-surface {
+    max-height: calc(var(--app-height, 100dvh) - 24px);
+    overflow-y: auto;
+  }
+  .dialog-surface
+    > div:is(.dialog-inset, .dialog-padded, .dialog-bottom, .dialog-top) {
+    padding: 16px;
+  }
+  .dialog-heading {
+    padding: 16px;
+  }
+  .dialog-surface h2 {
+    font-size: 16px;
+  }
+  .dialog-surface .preview-content {
+    padding: 15px;
+  }
+  .dialog-surface .input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .changing-theme body,
+  .changing-theme .app-root,
+  .changing-theme .app-root * {
+    transition:
+      background-color 0.24s ease,
+      color 0.24s ease,
+      border-color 0.24s ease,
+      fill 0.24s ease,
+      stroke 0.24s ease,
+      box-shadow 0.24s ease !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+.dialog-section .inline-actions {
+  gap: 12px;
+}
+.dialog-surface .dialog-bottom {
+  flex-wrap: wrap;
+  gap: var(--action-gap);
+}
+.project-card.surface-selected:hover,
+.file-item__row.surface-selected:hover,
+.history__version.surface-selected:hover {
+  background: var(--selection-hover);
+}
+.apply-files__summary {
+  padding: 8px 10px;
+  border-radius: 8px;
+  &:hover {
+    background: var(--hover);
+    color: var(--text-primary);
+  }
+}
+.apply-files__change:hover {
+  background: var(--hover);
+}
+:is(.file-item__row, .extractor__item):focus-within {
+  background: var(--hover);
+}
+@media (hover: none) {
+  .file-item__actions,
+  .extractor__actions {
+    opacity: 1;
+  }
+}
+@media (max-width: 620px) {
+  .dialog-section .inline-pair {
+    flex-wrap: wrap;
+  }
+  .dialog-section .inline-pair input {
+    flex-basis: 100%;
+  }
+  .dialog-section .inline-pair .btn {
+    flex: 1;
+  }
+  .project-card {
+    padding: 16px;
+  }
+  .project-entry__badge {
+    white-space: normal;
+  }
+  .extractor__results,
+  .extractor__content {
+    flex: none;
+    min-height: 270px;
+    overflow: visible;
+  }
+  .extractor__list,
+  .extractor__source {
+    padding: 12px;
+  }
+  .extractor__list {
+    overflow: visible;
+  }
+  .extractor__pane-header {
+    padding: 12px 14px;
+  }
+  .extractor__item,
+  .files__grid .file-item__row {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+  .extractor__actions,
+  .files__grid .file-item__actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    opacity: 1;
+  }
+  .files__grid .flex-content {
+    min-width: 100px;
+  }
+}

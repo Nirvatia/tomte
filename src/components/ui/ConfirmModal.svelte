@@ -16,44 +16,36 @@
     label={$confirmState.title || $t("confirm.dialog")}
     onClose={dismiss}
     role="alertdialog"
-    width="max-w-md"
-    panelClass="relative p-6"
+    width="dialog-compact"
+    panelClass="confirm__panel"
   >
     {#if $confirmState.danger}
-      <span
-        class="absolute left-0 top-6 h-9 w-0.75 rounded-r bg-[var(--error)]"
-        aria-hidden="true"
-      ></span>
+      <span class="dialog-danger-stripe" aria-hidden="true"></span>
     {:else}
-      <span
-        class="absolute left-0 top-6 h-9 w-0.75 rounded-r bg-[var(--accent)]"
-        aria-hidden="true"
-      ></span>
+      <span class="confirm__accent-stripe" aria-hidden="true"></span>
     {/if}
-    <div class="flex items-start gap-4">
+    <div class="dialog-message">
       <div
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full {$confirmState.danger
-          ? 'bg-[var(--error)]/10'
-          : 'bg-[var(--accent-dim)]'}"
+        class="confirm__symbol {$confirmState.danger
+          ? 'confirm__symbol--danger'
+          : 'surface-selected'}"
       >
         {#if $confirmState.danger}
-          <CircleAlert size={20} class="text-[var(--error)]" />
+          <CircleAlert size={20} class="tone--error" />
         {:else}
-          <HelpCircle size={20} class="text-[var(--accent)]" />
+          <HelpCircle size={20} class="tone--accent" />
         {/if}
       </div>
-      <div class="min-w-0 flex-1">
-        <h3 class="mb-1 text-title font-bold text-[var(--text-primary)]">
+      <div class="flex-content">
+        <h3 class="dialog-message-title">
           {$confirmState.title || $t("confirm.title")}
         </h3>
-        <p
-          class="max-h-[48dvh] overflow-y-auto break-all whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]"
-        >
+        <p class="confirm__description">
           {$confirmState.message}
         </p>
       </div>
     </div>
-    <div class="mt-6 flex justify-end gap-2">
+    <div class="dialog-actions">
       {#if !$confirmState.hideCancel}
         <!-- Для опасного действия фокус на «Отмене»: Enter не удалит случайно. -->
         <button

@@ -1,0 +1,105 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .preview__error {
+    padding: var(--dialog-inset);
+    color: var(--error);
+  }
+
+  .preview__warning {
+    padding-inline: var(--dialog-inset);
+    padding-top: ui.$space-12;
+    font-size: var(--text-label);
+    color: var(--warning);
+  }
+
+  .preview__header {
+    flex-shrink: 0;
+    background-color: var(--bg-medium);
+    padding-inline: var(--dialog-inset);
+    padding-block: ui.$space-12;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .metric-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: ui.$space-8;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-dark);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    font-family: var(--font-mono);
+    @include ui.small-text;
+  }
+
+  .preview__warning-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: ui.$space-8;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--warning) 10%, transparent);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    font-family: var(--font-mono);
+    @include ui.small-text;
+  }
+
+  .preview__success-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: ui.$space-8;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--success) 10%, transparent);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    font-family: var(--font-mono);
+    @include ui.small-text;
+  }
+
+  .preview__success-value {
+    font-weight: 600;
+    color: var(--success);
+  }
+
+  .preview__body {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    background-color: var(--bg-darkest);
+    padding: var(--dialog-inset);
+  }
+
+  .preview__text {
+    font-family: var(--font-mono);
+    font-size: var(--text-ui);
+    line-height: 1.625;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    color: var(--text-primary);
+  }
+
+  .preview__empty {
+    @include ui.column;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .preview__page {
+    margin-inline: auto;
+    max-width: 56rem;
+    padding: ui.$space-16;
+  }
+
+  .preview__footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    gap: var(--action-gap);
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border);
+  }
+}

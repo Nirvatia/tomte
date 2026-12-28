@@ -150,30 +150,24 @@
 </script>
 
 <aside
-  class="project-sidebar relative h-full shrink-0 overflow-hidden {$isProjectTreeOpen
-    ? ''
-    : 'w-0'}"
+  class="project-sidebar {$isProjectTreeOpen ? '' : 'sidebar__collapsed'}"
   style={$isProjectTreeOpen && !overlay ? `width: ${sidebarWidth}px` : ""}
 >
   <div
     inert={!$isProjectTreeOpen}
-    class="sidebar-content flex h-full flex-col border-r border-[var(--border)] bg-[var(--bg-medium)]"
+    class="sidebar-content"
     style={overlay ? "" : `width: ${sidebarWidth}px`}
   >
-    <div
-      class="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 py-3"
-    >
-      <span
-        class="text-caption font-semibold uppercase tracking-[0.8px] text-[var(--text-tertiary)]"
-      >
+    <div class="sidebar__header">
+      <span class="sidebar__title">
         {$t("sidebar.title")}
       </span>
-      <div class="flex gap-3">
+      <div class="sidebar__tools">
         {#if overlay}
           <button
             type="button"
             onclick={onClose}
-            class="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)]"
+            class="sidebar__button"
             title={$t("common.close")}
             aria-label={$t("common.close")}
           >
@@ -185,7 +179,7 @@
           onclick={() => void handleCreatePromptFile()}
           disabled={isCreatingPrompt}
           data-tour="new-prompt"
-          class="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
+          class="sidebar__action"
           title={$t("tabs.newFile")}
           aria-label={$t("tabs.newFile")}
         >
@@ -195,18 +189,18 @@
             type="button"
             onclick={() => void handleRefreshTree()}
             disabled={isRefreshing || !hasGithubTree}
-            class="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-light)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40"
+            class="sidebar__action"
             title={hasGithubTree
               ? $t("tree.refresh")
               : $t("tree.refreshUnavailable")}
             aria-label={$t("tree.refreshLabel")}
           >
-            <RefreshIcon size={18} class={isRefreshing ? "animate-spin" : ""} />
+            <RefreshIcon size={18} class={isRefreshing ? "is-spinning" : ""} />
           </button>{/if}
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-2">
+    <div class="sidebar__content">
       <PromptsSection onFileOpen={overlay ? onClose : undefined} />
       <ProjectTreeSection
         {editor}
@@ -219,7 +213,7 @@
   {#if $isProjectTreeOpen && !overlay}
     <button
       type="button"
-      class="absolute right-0 top-0 bottom-0 z-[var(--layer-raised)] w-[4px] cursor-col-resize bg-transparent transition-colors hover:bg-[var(--accent)]/30 active:bg-[var(--accent)]/50 focus:outline-none"
+      class="sidebar__resizer"
       onmousedown={handleResizeStart}
       ondblclick={() => {
         sidebarWidth = SIDEBAR_DEFAULT;

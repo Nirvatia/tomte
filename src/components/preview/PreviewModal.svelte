@@ -8,7 +8,14 @@
     Image as ImageIcon,
     X,
   } from "@lucide/svelte";
-  import { selectedFileIds, isPreviewOpen } from "../../stores";
+  import {
+    activeFile,
+    attachedFiles,
+    isPreviewOpen,
+    projectTreeNodes,
+    promptContext,
+    selectedFileIds,
+  } from "../../stores";
   import { buildPreviewHtml } from "../../utils/preview";
   import {
     assemble,
@@ -18,7 +25,6 @@
     type Issue,
   } from "../../utils/export/assembly";
   import { t as w } from "$lib/i18n";
-  import { promptContext } from "../../stores";
   let issues = $state.raw<Issue[]>([]);
   let acknowledged = $state(false);
   let hidden = $state(false);
@@ -43,6 +49,7 @@
   let markdown = $state<string | null>(null);
   let showMarkdown = $state(false);
   let copied = $state(false);
+  const fileId = $derived($activeFile?.id);
   const previewData = $derived(files && buildPreviewHtml(editorHtml, files));
   $effect(() => {
     if (!$isPreviewOpen) return;
@@ -55,12 +62,15 @@
     showMarkdown = false;
     copied = false;
     let cancelled = false;
-    assemble(
-      filled(raw),
-      "md",
-      { ...$promptContext, ids: [...$selectedFileIds] },
-      hidden,
-    )
+    // У файла выбор уже хранится в контексте. Производный Set пересоздаётся
+    // при автосохранении и сбрасывал Markdown даже при том же выборе.
+    const context = fileId
+      ? $promptContext
+      : { ...$promptContext, ids: [...$selectedFileIds] };
+    // assemble читает содержимое источников через get(), вне реактивности.
+    void $attachedFiles;
+    void $projectTreeNodes;
+    assemble(filled(raw), "md", context, hidden)
       .then((result) => {
         if (!cancelled) {
           files = result.files;
@@ -108,18 +118,18 @@
   <ModalShell
     label={$t("preview.dialog")}
     onClose={close}
-    width="max-w-5xl"
-    panelClass="flex max-h-[90vh] flex-col"
+    width="dialog-wide"
+    panelClass="dialog-tall"
   >
     <div class="dialog-heading">
       <span class="dialog-emblem"><FileText size={20} /></span>
-      <div class="min-w-0 flex-1">
+      <div class="flex-content">
         <h2>
           {$t("preview.title")}
         </h2>
-        <p class="mt-0.5 text-label text-[var(--text-tertiary)]">
+        <p class="item-description">
           {$t("preview.files")}
-          <strong class="font-semibold text-[var(--text-primary)]">
+          <strong class="label-strong">
             {previewData?.stats.totalFiles ?? "…"}
           </strong>
         </p>
@@ -135,12 +145,12 @@
     </div>
 
     {#if error}
-      <p class="p-6 text-[var(--error)]" role="alert">{error}</p>
+      <p class="preview__error dialog-padded" role="alert">{error}</p>
     {:else if !previewData}
-      <p class="p-6" role="status">{$t("common.loading")}</p>
+      <p class="dialog-inset" role="status">{$t("common.loading")}</p>
     {:else}
       {#if issues.length}
-        <div class="studio shrink-0" style="max-height:24vh">
+        <div class="studio fixed-size" style="max-height:24vh">
           {#each issues as issue, idx (idx)}<div class="row">
               <span>{issue.text}</span
               >{#if !issue.excludedRef && (issue.path || issue.id)}<button
@@ -165,60 +175,50 @@
           onclick={() => (variablesOpen = true)}>{$t("templates.title")}</button
         >{/if}
       {#if findVariables(editorHtml).length}
-        <p class="px-6 pt-3 text-label text-[var(--warning)]">
+        <p class="preview__warning dialog-padded">
           {$t("workspace.variables")}
         </p>
       {/if}
-      <div
-        class="shrink-0 border-b border-[var(--border)] bg-[var(--bg-medium)] px-6 py-3"
-      >
-        <div class="flex flex-wrap gap-2">
-          <div
-            class="inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-dark)] px-2.5 py-1.5 font-mono text-xs"
-          >
-            <ImageIcon size={13} class="text-[var(--accent-hover)]" />
-            <span class="text-[var(--text-tertiary)]">
+      <div class="preview__header dialog-top">
+        <div class="action-group">
+          <div class="metric-chip">
+            <ImageIcon size={13} class="tone-bright" />
+            <span class="tone-muted">
               {$t("preview.usedImages")}
-              <strong class="font-semibold text-[var(--text-primary)]">
+              <strong class="label-strong">
                 {previewData.stats.usedImages}
               </strong>
             </span>
           </div>
 
           {#if previewData.stats.unusedImages > 0}
-            <div
-              class="inline-flex items-center gap-1.5 rounded-md bg-[var(--warning)]/10 px-2.5 py-1.5 font-mono text-xs"
-            >
-              <CircleAlert size={13} class="text-[var(--warning)]" />
-              <span class="text-[var(--text-tertiary)]">
+            <div class="preview__warning-chip">
+              <CircleAlert size={13} class="tone--warning" />
+              <span class="tone-muted">
                 {$t("preview.noPlaceholder")}
-                <strong class="font-semibold text-[var(--accent-hover)]">
+                <strong class="metric-value">
                   {previewData.stats.unusedImages}
                 </strong>
               </span>
             </div>
           {/if}
 
-          <div
-            class="inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-dark)] px-2.5 py-1.5 font-mono text-xs"
-          >
-            <FileText size={13} class="text-[var(--success)]" />
-            <span class="text-[var(--text-tertiary)]">
+          <div class="metric-chip">
+            <FileText size={13} class="tone--success" />
+            <span class="tone-muted">
               {$t("preview.usedFiles")}
-              <strong class="font-semibold text-[var(--text-primary)]">
+              <strong class="label-strong">
                 {previewData.stats.usedFiles}
               </strong>
             </span>
           </div>
 
           {#if previewData.stats.attachedTexts > 0}
-            <div
-              class="inline-flex items-center gap-1.5 rounded-md bg-[var(--success)]/10 px-2.5 py-1.5 font-mono text-xs"
-            >
-              <FileText size={13} class="text-[var(--success)]" />
-              <span class="text-[var(--text-tertiary)]">
+            <div class="preview__success-chip">
+              <FileText size={13} class="tone--success" />
+              <span class="tone-muted">
                 {$t("preview.appended")}
-                <strong class="font-semibold text-[var(--success)]">
+                <strong class="preview__success-value">
                   {previewData.stats.attachedTexts}
                 </strong>
               </span>
@@ -227,27 +227,21 @@
         </div>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto bg-[var(--bg-darkest)] p-6">
+      <div class="preview__body dialog-padded">
         {#if showMarkdown}
-          <pre
-            class="whitespace-pre-wrap break-words font-mono text-ui leading-relaxed text-[var(--text-primary)]">{markdown}</pre>
+          <pre class="preview__text">{markdown}</pre>
         {:else if !editorHtml.trim() && previewData.stats.totalFiles === 0}
-          <div
-            class="flex h-full flex-col items-center justify-center py-16 text-center"
-          >
-            <FileText
-              size={44}
-              class="mb-3 text-[var(--text-tertiary)] opacity-40"
-            />
-            <p class="text-sm font-medium text-[var(--text-secondary)]">
+          <div class="preview__empty">
+            <FileText size={44} class="placeholder-icon" />
+            <p class="empty-heading">
               {$t("preview.empty")}
             </p>
-            <p class="mt-1.5 text-xs text-[var(--text-tertiary)]">
+            <p class="field-description">
               {$t("preview.emptyHint")}
             </p>
           </div>
         {:else}
-          <div class="preview-content mx-auto max-w-4xl p-4">
+          <div class="preview-content preview__page">
             <!-- HTML редактора идёт из схемы Tiptap, имена и содержимое вложений
                  экранирует buildPreviewHtml. -->
             <!-- eslint-disable-next-line svelte/no-at-html-tags -->
@@ -255,9 +249,7 @@
           </div>
         {/if}
       </div>
-      <div
-        class="flex shrink-0 justify-end gap-2 border-t border-[var(--border)]"
-      >
+      <div class="preview__footer dialog-bottom">
         {#if showMarkdown}<button
             type="button"
             class="btn btn-outline btn-md"

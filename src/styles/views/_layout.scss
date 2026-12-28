@@ -1,0 +1,229 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .activity__strip {
+    display: none;
+    width: 56px;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: ui.$space-10;
+    background-color: var(--bg-dark);
+    padding-block: ui.$space-12;
+    border-right: 1px solid var(--border);
+    @media (width >= 64rem) {
+      display: flex;
+    }
+  }
+
+  .activity__button {
+    @include ui.center;
+    @include ui.square(2.5rem);
+    @include ui.colors;
+    position: relative;
+    cursor: pointer;
+    border-radius: var(--radius-md);
+  }
+
+  .activity__indicator {
+    position: absolute;
+    top: 0.625rem;
+    bottom: 0.625rem;
+    left: 0;
+    width: 3px;
+    border-top-right-radius: 0.25rem;
+    border-bottom-right-radius: 0.25rem;
+    background-color: var(--accent);
+  }
+
+  .status__model {
+    @include ui.row(ui.$space-8);
+    justify-content: space-between;
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+  }
+
+  .status__value {
+    color: var(--text-primary);
+  }
+
+  .status__details {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: ui.$space-4;
+    @include ui.small-text;
+    color: var(--text-secondary);
+  }
+
+  .save-info {
+    @include ui.row(ui.$space-6);
+    min-width: 0;
+  }
+
+  .status__saving {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    color: var(--warning);
+  }
+
+  .status__error {
+    @include ui.ellipsis;
+    color: var(--error);
+  }
+
+  .status__retry {
+    margin-left: ui.$space-4;
+    border-radius: 0.25rem;
+    padding-inline: ui.$space-8;
+    padding-block: ui.$space-2;
+    color: var(--text-secondary);
+    text-decoration-line: underline;
+    @include ui.hover {
+      color: var(--text-primary);
+    }
+  }
+
+  .status__unsaved {
+    @include ui.square(0.375rem);
+    border-radius: calc(infinity * 1px);
+    background-color: var(--warning);
+  }
+
+  .status__desktop {
+    display: none;
+    @media (width >= 48rem) {
+      display: inline;
+    }
+  }
+
+  .status__counters {
+    @include ui.row(ui.$space-8);
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .status__budget {
+    @include ui.row(ui.$space-6);
+    border-radius: 0.25rem;
+    padding-inline: ui.$space-8;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    @include ui.hover {
+      background-color: var(--hover);
+    }
+  }
+
+  .status__counting {
+    animation: spin 1s linear infinite;
+    color: var(--text-tertiary);
+  }
+
+  .status__panel {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    z-index: var(--layer-dropdown);
+    margin-bottom: ui.$space-8;
+    max-height: calc(100dvh - 60px);
+    width: 21rem;
+    animation: var(--animate-fade-in);
+    overflow-y: auto;
+    padding: ui.$space-12;
+    font-size: var(--text-label);
+  }
+
+  .status__settings {
+    margin-bottom: ui.$space-8;
+  }
+
+  .status__breakdown {
+    @include ui.stack(ui.$space-8);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status__item {
+    display: flex;
+    justify-content: space-between;
+    gap: ui.$space-12;
+  }
+
+  .status__label {
+    font-family: var(--font-ui);
+    color: var(--text-secondary);
+  }
+
+  .summary-pair {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .status__total {
+    display: flex;
+    justify-content: space-between;
+    gap: ui.$space-12;
+    padding-top: ui.$space-10;
+    font-weight: 600;
+    border-top: 1px solid var(--border);
+  }
+
+  .status__unit {
+    font-family: var(--font-ui);
+  }
+
+  .status__note {
+    margin-top: ui.$space-8;
+    @include ui.small-text;
+    color: var(--text-secondary);
+  }
+
+  .status__meter {
+    margin-top: ui.$space-8;
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background-color: var(--bg-lighter);
+  }
+
+  .status__fill {
+    height: 100%;
+  }
+
+  .status__over-limit {
+    margin-top: ui.$space-6;
+    color: var(--error);
+  }
+
+  .status__model-field {
+    margin-top: ui.$space-12;
+    display: block;
+    color: var(--text-secondary);
+  }
+
+  .status__limit-field {
+    margin-top: ui.$space-8;
+    display: block;
+    color: var(--text-secondary);
+  }
+
+  .status__input {
+    margin-top: ui.$space-8;
+    width: 100%;
+    font-family: var(--font-mono);
+  }
+
+  .status__hint {
+    margin-top: ui.$space-8;
+    font-size: var(--text-caption);
+    line-height: 1.375;
+    color: var(--text-tertiary);
+  }
+
+  .status__fill--warning {
+    background-color: var(--warning);
+  }
+
+  .status__fill--error {
+    background-color: var(--error);
+  }
+}

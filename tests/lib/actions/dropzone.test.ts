@@ -2,13 +2,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { dropzone } from "../../../src/lib/actions/dropzone";
 
-const DRAG_CLASSES = [
-  "bg-[var(--accent-dim)]",
-  "ring-2",
-  "ring-inset",
-  "ring-[var(--accent)]",
-];
-
 function createNode() {
   const node = document.createElement("div");
   document.body.appendChild(node);
@@ -50,9 +43,7 @@ describe("dropzone", () => {
 
     node.dispatchEvent(makeEvent("dragover"));
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(true);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(true);
   });
 
   it("убирает подсветку при выходе за пределы зоны", () => {
@@ -63,9 +54,7 @@ describe("dropzone", () => {
 
     node.dispatchEvent(makeEvent("dragover"));
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(true);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(true);
 
     node.dispatchEvent(
       makeEvent("dragleave", {
@@ -73,9 +62,7 @@ describe("dropzone", () => {
       }),
     );
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(false);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(false);
   });
 
   it("не убирает подсветку, если курсор перешёл на дочерний элемент", () => {
@@ -95,9 +82,7 @@ describe("dropzone", () => {
       }),
     );
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(true);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(true);
   });
 
   it("вызывает onDrop с файлами при дропе", () => {
@@ -146,9 +131,7 @@ describe("dropzone", () => {
 
     node.dispatchEvent(makeEvent("dragover"));
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(true);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(true);
 
     const file = new File(["content"], "a.txt", {
       type: "text/plain",
@@ -162,9 +145,7 @@ describe("dropzone", () => {
       }),
     );
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(false);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(false);
   });
 
   it("после destroy перестаёт реагировать на события", () => {
@@ -177,9 +158,7 @@ describe("dropzone", () => {
 
     node.dispatchEvent(makeEvent("dragover"));
 
-    for (const className of DRAG_CLASSES) {
-      expect(node.classList.contains(className)).toBe(false);
-    }
+    expect(node.classList.contains("is-drag-over")).toBe(false);
   });
 
   it("не реагирует на перетаскивание внутри приложения (вкладки, файлы промптов)", () => {
@@ -193,7 +172,7 @@ describe("dropzone", () => {
     node.dispatchEvent(makeEvent("dragover", internal));
     node.dispatchEvent(makeEvent("drop", internal));
 
-    expect(node.classList.contains("ring-2")).toBe(false);
+    expect(node.classList.contains("is-drag-over")).toBe(false);
     expect(onDrop).not.toHaveBeenCalled();
   });
 });

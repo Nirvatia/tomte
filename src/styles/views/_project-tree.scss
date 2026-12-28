@@ -1,0 +1,554 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .attachment-actions {
+    @include ui.row(ui.$space-10);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-6;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .attachments__remove {
+    @include ui.row(ui.$space-4);
+    @include ui.colors;
+    height: 1.75rem;
+    cursor: pointer;
+    border-radius: 8px;
+    padding-inline: ui.$space-8;
+    font-size: var(--text-caption);
+    font-weight: 500;
+    color: var(--error);
+    @include ui.hover {
+      background-color: color-mix(in oklab, var(--error) 10%, transparent);
+    }
+    @include ui.disabled-action;
+  }
+
+  .attachments__stats {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .attachments__controls {
+    @include ui.row(ui.$space-6);
+    flex-shrink: 0;
+  }
+
+  .attachments__dropzone {
+    @include ui.colors;
+    position: relative;
+    min-height: 0;
+  }
+
+  .attachments__icon {
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .attachments__description {
+    min-width: 0;
+    flex: 1;
+    font-size: var(--text-caption);
+    line-height: 1.375;
+    color: var(--text-tertiary);
+  }
+
+  .attachments__emphasis {
+    font-weight: 500;
+  }
+
+  .attachments__list {
+    @include ui.stack(ui.$space-6);
+    padding: ui.$space-8;
+  }
+
+  .dependencies__name {
+    @include ui.ellipsis;
+    flex: 1;
+  }
+
+  .github__panel {
+    max-height: 90dvh;
+    padding: ui.$space-24;
+  }
+
+  .github__header {
+    @include ui.row;
+    margin-bottom: ui.$space-16;
+    justify-content: space-between;
+  }
+
+  .github__error {
+    margin-bottom: ui.$space-16;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--error) 10%, transparent);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    @include ui.small-text;
+    color: var(--error);
+  }
+
+  .github__fields {
+    @include ui.stack(ui.$space-20);
+  }
+
+  .field-caption {
+    margin-bottom: ui.$space-6;
+    display: block;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+  }
+
+  .github__optional {
+    letter-spacing: 0em;
+    color: var(--text-tertiary);
+    text-transform: none;
+  }
+
+  .github__input {
+    width: 100%;
+    font-family: var(--font-mono);
+  }
+
+  .project-files__header {
+    @include ui.row;
+    padding-right: ui.$space-12;
+  }
+
+  .section-description {
+    padding-inline: ui.$space-12;
+    font-size: var(--text-label);
+  }
+
+  .project-files__path {
+    word-break: break-all;
+  }
+
+  .tree-input {
+    width: 100%;
+    font-size: var(--text-label);
+  }
+
+  .project-files__actions {
+    display: flex;
+    gap: ui.$space-8;
+  }
+
+  .stretch-action {
+    flex-grow: 1;
+  }
+
+  .project-files__hint {
+    margin-top: ui.$space-16;
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+  }
+
+  .project-files__warning {
+    padding-inline: ui.$space-12;
+    font-size: var(--text-label);
+    color: var(--warning);
+  }
+
+  .project-files__name {
+    @include ui.ellipsis;
+    margin-left: ui.$space-4;
+    min-width: 0;
+    flex: 1;
+    font-size: var(--text-ui);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .project-files__count {
+    font-size: var(--text-caption);
+    font-weight: 700;
+  }
+
+  .project-files__search {
+    @include ui.row(ui.$space-8);
+    position: relative;
+  }
+
+  .project-files__search-icon {
+    pointer-events: none;
+    position: absolute;
+    left: 0.625rem;
+    color: var(--text-tertiary);
+  }
+
+  .project-files__query {
+    min-width: 0;
+    flex: 1;
+    padding-left: 2.25rem;
+    font-size: var(--text-label);
+  }
+
+  .project-files__filter-summary {
+    margin-top: ui.$space-4;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .project-sidebar {
+    position: relative;
+    height: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .sidebar__collapsed {
+    width: 0;
+  }
+
+  .sidebar-content {
+    @include ui.column;
+    height: 100%;
+    background-color: var(--bg-medium);
+    border-right: 1px solid var(--border);
+  }
+
+  .sidebar__header {
+    @include ui.row;
+    flex-shrink: 0;
+    justify-content: space-between;
+    padding-inline: ui.$space-16;
+    padding-block: ui.$space-12;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar__title {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+  }
+
+  .sidebar__tools {
+    display: flex;
+    gap: ui.$space-12;
+  }
+
+  .sidebar__button {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    cursor: pointer;
+    border-radius: 8px;
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+
+  .sidebar__action {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    cursor: pointer;
+    border-radius: 8px;
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+    @include ui.disabled-action;
+  }
+
+  .sidebar__content {
+    flex: 1;
+    overflow-y: auto;
+    padding-block: 0 12px;
+  }
+
+  .sidebar__resizer {
+    @include ui.colors;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--layer-raised);
+    width: 4px;
+    cursor: col-resize;
+    background-color: transparent;
+    @include ui.hover {
+      background-color: color-mix(in oklab, var(--accent) 30%, transparent);
+    }
+    &:focus {
+      outline-style: none;
+    }
+    &:active {
+      background-color: color-mix(in oklab, var(--accent) 50%, transparent);
+    }
+  }
+
+  .prompts__toggle {
+    @include ui.row(ui.$space-6);
+    @include ui.colors;
+    flex: 1;
+    padding-inline: ui.$space-16;
+    padding-block: ui.$space-10;
+    text-align: left;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--text-secondary);
+    @include ui.hover {
+      background-color: var(--bg-light);
+    }
+  }
+
+  .prompts__add {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    margin-right: ui.$space-8;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .prompts__controls {
+    @include ui.row(ui.$space-8);
+    background-color: var(--bg-light);
+    padding-block: ui.$space-4;
+    padding-right: ui.$space-8;
+    padding-left: 28px;
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+    border-block: 1px solid var(--border);
+  }
+
+  .prompts__spacer {
+    margin-right: auto;
+  }
+
+  .icon-action {
+    @include ui.disabled-action;
+  }
+
+  .prompts__error {
+    padding-inline: ui.$space-16;
+    padding-block: ui.$space-4;
+    font-size: var(--text-caption);
+    color: var(--error);
+  }
+
+  .prompt-row {
+    @include ui.row(ui.$space-8);
+    @include ui.colors;
+    padding-block: 7px;
+    padding-right: ui.$space-8;
+    font-size: var(--text-ui);
+    border-left: 2px solid;
+    @include ui.hover {
+      background-color: var(--bg-light);
+    }
+  }
+
+  .prompts__selected {
+    border-left-color: var(--accent);
+    background-color: var(--accent-dim);
+  }
+
+  .prompts__idle {
+    border-left-color: transparent;
+  }
+
+  .prompts__link {
+    color: var(--text-secondary);
+    @include ui.hover {
+      color: var(--text-primary);
+    }
+  }
+
+  .prompts__rename {
+    margin-left: 28px;
+    flex: 1;
+  }
+
+  .prompts__label {
+    @include ui.row(ui.$space-8);
+    flex: 1;
+    align-self: stretch;
+    padding-left: 28px;
+  }
+
+  .prompts__name {
+    @include ui.row(ui.$space-8);
+    @include ui.ellipsis;
+    margin-block: -7px;
+    flex: 1;
+    align-self: stretch;
+    padding-block: 7px;
+    text-align: left;
+  }
+
+  .prompts__nested-name {
+    @include ui.row(ui.$space-8);
+    @include ui.ellipsis;
+    margin-block: -7px;
+    flex: 1;
+    align-self: stretch;
+    padding-block: 7px;
+    padding-left: ui.$space-12;
+    text-align: left;
+  }
+
+  .prompts__actions {
+    @include ui.row(ui.$space-4);
+    @include ui.transition(opacity);
+    @include ui.reveal-actions(".prompt-row");
+  }
+
+  .prompts__create {
+    @include ui.row(ui.$space-8);
+    background-color: var(--accent-dim);
+    padding-block: 5px;
+    padding-right: ui.$space-16;
+    padding-left: 28px;
+    border-left: 2px solid var(--accent);
+  }
+
+  .prompts__empty {
+    padding-inline: ui.$space-16;
+    padding-block: ui.$space-12;
+    text-align: center;
+  }
+
+  .prompts__start {
+    margin-top: ui.$space-8;
+  }
+
+  .tree-filter__trigger {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .tree-filter__panel {
+    @include ui.stack(ui.$space-12);
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--layer-dropdown);
+    margin-top: ui.$space-4;
+    width: 18rem;
+    max-width: calc(100cqw - 26px);
+    animation: var(--animate-fade-in);
+    padding: ui.$space-12;
+  }
+
+  .tree-filter__hint {
+    font-size: var(--text-caption);
+    line-height: 1.375;
+    color: var(--text-tertiary);
+  }
+
+  .field-label {
+    font-size: var(--text-label);
+    color: var(--text-secondary);
+  }
+
+  .tree-filter__caption {
+    margin-bottom: ui.$space-4;
+    display: block;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .tree-filter__text {
+    width: 100%;
+    resize: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+  }
+
+  .node-row {
+    @include ui.row(ui.$space-8);
+    @include ui.colors;
+    padding-block: ui.$space-4;
+    padding-right: ui.$space-8;
+    font-size: var(--text-ui);
+    color: var(--text-secondary);
+    border-left: 2px solid transparent;
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+
+  .tree-node__excluded {
+    text-decoration-line: line-through;
+  }
+
+  .tree-node__indent {
+    width: 1rem;
+    flex-shrink: 0;
+  }
+
+  .tree-node__toggle {
+    @include ui.center;
+    @include ui.square(1rem);
+    flex-shrink: 0;
+  }
+
+  .tree-node__folder-icon {
+    @include ui.colors;
+    color: var(--text-tertiary);
+    @media (hover: hover) {
+      :where(.node-row):hover & {
+        color: var(--accent-hover);
+      }
+    }
+  }
+
+  .tree-node__file-icon {
+    @include ui.colors;
+    color: var(--text-tertiary);
+    @media (hover: hover) {
+      :where(.node-row):hover & {
+        color: var(--text-primary);
+      }
+    }
+  }
+
+  .tree-node__name {
+    @include ui.ellipsis;
+    flex: 1;
+    cursor: default;
+  }
+
+  .tree-node__preview {
+    @include ui.transition(opacity);
+    @include ui.reveal-actions(".node-row");
+    @include ui.hover {
+      color: var(--accent);
+    }
+  }
+
+  .tree-node__action {
+    @include ui.transition(opacity);
+    @include ui.reveal-actions(".node-row");
+    @include ui.disabled-action;
+  }
+
+  .tree-section__tool {
+    @include ui.center;
+    @include ui.square(var(--icon-size));
+    @include ui.colors;
+    cursor: pointer;
+    border-radius: 8px;
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+    @include ui.disabled-action;
+  }
+}

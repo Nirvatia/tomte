@@ -1,0 +1,188 @@
+@use "../base/mixins" as ui;
+
+@layer views {
+  .tag-form__fields {
+    @include ui.stack(ui.$space-20);
+    overflow-y: auto;
+    padding-inline: ui.$space-24;
+    padding-top: ui.$space-8;
+    padding-bottom: ui.$space-24;
+  }
+
+  .field-header {
+    @include ui.row(ui.$space-8);
+    margin-bottom: ui.$space-8;
+    justify-content: space-between;
+  }
+
+  .tag-form__content {
+    width: 100%;
+    resize: vertical;
+  }
+
+  .tag-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: ui.$space-12;
+    border-bottom-right-radius: 0.75rem;
+    border-bottom-left-radius: 0.75rem;
+    background-color: var(--bg-medium);
+    padding: ui.$space-20;
+    border-top: 1px solid var(--border);
+  }
+
+  .tags__summary {
+    @include ui.row;
+    margin-top: ui.$space-2;
+    flex-wrap: wrap;
+    column-gap: ui.$space-4;
+    font-size: var(--text-label);
+    color: var(--text-tertiary);
+  }
+
+  .tags__favorite-count {
+    margin-left: ui.$space-8;
+    color: var(--apricot);
+  }
+
+  .tags__search-icon {
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    translate: 0 -50%;
+    color: var(--text-tertiary);
+  }
+
+  .tags__filters {
+    @include ui.row(ui.$space-8);
+    margin-left: auto;
+  }
+
+  .tag-list {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .quick-tag__item {
+    @include ui.colors;
+    display: inline-flex;
+    align-items: center;
+    gap: ui.$space-4;
+    border-radius: var(--radius-md);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    min-height: 36px;
+    font-size: var(--text-ui);
+    font-weight: 500;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .quick-tag__idle {
+    background-color: var(--bg-light);
+    color: var(--text-secondary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--text-primary);
+    }
+  }
+
+  .quick-tag__favorite {
+    flex-shrink: 0;
+    fill: var(--accent);
+    color: var(--accent);
+  }
+
+  .tag-insert {
+    @include ui.ellipsis;
+    max-width: 11rem;
+    flex: 1;
+    text-align: left;
+  }
+
+  .tag-pencil {
+    @include ui.colors;
+    margin-left: ui.$space-12;
+    border-radius: 0.25rem;
+    padding: ui.$space-2;
+    line-height: 1;
+    color: var(--text-tertiary);
+    @media (hover: hover) {
+      :where(.quick-tag__item):hover & {
+        color: var(--text-secondary);
+      }
+    }
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--accent);
+    }
+  }
+
+  .quick-tag__add {
+    @include ui.colors;
+    display: inline-flex;
+    align-items: center;
+    gap: ui.$space-6;
+    border-radius: var(--radius-md);
+    background-color: var(--accent-dim);
+    padding-inline: ui.$space-12;
+    padding-block: ui.$space-8;
+    min-height: 36px;
+    font-size: var(--text-ui);
+    font-weight: 500;
+    color: var(--accent);
+    @include ui.hover {
+      background-color: var(--accent-dim);
+      color: var(--accent);
+    }
+  }
+
+  .tag-entry__description {
+    margin-top: ui.$space-6;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--text-ui);
+    line-height: 1.625;
+    overflow-wrap: break-word;
+    color: var(--text-tertiary);
+  }
+
+  .tag-entry__star {
+    @include ui.center;
+    @include ui.square(2rem);
+    @include ui.colors;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .tag-entry__star--active {
+    color: var(--apricot);
+    @include ui.hover {
+      background-color: var(--accent-dim);
+    }
+  }
+
+  .tag-entry__star--idle {
+    color: var(--text-tertiary);
+    @include ui.hover {
+      background-color: var(--hover-strong);
+      color: var(--accent-hover);
+    }
+  }
+
+  .tag-entry__actions {
+    @include ui.row(ui.$space-2);
+    flex-shrink: 0;
+  }
+
+  .tag-entry__edit {
+    @include ui.hover {
+      background-color: var(--accent-dim);
+      color: var(--accent);
+    }
+  }
+}

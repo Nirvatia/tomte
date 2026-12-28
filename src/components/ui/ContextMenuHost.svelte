@@ -51,7 +51,7 @@
     role="menu"
     aria-label={$t("common.actions")}
     tabindex="-1"
-    class="menu-panel fixed z-[var(--layer-context-menu)] min-w-52 animate-fade-in"
+    class="menu-panel context-menu__panel"
     style="left: {position.left}px; top: {position.top}px;"
   >
     {#each $contextMenu.items as item (item.label)}
@@ -63,14 +63,12 @@
         role="menuitem"
         disabled={item.disabled}
         onclick={() => select(item.onSelect)}
-        class="menu-item justify-between gap-4 disabled:opacity-40"
+        class="menu-item context-menu__entry"
         class:danger={item.danger}
       >
         <span>{item.label}</span>
         {#if item.hint}
-          <span class="font-mono text-caption text-[var(--text-tertiary)]"
-            >{item.hint}</span
-          >
+          <span class="shortcut-hint">{item.hint}</span>
         {/if}
       </button>
     {/each}
